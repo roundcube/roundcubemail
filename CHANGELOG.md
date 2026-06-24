@@ -7,6 +7,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
 - Resolve hostname and check local network in the CSS proxy (#10434)
+- Fix support for untyped tokens in OIDC backchannel logout, require unset `nonce` (#10097)
 - Fix display of base64/quoted-printable messages without a MIME-Version header when IMAP server reports 7bit encoding (#10417)
 - Fix a user ending up with two or no default identities when two requests set the default concurrently (#10330)
 - Fix use of Bootstrap's line height and paragraph and list margins inside a HTML message content
@@ -150,7 +151,6 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix incorrect unfolding of folded lines when importing vCard 2.1 contacts (#9647)
 - Fix bug where Imagick could leave large temporary files on failure (#10230)
 - Fix bug where redis/memcache session could have been updated more often than needed
-- Fix support for untyped tokens in OIDC backchannel logout, require unset `nonce` (#10097)
 - Security: Fix an infinite loop in TNEF (winmail.dat) decoder (#10193) [CVE-2026-62642]
 - Security: Fix various vulnerabilities in the password plugin using session-injected username [CVE-2026-62644]
 - Security: Fix stored XSS via unescaped attachment MIME type on the attachment-validation warning page [CVE-2026-54432]

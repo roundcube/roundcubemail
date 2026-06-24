@@ -58,6 +58,10 @@ class rcmail_action_login_oauth_backchannel extends rcmail_action
 
                 // Validation: https://openid.net/specs/openid-connect-backchannel-1_0.html#rfc.section.2.6
 
+                // Note: 'typ' is recommended, not required, so we allow untyped tokens
+                if (!empty($event['header']['typ']) && $event['header']['typ'] !== 'logout+jwt') {
+                    throw new \RuntimeException('OIDC: Handle only logout events');
+                }
                 if (!isset($event['sub'])) {
                     throw new \RuntimeException('OIDC: event has no "sub"');
                 }
