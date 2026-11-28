@@ -855,7 +855,8 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
             if ($bodyIsHtml) {
                 $prefix = '<p id="reply-intro">' . rcube::Q($prefix) . '</p>';
             } else {
-                $prefix .= "\n";
+                // an empty line between the header and the quote, like the paragraph of the header in HTML mode
+                $prefix .= "\n\n";
             }
         }
 

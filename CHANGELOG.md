@@ -15,6 +15,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix list focus indicator issue after adding a list entry (#10448)
 - Fix so identity ownership is checked before running the identity_update and identity_delete plugin hooks (#10433)
 - Fix regression where LDAP attribute names in search_fields were ignored (#10256, #9420)
+- Add an empty line between the reply header ("On ... wrote:") and the quote in plain text replies, like in HTML replies
 
 ## Release 1.7.7
 
