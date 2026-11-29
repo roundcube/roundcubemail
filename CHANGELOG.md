@@ -5,6 +5,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 ## Unreleased
 
 - Fix display of base64/quoted-printable messages without a MIME-Version header when IMAP server reports 7bit encoding (#10417)
+- Fix list focus indicator issue after adding a list entry (#10448)
 
 ## Release 1.7.7
 
