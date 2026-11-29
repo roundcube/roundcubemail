@@ -9,7 +9,11 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - OAuth: Validate JWT token signature (#10210)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)
-- Check identity ownership before running the identity_update and identity_delete plugin hooks
+- Fix display of base64/quoted-printable messages without a MIME-Version header when IMAP server reports 7bit encoding (#10417)
+- Fix a user ending up with two or no default identities when two requests set the default concurrently (#10330)
+- Fix use of Bootstrap's line height and paragraph and list margins inside a HTML message content
+- Fix list focus indicator issue after adding a list entry (#10448)
+- Fix so identity ownership is checked before running the identity_update and identity_delete plugin hooks (#10433)
 
 ## Release 1.7.7
 
