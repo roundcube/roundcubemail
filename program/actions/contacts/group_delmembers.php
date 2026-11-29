@@ -31,7 +31,7 @@ class rcmail_action_contacts_group_delmembers extends rcmail_action_contacts_ind
     public function run($args = [])
     {
         $rcmail = rcmail::get_instance();
-        $source = rcube_utils::get_input_string('_source', rcube_utils::INPUT_GPC);
+        $source = rcube_utils::get_input_string('_source', rcube_utils::INPUT_POST);
         $contacts = self::contact_source($source);
 
         if ($contacts->readonly || !$contacts->groups) {
