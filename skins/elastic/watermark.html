@@ -46,15 +46,25 @@ html.dark-mode > body:before {
       document.documentElement.className += ' dark-mode';
     }
 
-    const currentStyles = getComputedStyle(document.documentElement);
-    const parentStyles = getComputedStyle(window.parent.document.documentElement);
-    for (let i = 0; i < currentStyles.length; i++) {
-      const property = currentStyles[i];
+    function import_css_vars() {
+      const currentStyles = getComputedStyle(document.documentElement);
+      const parentStyles = getComputedStyle(window.parent.document.documentElement);
+      for (let i = 0; i < currentStyles.length; i++) {
+        const property = currentStyles[i];
 
-      if (property.startsWith('--rc-watermark-')) {
-        const value = parentStyles.getPropertyValue(property);
-        document.documentElement.style.setProperty(property, value);
+        if (property.startsWith('--rc-watermark-')) {
+          const value = parentStyles.getPropertyValue(property);
+          document.documentElement.style.setProperty(property, value);
+        }
       }
+    }
+
+    if (window.parent.less) {
+      window.parent.less.pageLoadFinished.then(() => {
+        import_css_vars()
+      });
+    } else {
+      import_css_vars();
     }
   } catch (e) { }
 </script>
