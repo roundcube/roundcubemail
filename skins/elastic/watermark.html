@@ -51,7 +51,7 @@ html.dark-mode > body:before {
     for (let i = 0; i < currentStyles.length; i++) {
       const property = currentStyles[i];
 
-      if (property.startsWith('--')) {
+      if (property.startsWith('--rc-watermark-')) {
         const value = parentStyles.getPropertyValue(property);
         document.documentElement.style.setProperty(property, value);
       }
