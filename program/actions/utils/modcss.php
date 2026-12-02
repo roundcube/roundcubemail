@@ -39,15 +39,15 @@ class rcmail_action_utils_modcss extends rcmail_action
             $rcmail->output->sendExitError(403, 'Unauthorized request');
         }
 
+        if (!function_exists('curl_exec')) {
+            rcube::raise_error('PHP curl extension not loaded', true, false);
+            $rcmail->output->sendExitError(403, 'Invalid URL');
+        }
+
         $realurl = $_SESSION['modcssurls'][$url];
         $parsed = parse_url($realurl);
 
         if (empty($parsed) || empty($parsed['host'])) {
-            $rcmail->output->sendExitError(403, 'Invalid URL');
-        }
-
-        if (!function_exists('curl_exec')) {
-            rcube::raise_error('PHP curl extension not loaded', true, false);
             $rcmail->output->sendExitError(403, 'Invalid URL');
         }
 
@@ -79,7 +79,7 @@ class rcmail_action_utils_modcss extends rcmail_action
             // Note: We force CURL so we can do IP address pinning
             $curl_options = [
                 \CURLOPT_RESOLVE => ["{$host}:{$port}:" . (str_contains($ip, ':') ? "[{$ip}]" : $ip)],
-                \CURLOPT_MAXFILESIZE_LARGE => 1 * 1024 * 1024,
+                \CURLOPT_MAXFILESIZE => 1 * 1024 * 1024,
             ];
 
             $options = [
