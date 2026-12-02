@@ -20,6 +20,7 @@ if (!class_exists('rcmail_install', false) || !isset($RCI)) {
 
 $required_php_exts = [
     'PCRE' => 'pcre',
+    'cURL' => 'curl',
     'DOM' => 'dom',
     'Session' => 'session',
     'XML' => 'xml',
@@ -33,7 +34,6 @@ $required_php_exts = [
 ];
 
 $optional_php_exts = [
-    'cURL' => 'curl',
     'FileInfo' => 'fileinfo',
     'Exif' => 'exif',
     'Iconv' => 'iconv',
