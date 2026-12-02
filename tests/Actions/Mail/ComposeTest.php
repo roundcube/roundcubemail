@@ -43,6 +43,44 @@ class ComposeTest extends ActionTestCase
     }
 
     /**
+     * Test create_reply_body() with a plain text body: an empty line after the reply header, like in HTML mode
+     */
+    public function test_create_reply_body_plain_text()
+    {
+        $rcmail = \rcmail::get_instance();
+        $message = new MessageMock(123);
+        $message->headers = new \rcube_message_header();
+        $message->headers->from = 'Bob <bob@example.test>';
+        $message->headers->date = 'Mon, 23 Nov 2026 12:00:00 +0000';
+        $message->headers->charset = 'UTF-8';
+
+        $action = new \rcmail_action_mail_compose();
+        setProperty($action, 'MESSAGE', $message);
+        $header = $action->get_reply_header($message);
+
+        $this->assertStringContainsString('Bob', $header);
+
+        // bottom-posting
+        $rcmail->config->set('reply_mode', 0);
+        $result = $action->create_reply_body("Hello,\n\nfirst paragraph", false);
+        $this->assertSame($header . "\n\n> Hello,\n> \n> first paragraph\n", $result);
+
+        // top-posting
+        $rcmail->config->set('reply_mode', 1);
+        $result = $action->create_reply_body('Hello', false);
+        $this->assertSame("\n\n\n" . $header . "\n\n> Hello", $result);
+
+        // top-posting without indentation keeps the forward header
+        $rcmail->config->set('reply_mode', 2);
+        $result = $action->create_reply_body('Hello', false);
+        $this->assertStringStartsWith("\n\n\n", $result);
+        $this->assertStringEndsWith('Hello', $result);
+        $this->assertStringNotContainsString('> Hello', $result);
+
+        $rcmail->config->set('reply_mode', null);
+    }
+
+    /**
      * Test compose_part_body() handling of text/enriched content
      */
     public function test_compose_part_body_enriched()
