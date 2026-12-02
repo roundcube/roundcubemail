@@ -46,6 +46,11 @@ class rcmail_action_utils_modcss extends rcmail_action
             $rcmail->output->sendExitError(403, 'Invalid URL');
         }
 
+        if (!function_exists('curl_exec')) {
+            rcube::raise_error('PHP curl extension not loaded', true, false);
+            $rcmail->output->sendExitError(403, 'Invalid URL');
+        }
+
         $scheme = strtolower($parsed['scheme'] ?? 'http');
         $host = $parsed['host'];
         $port = $parsed['port'] ?? ($scheme == 'https' ? 443 : 80);
@@ -71,18 +76,27 @@ class rcmail_action_utils_modcss extends rcmail_action
         $ctype = null;
 
         try {
-            // Be strict, and limit the response size
-            $options = [
-                'allow_redirects' => false,
-                'read_timeout' => 10,
-                'stream' => true,
-                'curl' => [
-                    // Use the host's IP address
-                    \CURLOPT_RESOLVE => ["{$host}:{$port}:" . (str_contains($ip, ':') ? "[{$ip}]" : $ip)],
-                ],
+            // Note: We force CURL so we can do IP address pinning
+            $curl_options = [
+                \CURLOPT_RESOLVE => ["{$host}:{$port}:" . (str_contains($ip, ':') ? "[{$ip}]" : $ip)],
+                \CURLOPT_MAXFILESIZE_LARGE => 1 * 1024 * 1024,
             ];
 
-            $client = rcube::get_instance()->get_http_client($options);
+            $options = [
+                'allow_redirects' => false,
+                'timeout' => 10,
+                'stream' => false,
+            ];
+
+            // Merge the options with the global configuration
+            $config = $options + ($rcmail->config->get('http_client') ?? []);
+            if (!empty($config['curl'])) {
+                $config['curl'] = array_merge($config['curl'], $curl_options);
+            } else {
+                $config['curl'] = $curl_options;
+            }
+
+            $client = rcube::get_instance()->get_http_client($config);
             $response = $client->get($realurl);
 
             $ctype = $response->getHeader('Content-Type');
