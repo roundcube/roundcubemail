@@ -453,7 +453,7 @@ class IndexTest extends ActionTestCase
 
         $this->assertMatchesRegularExpression('/<style [^>]+>/', $html, 'Allow styles in safe mode');
         $this->assertMatchesRegularExpression('#src="http://evilsite.net/mailings/ex3.jpg"#', $html, 'Allow external images in HTML (safe mode)');
-        $this->assertMatchesRegularExpression("#url\\('?http://evilsite.net/newsletter/image/bg/bg-64.jpg'?\\)#", $html, 'Allow external images in CSS (safe mode)');
+        $this->assertMatchesRegularExpression("#url\\((&quot;|')?http://evilsite.net/newsletter/image/bg/bg-64.jpg(&quot;|')?\\)#", $html, 'Allow external images in CSS (safe mode)');
         $css = '<link rel="stylesheet" .+_action=modcss.+_u=[a-z0-9]{16}';
         $this->assertMatchesRegularExpression('#' . $css . '#Ui', $html, 'Filter (anonymized) external stylesheets with utils/modcss.php');
     }
@@ -566,6 +566,69 @@ class IndexTest extends ActionTestCase
         $part->body = '<body bgcolor="red;position:fixed">Foo</body>';
         $washed = \rcmail_action_mail_index::print_body($part->body, $part, $params);
         $this->assertSame('<div>Foo</div>', $washed);
+    }
+
+    /**
+     * Remote content dropped from a style element counts as blocked remote content
+     */
+    /**
+     * All HTML parts of a message share one CSS budget, each message has its own
+     */
+    public function test_wash_html_css_budget()
+    {
+        \rcube_css_sanitizer::reset_budget();
+
+        // A normal message is far below the budget
+        $html = '<style>p { color: red; margin: 0 auto; } @media (max-width: 600px) { .c { width: 100% !important; } }</style>'
+            . '<p class="c" style="font-family: Arial, sans-serif; padding: 4px 8px">x</p>';
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false, 'css_prefix' => 'v1'], []);
+        $this->assertStringContainsString('p { color: red; margin: 0 auto; }', $washed);
+        $this->assertStringContainsString('style="font-family: Arial, sans-serif; padding: 4px 8px"', $washed);
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->assertSame($washed, \rcmail_action_mail_index::wash_html($html, ['safe' => false, 'css_prefix' => 'v1'], []));
+        }
+
+        // Parts with large style sheets use it up
+        $large = '<style>p { color: blue; x: ' . str_repeat('x', 100000) . '; }</style>';
+        $parts = [];
+        for ($i = 0; $i < 10; $i++) {
+            $parts[] = \rcmail_action_mail_index::wash_html($large, ['safe' => false, 'css_prefix' => 'v1'], []);
+        }
+
+        $this->assertStringContainsString('p { color: blue; }', $parts[0]);
+        $this->assertStringNotContainsString('color: blue', $parts[9]);
+
+        // The next message starts with a new budget
+        self::mockStorage()
+            ->registerFunction('get_folder', 'INBOX')
+            ->registerFunction('set_folder', true)
+            ->registerFunction('set_options', true)
+            ->registerFunction('get_message', false);
+
+        new \rcube_message('1');
+
+        $this->assertSame($parts[0], \rcmail_action_mail_index::wash_html($large, ['safe' => false, 'css_prefix' => 'v1'], []));
+    }
+
+    public function test_wash_html_style_remote_content()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $html = '<style>p { background-image: src("http://example.com/a.png"); color: red; }</style><p>x</p>';
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<style type="text/css">p { color: red; }</style>', $washed);
+        $this->assertTrue($remote->getValue());
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => true], []);
+
+        $this->assertStringContainsString('p { background-image: url("http://example.com/a.png"); color: red; }', $washed);
+        $this->assertFalse($remote->getValue());
+
+        // Nothing blocked
+        \rcmail_action_mail_index::wash_html('<style>p { color: red; }</style><p>x</p>', ['safe' => false], []);
+        $this->assertFalse($remote->getValue());
     }
 
     /**
@@ -755,7 +818,7 @@ class IndexTest extends ActionTestCase
         $body = \rcmail_action_mail_index::print_body($html, $this->get_html_part(), ['safe' => false, 'plain' => false]);
 
         $this->assertStringNotContainsString('onerror=alert(1)//">test', $body);
-        $this->assertStringContainsString('<a style="x: &gt;"', $body);
+        $this->assertStringContainsString('<a>test</a>', $body);
     }
 
     /**

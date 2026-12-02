@@ -310,7 +310,9 @@ class rcube_washtml
                 $out = null;
 
                 // in SVG to/from attribs may contain anything, including URIs
-                if ($key == 'to' || $key == 'from' || $key == 'values' || $key == 'by') {
+                $is_list = $key == 'values';
+                $is_animation_value = $is_list || $key == 'to' || $key == 'from' || $key == 'by';
+                if ($is_animation_value) {
                     $key = strtolower((string) $node->getAttribute('attributeName'));
                     $key = trim(preg_replace('/^.*:/', '', $key));
                     if ($key && !isset($this->_html_attribs[$key])) {
@@ -322,25 +324,13 @@ class rcube_washtml
                     $out = $this->wash_uri($value);
                 } elseif ($this->is_link_attribute($node->nodeName, $key)) {
                     $out = $this->wash_link($value);
+                } elseif (!$is_animation_value && $key == 'fill' && self::is_animation_tag($node->nodeName)) {
+                    // On an animation element 'fill' is not a paint, it tells what happens after the animation
+                    $out = preg_match('/^(freeze|remove)$/i', $value) ? $value : null;
                 } elseif ($this->is_funciri_attribute($node->nodeName, $key)) {
-                    // Resolve CSS escapes before looking for the url() token, so
-                    // that no spelling of it has to be enumerated (#10325)
-                    $value = self::css_unescape($value);
-                    if (preg_match(self::CSS_URL_REGEXP, $value, $m)) {
-                        $value = preg_replace(self::CSS_URL_REGEXP, 'url(', $value);
-                        if (preg_match('/^([a-z:]*url)\(\s*[\'"]?([^\'"\)]*)[\'"]?\s*\)?/iu', $value, $match)) {
-                            if ($url = $this->wash_uri($match[2])) {
-                                $result .= ' ' . $attr->nodeName . '="' . $match[1]
-                                    . '(' . htmlspecialchars($url, \ENT_QUOTES, $this->config['charset']) . ')'
-                                    . htmlspecialchars(substr($value, strlen($match[0])), \ENT_QUOTES, $this->config['charset']) . '"';
-                                continue;
-                            }
-                        } else {
-                            $out = $value;
-                        }
-                    } else {
-                        $out = $value;
-                    }
+                    // SVG presentation attributes and animation values are washed by the same CSS parser
+                    // as style attributes, a value it does not accept is dropped
+                    $out = $this->wash_css_value($key, $value, $is_list);
                 } elseif ($this->_css_prefix !== null
                     && (in_array($key, ['id', 'class', 'for']) || ($key == 'name' && in_array($node->nodeName, ['a', 'img', 'input', 'form', 'select', 'textarea'])))
                 ) {
@@ -372,6 +362,49 @@ class rcube_washtml
         }
 
         return $result;
+    }
+
+    /**
+     * Wash the CSS value of an SVG presentation attribute, e.g. fill, or of an animation of it
+     *
+     * @param string $name    Attribute name, which is also the name of the CSS property
+     * @param string $value   Attribute value
+     * @param bool   $is_list The value is a list of values separated by semicolons (SMIL 'values')
+     *
+     * @return ?string Washed value, Null if the value is not accepted
+     */
+    private function wash_css_value($name, $value, $is_list = false)
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        $uri_callback = function ($uri) {
+            if ($uri = $this->wash_uri($uri)) {
+                return $uri;
+            }
+        };
+
+        $sanitizer = rcube_css_sanitizer::get_instance();
+        $result = [];
+
+        foreach ($is_list ? explode(';', $value) : [$value] as $item) {
+            if (trim($item) === '') {
+                $result[] = '';
+                continue;
+            }
+
+            $item = $sanitizer->sanitize_value($name, $item, $uri_callback);
+
+            // The list is split at every semicolon, so a washed item must not contain one (e.g. in a URL)
+            if ($item === null || ($is_list && str_contains($item, ';'))) {
+                return null;
+            }
+
+            $result[] = $item;
+        }
+
+        return implode(';', $result);
     }
 
     /**
@@ -553,36 +586,30 @@ class rcube_washtml
     /**
      * Check if the node is an insecure element
      *
+     * Animation values for the CSS-valued attributes (fill, mask, ...) are washed
+     * in wash_attribs(), like the attributes themselves.
+     *
      * @param \DOMElement $node
      */
     private static function is_insecure_tag($node)
     {
-        $tagName = strtolower($node->nodeName);
-
-        if (!in_array($tagName, ['animate', 'animatecolor', 'set', 'animatetransform'])) {
+        if (!self::is_animation_tag($node->nodeName)) {
             return false;
         }
 
-        if (self::attribute_value($node, 'attributeName', '/^href$/i')) {
-            return true;
-        }
+        return self::attribute_value($node, 'attributeName', '/^href$/i');
+    }
 
-        $rx = '/^(mask|cursor|fill|filter|stroke|clip-path|marker-start|marker-end|marker-mid)$/i';
-
-        if (!self::attribute_value($node, 'attributeName', $rx)) {
-            return false;
-        }
-
-        // SMIL takes its value from any of these attributes, so all of them have
-        // to be inspected, not just 'values'
-        foreach (['values', 'to', 'from', 'by'] as $attrib) {
-            $value = $node->getAttribute($attrib);
-            if ($value !== '' && preg_match(self::CSS_URL_REGEXP, self::css_unescape($value))) {
-                return true;
-            }
-        }
-
-        return false;
+    /**
+     * Check if the element is an SVG animation element
+     *
+     * @param string $tag Element name
+     *
+     * @return bool
+     */
+    private static function is_animation_tag($tag)
+    {
+        return in_array(strtolower($tag), ['animate', 'animatecolor', 'set', 'animatetransform']);
     }
 
     /**

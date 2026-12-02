@@ -10,6 +10,12 @@ use PHPUnit\Framework\TestCase;
  */
 class WashtmlTest extends TestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        \rcube_css_sanitizer::reset_budget();
+    }
+
     /**
      * A helper method to remove comments added by rcube_washtml
      */
@@ -308,7 +314,7 @@ class WashtmlTest extends TestCase
     public function test_style_wash_xss()
     {
         $html = "<img style=aaa:'\"/onerror=alert(1)//'>";
-        $exp = '<img style="aaa: &#039;&quot;/onerror=alert(1)//&#039;" />';
+        $exp = '<img x-washed="style" />';
 
         $washer = new \rcube_washtml();
         $washed = $washer->wash($html);
@@ -327,7 +333,9 @@ class WashtmlTest extends TestCase
         $washer = new \rcube_washtml();
         $washed = $washer->wash($html);
 
-        $this->assertStringContainsString('<div x-washed="style">test</div>', $washed);
+        // The URL is a part of a string in the content property
+        $this->assertFalse($washer->extlinks);
+        $this->assertStringContainsString('<div style="content: &quot;\26 quot;; background: url(//http.cat/418); content:&quot;&quot;; width: 100%; height: 100%; &quot;">test</div>', $washed);
     }
 
     /**
@@ -537,21 +545,21 @@ class WashtmlTest extends TestCase
             ],
             [
                 '<svg><animate attributeName="mask" values="url(https://external.site)" fill="freeze" dur="0.1s" /></svg>',
-                '<svg><!-- animate blocked --></svg>',
+                '<svg><animate attributeName="mask" fill="freeze" dur="0.1s" x-washed="values" /></svg>',
             ],
             [
                 '<svg><animate attributeName="mask" values="none;url(https://external.site);url(https://external.site)"'
                     . ' repeatCount="indefinite" dur="1s" /></svg>',
-                '<svg><!-- animate blocked --></svg>',
+                '<svg><animate attributeName="mask" repeatCount="indefinite" dur="1s" x-washed="values" /></svg>',
             ],
             [
                 '<svg><animate attributeName="cursor" attributeType="CSS" values="url(https://external.site),auto"'
                     . ' feel="freeze" dur="1s" /></svg>',
-                '<svg><!-- animate blocked --></svg>',
+                '<svg><animate attributeName="cursor" attributeType="CSS" dur="1s" x-washed="values feel" /></svg>',
             ],
             [
                 '<svg><animate attributeName="fill" values="url(http://external.site)" dur="1s" begin="0s" fill="freeze" /></svg>',
-                '<svg><!-- animate blocked --></svg>',
+                '<svg><animate attributeName="fill" dur="1s" begin="0s" fill="freeze" x-washed="values" /></svg>',
             ],
             [
                 '<svg><rect><animate attributeName="style" values="filter:url(http://attacker.com)" dur="0s" fill="freeze"/></rect></svg>',
@@ -591,18 +599,18 @@ class WashtmlTest extends TestCase
             ],
             [
                 '<svg><image><animate attributeName="fill" by="url(http://attacker.example/a)"/></image></svg>',
-                '<svg><image><!-- animate blocked --></image></svg>',
+                '<svg><image><animate attributeName="fill" x-washed="by" /></image></svg>',
             ],
             [
                 // FuncIRI smuggled through 'by' on a presentation attribute
                 '<svg><rect><animate attributeName="fill" by="url(http://attacker.example/f)" dur="1s"/></rect></svg>',
-                '<svg><rect><!-- animate blocked --></rect></svg>',
+                '<svg><rect><animate attributeName="fill" dur="1s" x-washed="by" /></rect></svg>',
             ],
 
             [
                 // FuncIRI smuggled through 'from'
                 '<svg><rect><animate attributeName="fill" from="url(http://attacker.example/g)" dur="1s"/></rect></svg>',
-                '<svg><rect><!-- animate blocked --></rect></svg>',
+                '<svg><rect><animate attributeName="fill" dur="1s" x-washed="from" /></rect></svg>',
             ],
             [
                 // Hex escape terminated by a space (CSS Syntax L3, 4.3.7)
@@ -627,12 +635,12 @@ class WashtmlTest extends TestCase
             [
                 // Escaped url() smuggled through a SMIL 'by' attribute
                 '<svg><rect><animate attributeName="fill" by="u\rl(http://attacker.example/l)" dur="1s"/></rect></svg>',
-                '<svg><rect><!-- animate blocked --></rect></svg>',
+                '<svg><rect><animate attributeName="fill" dur="1s" x-washed="by" /></rect></svg>',
             ],
             [
-                // An escape that does NOT spell url() must not be over-blocked
+                // An escaped "#" starts an identifier, not a color, so this is not a valid paint
                 '<svg><rect fill="\23 ff0000"/></svg>',
-                '<svg><rect fill="#ff0000" /></svg>',
+                '<svg><rect x-washed="fill" /></svg>',
             ],
         ];
     }
@@ -683,7 +691,7 @@ class WashtmlTest extends TestCase
             ],
             [
                 '<html><body><img fill=\'asd:url(#asd)" src="x" onerror="alert(1)\' />',
-                '<body><img fill="asd:url(#asd)&quot; src=&quot;x&quot; onerror=&quot;alert(1)" /></body>',
+                '<body><img x-washed="fill" /></body>',
             ],
             [
                 '<html><math href="javascript:alert(location);"><mi>clickme</mi></math>',
@@ -703,7 +711,7 @@ class WashtmlTest extends TestCase
             ],
             [
                 '<html><body><div style="color:red&amp;#59background:&amp;#117rl(http://ATTACKER/z.gif)"></div>',
-                '<body><div style="color: red&amp;#59background:&amp;#117rl(http://ATTACKER/z.gif)"></div></body>',
+                '<body><div x-washed="style"></div></body>',
             ],
             // cases that should pass w/o changes
             [
@@ -842,6 +850,95 @@ class WashtmlTest extends TestCase
 
             $this->assertFalse($washer->extlinks);
         }
+    }
+
+    /**
+     * Test SVG presentation attributes with CSS values
+     */
+    public function test_svg_presentation_attributes()
+    {
+        $svg = '<svg><defs>'
+            . '<linearGradient id="grad"><stop offset="0" stop-color="#fff" /></linearGradient>'
+            . '<clipPath id="clip"><rect width="10" height="10" /></clipPath>'
+            . '<marker id="arrow"><path d="M0 0 L5 5" /></marker>'
+            . '</defs>'
+            . '<rect width="10" height="10" fill="url(#grad)" stroke="#004400" clip-path="url(#clip)" />'
+            . '<path d="M0 0 L10 10" fill="none" stroke="rgb(0, 0, 255)" marker-start="url(#arrow)" marker-end="url(#arrow)" />'
+            . '<circle r="5" fill="currentColor" stroke="transparent" />'
+            . '</svg>';
+
+        $expected = '<svg><defs>'
+            . '<lineargradient id="v1grad"><stop offset="0" stop-color="#fff" /></lineargradient>'
+            . '<clippath id="v1clip"><rect width="10" height="10" /></clippath>'
+            . '<marker id="v1arrow"><path d="M0 0 L5 5" /></marker>'
+            . '</defs>'
+            . '<rect width="10" height="10" fill="url(&quot;#v1grad&quot;)" stroke="#004400" clip-path="url(&quot;#v1clip&quot;)" />'
+            . '<path d="M0 0 L10 10" fill="none" stroke="rgb(0, 0, 255)" marker-start="url(&quot;#v1arrow&quot;)" marker-end="url(&quot;#v1arrow&quot;)" />'
+            . '<circle r="5" fill="currentColor" stroke="transparent" />'
+            . '</svg>';
+
+        $washer = new \rcube_washtml(['css_prefix' => 'v1']);
+        $washed = $washer->wash($svg);
+
+        $this->assertSame($expected, $washed);
+        $this->assertFalse($washer->extlinks);
+
+        // Values that are not valid for the attribute are dropped
+        $washed = $washer->wash('<svg><rect fill="red !important" stroke="12px" /></svg>');
+        $this->assertSame('<svg><rect x-washed="fill stroke" /></svg>', $washed);
+    }
+
+    /**
+     * Test remote URLs in SVG presentation attributes
+     */
+    public function test_svg_presentation_attributes_remote()
+    {
+        $svg = '<svg><rect fill="url(http://example.test/paint.svg#p)" mask="url(http://example.test/mask.svg#m)" stroke="red" /></svg>';
+
+        $washer = new \rcube_washtml();
+        $washed = $washer->wash($svg);
+
+        $this->assertSame('<svg><rect stroke="red" x-washed="fill mask" /></svg>', $washed);
+        $this->assertTrue($washer->extlinks);
+
+        $washer = new \rcube_washtml(['allow_remote' => true]);
+        $washed = $washer->wash($svg);
+
+        $this->assertSame('<svg><rect fill="url(&quot;http://example.test/paint.svg#p&quot;)"'
+            . ' mask="url(&quot;http://example.test/mask.svg#m&quot;)" stroke="red" /></svg>', $washed);
+        $this->assertFalse($washer->extlinks);
+    }
+
+    /**
+     * Test SVG animation values for the attributes with CSS values
+     */
+    public function test_svg_animation_values()
+    {
+        $svg = '<svg><rect>'
+            . '<animate attributeName="fill" values="red;url(#grad);blue" dur="2s" fill="freeze" />'
+            . '<set attributeName="stroke" to="#004400" begin="1s" />'
+            . '<set attributeName="mask" to="url(http://example.test/mask.svg#m)" />'
+            . '</rect></svg>';
+
+        $washer = new \rcube_washtml(['css_prefix' => 'v1']);
+        $washed = $washer->wash($svg);
+
+        $this->assertSame('<svg><rect>'
+            . '<animate attributeName="fill" values="red;url(&quot;#v1grad&quot;);blue" dur="2s" fill="freeze" />'
+            . '<set attributeName="stroke" to="#004400" begin="1s" />'
+            . '<set attributeName="mask" x-washed="to" />'
+            . '</rect></svg>', $washed);
+        $this->assertTrue($washer->extlinks);
+
+        $washer = new \rcube_washtml(['allow_remote' => true]);
+        $washed = $washer->wash($svg);
+
+        $this->assertStringContainsString('<set attributeName="mask" to="url(&quot;http://example.test/mask.svg#m&quot;)" />', $washed);
+        $this->assertFalse($washer->extlinks);
+
+        // On an animation element 'fill' is not a paint
+        $washed = $washer->wash('<svg><animate attributeName="opacity" from="0" to="1" dur="1s" fill="red" /></svg>');
+        $this->assertSame('<svg><animate attributeName="opacity" from="0" to="1" dur="1s" x-washed="fill" /></svg>', $washed);
     }
 
     public function test_textarea_content_escaping()

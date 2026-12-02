@@ -11,6 +11,12 @@ use Roundcube\Tests\StderrMock;
  */
 class UtilsTest extends TestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        \rcube_css_sanitizer::reset_budget();
+    }
+
     /**
      * Test for rcube_utils::asort()
      */
@@ -352,16 +358,16 @@ class UtilsTest extends TestCase
     public function test_mod_css_styles_xss()
     {
         $mod = \rcube_utils::mod_css_styles('font-size: 1em;', 'rcmbody');
-        $this->assertSame('/* invalid! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@import url('http://localhost/somestuff/css/master.css');", 'rcmbody');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@\\69mport url('http://localhost/somestuff/css/master.css');", 'rcmbody');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@\\5C 69mport url('http://localhost/somestuff/css/master.css'); a { color: red; }", '');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('a { color: red; }', $mod);
 
         $mod = \rcube_utils::mod_css_styles("body.main2cols { background-image: url('../images/leftcol.png'); }", 'rcmbody');
         $this->assertSame('#rcmbody.main2cols {}', $mod);
@@ -390,7 +396,7 @@ class UtilsTest extends TestCase
         $mod = \rcube_utils::mod_css_styles('p { background-image: var(--x, url(http://evil.com/1.gif)) }', 'rcmbody');
         $this->assertSame('#rcmbody p {}', $mod);
         $mod = \rcube_utils::mod_css_styles('p { background-image: var(--x, url(http://evil.com/1.gif)) }', 'rcmbody', true);
-        $this->assertSame('#rcmbody p { background-image: var(--x, url(http://evil.com/1.gif)); }', $mod);
+        $this->assertSame('#rcmbody p {}', $mod);
 
         // Note: This looks to me like a bug in browsers, for now we don't allow image-set at all
         $mod = \rcube_utils::mod_css_styles("p { background: image-set('//evil.com/img.png' 1x); }", 'rcmbody');
@@ -424,18 +430,18 @@ class UtilsTest extends TestCase
 
         // allow data URIs with images (#5580)
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(data:image/png;base64,123); }', 'rcmbody');
-        $this->assertStringContainsString('#rcmbody { background-image: url(data:image/png;base64,123);', $mod, 'Data URIs in url() allowed [1]');
+        $this->assertStringContainsString('#rcmbody { background-image: url("data:image/png;base64,123");', $mod, 'Data URIs in url() allowed [1]');
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(data:image/png;base64,123); }', 'rcmbody', true);
-        $this->assertStringContainsString('#rcmbody { background-image: url(data:image/png;base64,123);', $mod, 'Data URIs in url() allowed [2]');
+        $this->assertStringContainsString('#rcmbody { background-image: url("data:image/png;base64,123");', $mod, 'Data URIs in url() allowed [2]');
 
         // Allow strict url()
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(http://example.com); }', 'rcmbody', true);
-        $this->assertStringContainsString('#rcmbody { background-image: url(http://example.com);', $mod, 'Strict URIs in url() allowed with $allow_remote=true');
+        $this->assertStringContainsString('#rcmbody { background-image: url("http://example.com");', $mod, 'Strict URIs in url() allowed with $allow_remote=true');
 
         // XSS issue, HTML in 'content' property
         $style = "body { content: '</style><img src onerror=\"alert(\\'hello\\');\">'; color: red; }";
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame("#rcmbody { content: ''; color: red; }", $mod);
+        $this->assertSame('#rcmbody { content: ""; color: red; }', $mod);
 
         $style = "body { content: '< page: ;/style>< page: ;img src onerror=\"alert(\\'hello\\');\">'; color: red; }";
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
@@ -454,10 +460,10 @@ class UtilsTest extends TestCase
         $mod = \rcube_utils::mod_css_styles('/* b { content: "*/* {background-color: silver;}', 'rcmbody', true);
         $this->assertSame('#rcmbody * { background-color: silver; }', $mod);
         $mod = \rcube_utils::mod_css_styles('//* test */* {background-color: silver;}', 'rcmbody', true);
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('-->* { color:red; }-->p { color: blue; }', 'rcmbody', true);
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('#rcmbody * { color: red; } #rcmbody p { color: blue; }', $mod);
 
         // CSS at-rules
         $style = '@layer a; div { display: none; }';
@@ -487,7 +493,7 @@ class UtilsTest extends TestCase
             .three.four { font-weight: bold; }
             #id1 { color: red; }
             #id2.class:focus { color: white; }
-            .five:not(.test), { background: transparent; }
+            .five:not(.test) { background: transparent; }
             div .six { position: absolute; }
             p > i { font-size: 120%; }
             div#some { color: yellow; }

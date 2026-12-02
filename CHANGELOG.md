@@ -7,6 +7,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Drop support for IMAP host input on logon (#10315)
 - Preserve the original message date on import of EML messages (#5559, #10251)
 - OAuth: Validate JWT token signature (#10210)
+- Wash CSS of HTML messages with a CSS parser (wikimedia/css-sanitizer), the PHP Iconv extension is now required
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)
 - Fix display of base64/quoted-printable messages without a MIME-Version header when IMAP server reports 7bit encoding (#10417)

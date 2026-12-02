@@ -1173,6 +1173,11 @@ class rcmail_action_mail_index extends rcmail_action
 
                     $out = rcube_utils::mod_css_styles($out, $cont_id, $is_safe, $css_prefix);
 
+                    // URLs dropped by the CSS sanitizer count as blocked remote content
+                    if (!$is_safe && rcube_css_sanitizer::get_instance()->blocked_count()) {
+                        $washtml->extlinks = true;
+                    }
+
                     $out = html::tag('style', ['type' => 'text/css'], $out);
                 }
 
