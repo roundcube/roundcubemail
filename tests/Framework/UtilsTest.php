@@ -779,10 +779,12 @@ class UtilsTest extends TestCase
             ['64:ff9b::7f00:1', true],
             ['2002:a9fe:a9fe::', true],
             ['2002:7f00:1::', true],
+            // Invalid input
+            ['invalid', null],
             // Non-local hosts
             ['2001:470::76:0:0:0:2', false],
-            ['invalid', false],
             ['20.0.0.1', false],
+            ['8.8.8.8', false],
         ];
     }
 

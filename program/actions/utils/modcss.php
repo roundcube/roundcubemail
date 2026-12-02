@@ -66,7 +66,8 @@ class rcmail_action_utils_modcss extends rcmail_action
         }
 
         // do not reach to a local network for security
-        if (rcube_utils::is_local_ip($ip)) {
+        // also skip non-parseable addresses
+        if (in_array(rcube_utils::is_local_ip($ip), [true, null], true)) {
             $rcmail->output->sendExitError(403, 'Local network host');
         }
 

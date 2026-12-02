@@ -421,7 +421,7 @@ class rcube_utils
     /**
      * Check if IPv4 or IPv6 address is a local network address.
      */
-    public static function is_local_ip(string $ip): bool
+    public static function is_local_ip(string $ip): ?bool
     {
         $options = ParseStringFlag::IPV4_MAYBE_NON_DECIMAL
             | ParseStringFlag::IPV4SUBNET_MAYBE_COMPACT
@@ -431,32 +431,10 @@ class rcube_utils
         $ip = trim($ip, '[].');
 
         if ($address = Factory::parseAddressString($ip, $options)) {
-            $nets = [
-                '0.0.0.0',
-                '127.0.0.0/8',    // loopback
-                '10.0.0.0/8',     // RFC1918
-                '172.16.0.0/12',  // RFC1918
-                '192.168.0.0/16', // RFC1918
-                '169.254.0.0/16', // link-local / cloud metadata
-                '100.64.0.0/10',  // RFC6598: Shared Address Space (carrier-grade NAT)
-                '::1/128',
-                '::/128',
-                'fc00::/7',
-                'fe80::/10',      // IPv6 link-local
-                '::ffff:0:0/96',  // RFC5156
-                '64:ff9b::/96',   // RFC 6052 NAT64 (maps IPv4 incl. private ranges into IPv6)
-                '64:ff9b:1::/48',  // (RFC 8215 local-use NAT64)
-            ];
-
-            // Extract embedded IPv4 address
-            if ($address instanceof \IPLib\Address\IPv6 && ($embedded = $address->toIPv4())) {
-                $address = $embedded;
-            }
-
-            return self::is_ip_in_range($address, $nets);
+            return $address->getRangeType() != \IPLib\Range\Type::T_PUBLIC;
         }
 
-        return false;
+        return null;
     }
 
     /**
