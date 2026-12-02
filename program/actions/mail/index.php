@@ -1151,33 +1151,20 @@ class rcmail_action_mail_index extends rcmail_action
                     break;
                 }
 
-                // decode all escaped entities and reduce to ascii strings
-                $decoded = rcube_utils::xss_entity_decode($content);
-                $stripped = preg_replace('/[^a-zA-Z\(:;]/', '', $decoded);
+                $css_prefix = $washtml->get_config('css_prefix');
+                $is_safe = $washtml->get_config('allow_remote');
+                $body_class = $washtml->get_config('body_class') ?: '';
+                $cont_id = $washtml->get_config('container_id') ?: '';
+                $cont_id = trim($cont_id . ($body_class ? " div.{$body_class}" : ''));
 
-                // now check for evil strings like expression, behavior or url()
-                if (!preg_match('/expression|behavior|javascript:|import[^a]/i', $stripped)) {
-                    if (!$washtml->get_config('allow_remote') && preg_match('/url\((?!data:image)/', $stripped)) {
-                        $washtml->extlinks = true;
-                    } else {
-                        $out = $decoded;
-                    }
+                $out = rcube_utils::mod_css_styles($content, $cont_id, $is_safe, $css_prefix);
+
+                // URLs dropped by the CSS sanitizer count as blocked remote content
+                if (!$is_safe && rcube_css_sanitizer::get_instance()->blocked_count()) {
+                    $washtml->extlinks = true;
                 }
 
                 if (strlen($out)) {
-                    $css_prefix = $washtml->get_config('css_prefix');
-                    $is_safe = $washtml->get_config('allow_remote');
-                    $body_class = $washtml->get_config('body_class') ?: '';
-                    $cont_id = $washtml->get_config('container_id') ?: '';
-                    $cont_id = trim($cont_id . ($body_class ? " div.{$body_class}" : ''));
-
-                    $out = rcube_utils::mod_css_styles($out, $cont_id, $is_safe, $css_prefix);
-
-                    // URLs dropped by the CSS sanitizer count as blocked remote content
-                    if (!$is_safe && rcube_css_sanitizer::get_instance()->blocked_count()) {
-                        $washtml->extlinks = true;
-                    }
-
                     $out = html::tag('style', ['type' => 'text/css'], $out);
                 }
 

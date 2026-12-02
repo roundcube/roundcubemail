@@ -569,9 +569,6 @@ class IndexTest extends ActionTestCase
     }
 
     /**
-     * Remote content dropped from a style element counts as blocked remote content
-     */
-    /**
      * All HTML parts of a message share one CSS budget, each message has its own
      */
     public function test_wash_html_css_budget()
@@ -611,6 +608,9 @@ class IndexTest extends ActionTestCase
         $this->assertSame($parts[0], \rcmail_action_mail_index::wash_html($large, ['safe' => false, 'css_prefix' => 'v1'], []));
     }
 
+    /**
+     * Remote content dropped from a style element counts as blocked remote content
+     */
     public function test_wash_html_style_remote_content()
     {
         $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
@@ -629,6 +629,43 @@ class IndexTest extends ActionTestCase
         // Nothing blocked
         \rcmail_action_mail_index::wash_html('<style>p { color: red; }</style><p>x</p>', ['safe' => false], []);
         $this->assertFalse($remote->getValue());
+    }
+
+    /**
+     * A remote url() in a style element drops only its declaration, the other rules are kept
+     */
+    public function test_wash_html_style_remote_url()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $html = '<style>p { color: red; } div { background: url(http://example.com/bg.png) #fff; margin: 0; }</style><p>x</p>';
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<style type="text/css">p { color: red; } div { margin: 0; }</style>', $washed);
+        $this->assertStringNotContainsString('example.com', $washed);
+        $this->assertTrue($remote->getValue());
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => true], []);
+
+        $this->assertStringContainsString('div { background: url("http://example.com/bg.png") #fff; margin: 0; }', $washed);
+        $this->assertFalse($remote->getValue());
+    }
+
+    /**
+     * Unsafe CSS in a style element is dropped by the CSS sanitizer, the other rules are kept
+     */
+    public function test_wash_html_style_unsafe_css()
+    {
+        $html = '<style>@import url(http://example.com/a.css); @import "http://example.com/b.css";'
+            . ' p { color: red; left: expression(alert(1)); behavior: url(a.htc); background: url(javascript:alert(1)); }'
+            . ' html { scroll-behavior: smooth; }</style><p>x</p>';
+
+        foreach ([false, true] as $safe) {
+            $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => $safe], []);
+
+            $this->assertStringContainsString('<style type="text/css">p { color: red; } html { scroll-behavior: smooth; }</style>', $washed);
+            $this->assertDoesNotMatchRegularExpression('/import|expression|alert|htc|example/', $washed);
+        }
     }
 
     /**

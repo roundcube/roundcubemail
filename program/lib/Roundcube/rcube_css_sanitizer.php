@@ -1,13 +1,5 @@
 <?php
 
-use Wikimedia\CSS\Grammar\Alternative;
-use Wikimedia\CSS\Grammar\Juxtaposition;
-use Wikimedia\CSS\Grammar\KeywordMatcher;
-use Wikimedia\CSS\Grammar\Matcher;
-use Wikimedia\CSS\Grammar\MatcherFactory;
-use Wikimedia\CSS\Grammar\NothingMatcher;
-use Wikimedia\CSS\Grammar\Quantifier;
-use Wikimedia\CSS\Grammar\UrlMatcher;
 use Wikimedia\CSS\Objects\AtRule;
 use Wikimedia\CSS\Objects\ComponentValue;
 use Wikimedia\CSS\Objects\ComponentValueList;
@@ -23,16 +15,12 @@ use Wikimedia\CSS\Objects\Token;
 use Wikimedia\CSS\Parser\DataSourceTokenizer;
 use Wikimedia\CSS\Parser\Parser;
 use Wikimedia\CSS\Parser\StringDataSource;
-use Wikimedia\CSS\Parser\Tokenizer;
 use Wikimedia\CSS\Sanitizer\FontFaceAtRuleSanitizer;
 use Wikimedia\CSS\Sanitizer\KeyframesAtRuleSanitizer;
 use Wikimedia\CSS\Sanitizer\MediaAtRuleSanitizer;
 use Wikimedia\CSS\Sanitizer\PropertySanitizer;
-use Wikimedia\CSS\Sanitizer\RuleSanitizer;
 use Wikimedia\CSS\Sanitizer\Sanitizer;
 use Wikimedia\CSS\Sanitizer\StyleAttributeSanitizer;
-use Wikimedia\CSS\Sanitizer\StylePropertySanitizer;
-use Wikimedia\CSS\Sanitizer\StyleRuleSanitizer;
 use Wikimedia\CSS\Sanitizer\StylesheetSanitizer;
 use Wikimedia\CSS\Sanitizer\SupportsAtRuleSanitizer;
 use Wikimedia\CSS\Util;
@@ -106,24 +94,6 @@ class rcube_css_sanitizer
         'pow', 'sqrt', 'hypot', 'log', 'exp', 'abs', 'sign',
     ];
 
-    /**
-     * Media features of older browsers, common in e-mail templates, that the grammar does not know.
-     * They are matched like the standard feature that takes the same kind of value.
-     */
-    private const MEDIA_FEATURES = [
-        '-webkit-device-pixel-ratio' => 'aspect-ratio',
-        '-webkit-min-device-pixel-ratio' => 'min-aspect-ratio',
-        '-webkit-max-device-pixel-ratio' => 'max-aspect-ratio',
-        'device-pixel-ratio' => 'aspect-ratio',
-        'min-device-pixel-ratio' => 'min-aspect-ratio',
-        'max-device-pixel-ratio' => 'max-aspect-ratio',
-        'min--moz-device-pixel-ratio' => 'min-aspect-ratio',
-        'max--moz-device-pixel-ratio' => 'max-aspect-ratio',
-        '-o-min-device-pixel-ratio' => 'min-aspect-ratio',
-        '-o-max-device-pixel-ratio' => 'max-aspect-ratio',
-        '-ms-high-contrast' => 'forced-colors',
-    ];
-
     /** Token types that open a function or block, with the token type that closes it */
     private const BLOCKS = [
         Token::T_FUNCTION => Token::T_RIGHT_PAREN,
@@ -180,242 +150,15 @@ class rcube_css_sanitizer
 
     private function __construct()
     {
-        $factory = new class(function ($url) {
+        $factory = new rcube_css_sanitizer_matcher_factory(function ($url) {
             return isset($this->urls[$url]);
-        }) extends MatcherFactory {
-            /** @var callable */
-            private $url_check;
+        });
 
-            public function __construct(callable $url_check)
-            {
-                $this->url_check = $url_check;
-            }
-
-            #[\Override]
-            public function url($type)
-            {
-                return $this->cache[__METHOD__] ??= new UrlMatcher($this->url_check);
-            }
-
-            // Strings are URLs only in @import and @namespace, which are not allowed
-            #[\Override]
-            public function urlstring($type)
-            {
-                return $this->cache[__METHOD__] ??= new NothingMatcher();
-            }
-        };
-
-        $properties = new class($factory) extends StylePropertySanitizer {
-            public function __construct(MatcherFactory $factory)
-            {
-                parent::__construct($factory);
-
-                // Remove 'page' property (#7604)
-                $known = $this->getKnownProperties();
-                unset($known['page']);
-                $this->setKnownProperties($known);
-
-                // Properties common in e-mail templates the grammar does not include
-                $size_adjust = new Alternative([new KeywordMatcher(['none', 'auto']), $factory->percentage()]);
-                $this->addKnownProperties([
-                    'color-scheme' => new Alternative([
-                        new KeywordMatcher('normal'),
-                        Quantifier::plus(new KeywordMatcher(['light', 'dark', 'only'])),
-                    ]),
-                    '-webkit-text-size-adjust' => $size_adjust,
-                    '-ms-text-size-adjust' => $size_adjust,
-                    '-webkit-hyphens' => $known['hyphens'],
-                    '-webkit-font-smoothing' => new KeywordMatcher(['auto', 'none', 'antialiased', 'subpixel-antialiased']),
-                    '-moz-osx-font-smoothing' => new KeywordMatcher(['auto', 'grayscale']),
-                ]);
-
-                // SVG paint and marker properties (SVG 2), also used for the SVG presentation attributes
-                $paint = new Alternative([
-                    new KeywordMatcher(['none', 'context-fill', 'context-stroke']),
-                    $factory->color(),
-                    new Juxtaposition([
-                        $factory->url('svg'),
-                        Quantifier::optional(new Alternative([new KeywordMatcher('none'), $factory->color()])),
-                    ]),
-                ]);
-                $marker = new Alternative([new KeywordMatcher('none'), $factory->url('svg')]);
-                $this->addKnownProperties([
-                    'fill' => $paint,
-                    'stroke' => $paint,
-                    'marker-start' => $marker,
-                    'marker-mid' => $marker,
-                    'marker-end' => $marker,
-                ]);
-            }
-
-            #[\Override]
-            protected function doSanitize(CSSObject $object)
-            {
-                if ($object instanceof Declaration) {
-                    $object = $this->fix_units($object);
-                }
-
-                $result = parent::doSanitize($object);
-
-                // Convert position:fixed to position:absolute (#5264)
-                if ($result instanceof Declaration && strtolower($result->getName()) === 'position'
-                    && strtolower(trim(Util::stringify($result->getValue()))) === 'fixed'
-                ) {
-                    $result = Parser::newFromString('position: absolute')->parseDeclaration();
-                }
-
-                return $result;
-            }
-
-            // Add 'px' to unitless integer values of position and size properties (#1488535)
-            private function fix_units(Declaration $decl): Declaration
-            {
-                $name = strtolower($decl->getName());
-
-                if (preg_match('/^(left|right|top|bottom|width|height)/', $name)) {
-                    $values = [];
-                    foreach ($decl->getValue() as $value) {
-                        if (!$value instanceof Token || $value->type() !== Token::T_WHITESPACE) {
-                            $values[] = $value;
-                        }
-                    }
-
-                    if (count($values) == 1 && $values[0] instanceof Token && $values[0]->type() === Token::T_NUMBER
-                        && preg_match('/^[0-9]+$/', (string) $values[0]) && (string) $values[0] !== '0'
-                        && ($fixed = Parser::newFromString($name . ': ' . $values[0] . 'px')->parseDeclaration())
-                    ) {
-                        $fixed->setImportant($decl->getImportant());
-                        return $fixed;
-                    }
-                }
-
-                return $decl;
-            }
-        };
-
-        $layer = new class($factory) extends RuleSanitizer {
-            /** @var RuleSanitizer[] */
-            public $rule_sanitizers = [];
-
-            /** @var Matcher */
-            private $names;
-
-            /** @var Matcher */
-            private $name;
-
-            public function __construct(MatcherFactory $factory)
-            {
-                $this->names = Quantifier::hash($factory->ident());
-                $this->name = Quantifier::optional($factory->ident());
-            }
-
-            #[\Override]
-            public function handlesRule(Rule $rule)
-            {
-                return $rule instanceof AtRule && !strcasecmp($rule->getName(), 'layer');
-            }
-
-            #[\Override]
-            protected function doSanitize(CSSObject $object)
-            {
-                if (!$object instanceof AtRule || !$this->handlesRule($object)) {
-                    $this->sanitizationError('expected-at-rule', $object, ['layer']);
-                    return null;
-                }
-
-                $matcher = $object->getBlock() ? $this->name : $this->names;
-
-                if (!$matcher->matchAgainst($object->getPrelude(), ['mark-significance' => true])) {
-                    $this->sanitizationError('invalid-layer-name', $object);
-                    return null;
-                }
-
-                $result = clone $object;
-                $this->fixPreludeWhitespace($result, false);
-
-                if ($block = $result->getBlock()) {
-                    $this->sanitizeRuleBlock($block, $this->rule_sanitizers);
-                }
-
-                return $result;
-            }
-        };
-
-        $media = new MediaAtRuleSanitizer(self::media_query_list($factory));
+        $properties = new rcube_css_sanitizer_property_sanitizer($factory);
+        $layer = new rcube_css_sanitizer_layer_rule_sanitizer($factory);
+        $media = new MediaAtRuleSanitizer(new rcube_css_sanitizer_media_query_matcher($factory->cssMediaQueryList()));
         $supports = new SupportsAtRuleSanitizer($factory, ['declarationSanitizer' => $properties]);
-
-        // Matching a selector list is the expensive part for large style sheets. Whether a list is valid
-        // does not depend on the names of type, class and ID selectors, so the result is kept per "shape"
-        // of the list, the list with these names left out. The marks the matcher sets on white-space
-        // tokens are not needed, scope_selectors() prints the selectors without them.
-        $style = new class($factory->cssSelectorList(), $properties) extends StyleRuleSanitizer {
-            /** @var array<string, bool> */
-            private $shapes = [];
-
-            #[\Override]
-            protected function doSanitize(CSSObject $object)
-            {
-                if (!$object instanceof QualifiedRule) {
-                    return parent::doSanitize($object);
-                }
-
-                $key = self::shape($object->getPrelude());
-
-                if (!isset($this->shapes[$key])) {
-                    $result = parent::doSanitize($object);
-
-                    if (count($this->shapes) >= 1000) {
-                        $this->shapes = [];
-                    }
-                    $this->shapes[$key] = $result !== null;
-
-                    return $result;
-                }
-
-                if (!$this->shapes[$key]) {
-                    return null;
-                }
-
-                // What parent::doSanitize() does after matching the selector list
-                $result = clone $object;
-                $this->sanitizeDeclarationBlock($result->getBlock(), $this->propertySanitizer);
-
-                return $result;
-            }
-
-            /**
-             * The tokens of a selector list, without the names of type, class and ID selectors
-             * (identifiers and hashes on the top level, except an identifier right after a colon)
-             */
-            private static function shape(ComponentValueList $prelude): string
-            {
-                $shape = [];
-                $after_colon = false;
-
-                foreach ($prelude as $value) {
-                    if ($value instanceof Token) {
-                        if ($value->type() === Token::T_IDENT && !$after_colon) {
-                            $shape[] = [Token::T_IDENT];
-                        } elseif ($value->type() === Token::T_HASH) {
-                            $shape[] = [Token::T_HASH, $value->typeFlag()];
-                        } else {
-                            $shape[] = [$value->type(), (string) $value];
-                        }
-
-                        $after_colon = $value->type() === Token::T_COLON;
-                    } else {
-                        // Functions and blocks (e.g. :not(), attribute selectors) with all their tokens
-                        foreach ($value->toTokenArray() as $token) {
-                            $shape[] = [$token->type(), (string) $token];
-                        }
-
-                        $after_colon = false;
-                    }
-                }
-
-                return serialize($shape);
-            }
-        };
+        $style = new rcube_css_sanitizer_style_rule_sanitizer($factory->cssSelectorList(), $properties);
 
         // No @import, @namespace, @page and @charset
         $rules = [
@@ -429,59 +172,11 @@ class rcube_css_sanitizer
 
         $media->setRuleSanitizers($rules);
         $supports->setRuleSanitizers($rules);
-        $layer->rule_sanitizers = $rules;
+        $layer->setRuleSanitizers($rules);
 
         $this->stylesheet_sanitizer = new StylesheetSanitizer($rules);
         $this->declarations_sanitizer = new StyleAttributeSanitizer($properties);
         $this->property_sanitizer = $properties;
-    }
-
-    /**
-     * Matcher for a media query list that accepts the media features in MEDIA_FEATURES
-     */
-    private static function media_query_list(MatcherFactory $factory): Matcher
-    {
-        return new class($factory->cssMediaQueryList(), self::MEDIA_FEATURES) extends Matcher {
-            /** @var Matcher */
-            private $matcher;
-
-            /** @var array<string, string> */
-            private $aliases;
-
-            public function __construct(Matcher $matcher, array $aliases)
-            {
-                $this->matcher = $matcher;
-                $this->aliases = $aliases;
-            }
-
-            #[\Override]
-            protected function generateMatches(ComponentValueList $values, $start, array $options)
-            {
-                // Match a copy with other feature names, all other values (and their positions) stay the same
-                return $this->matcher->generateMatches($this->alias($values), $start, $options);
-            }
-
-            private function alias(ComponentValueList $values): ComponentValueList
-            {
-                $result = [];
-
-                foreach ($values as $value) {
-                    if ($value instanceof Token && $value->type() === Token::T_IDENT
-                        && isset($this->aliases[strtolower($value->value())])
-                    ) {
-                        $value = new Token(Token::T_IDENT, $this->aliases[strtolower($value->value())]);
-                    } elseif ($value instanceof SimpleBlock) {
-                        $block = new SimpleBlock(new Token($value->getStartTokenType()));
-                        $block->getValue()->add($this->alias($value->getValue())->toComponentValueArray());
-                        $value = $block;
-                    }
-
-                    $result[] = $value;
-                }
-
-                return new ComponentValueList($result);
-            }
-        };
     }
 
     /**
@@ -812,33 +507,7 @@ class rcube_css_sanitizer
      */
     private static function token_parser(array $tokens): Parser
     {
-        return new Parser(new class($tokens) implements Tokenizer {
-            /** @var Token[] */
-            private $tokens;
-
-            /** @var int */
-            private $pos = 0;
-
-            public function __construct(array $tokens)
-            {
-                $this->tokens = $tokens;
-            }
-
-            #[\Override]
-            public function consumeToken()
-            {
-                return $this->tokens[$this->pos++] ?? new Token(Token::T_EOF);
-            }
-
-            #[\Override]
-            public function getParseErrors()
-            {
-                return [];
-            }
-
-            #[\Override]
-            public function clearParseErrors() {}
-        });
+        return new Parser(new rcube_css_sanitizer_tokenizer($tokens));
     }
 
     /**
