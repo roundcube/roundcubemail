@@ -153,6 +153,8 @@ class rcmail_action_utils_modcss extends rcmail_action
     private static function host2ip($host): ?string
     {
         if (!empty($host)) {
+            $host = trim($host, '[]');
+
             // Is it already a valid IP address?
             if (inet_pton($host) !== false) {
                 return $host;
