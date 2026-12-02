@@ -126,6 +126,37 @@ class CssSanitizerTest extends TestCase
     }
 
     /**
+     * Rules and at-rule blocks left without content are dropped
+     */
+    public function test_empty_rules()
+    {
+        $sanitizer = \rcube_css_sanitizer::get_instance();
+
+        // Style rules without declarations, or with all of them dropped
+        $css = 'p {} i { color: red; } b { x: y; } u { color: blue; } s { background: url(http://example.com/a.png); }';
+        $this->assertSame('#rc i { color: red; } #rc u { color: blue; }', \rcube_utils::mod_css_styles($css, 'rc'));
+        $this->assertSame(1, $sanitizer->blocked_count());
+        $this->assertSame('', \rcube_utils::mod_css_styles('p { x: y; } i {}', 'rc'));
+
+        // Nested blocks left empty
+        $css = '@supports (display: grid) { @media print { p { background: url(http://example.com/a.png); } } }'
+            . ' @media print { @supports (display: grid) { p {} } i { color: red; } }'
+            . ' @media screen {} @layer { p { x: y; } }';
+        $this->assertSame('@media print { #rc i { color: red; } }', \rcube_utils::mod_css_styles($css, 'rc'));
+        $this->assertSame(1, $sanitizer->blocked_count());
+
+        // Keyframes and @font-face
+        $css = '@keyframes a { from { x: y; } to { opacity: 1; } } @keyframes b { from {} to { x: y; } } @keyframes c {}'
+            . ' @font-face { src: url(http://example.com/a.woff); }';
+        $this->assertSame('@keyframes a { to { opacity: 1; } }', \rcube_utils::mod_css_styles($css, 'rc'));
+        $this->assertSame(1, $sanitizer->blocked_count());
+
+        // A named layer is kept, like a @layer statement it sets the order of the layers
+        $css = '@layer a { p { x: y; } } @layer b, c; @media print { @layer d { @layer e { p {} } } }';
+        $this->assertSame('@layer a {} @layer b, c; @media print { @layer d { @layer e {} } }', \rcube_utils::mod_css_styles($css, 'rc'));
+    }
+
+    /**
      * Media queries with features of older browsers, common in e-mail templates
      */
     public function test_media_features()
@@ -170,13 +201,13 @@ class CssSanitizerTest extends TestCase
         $mod = \rcube_utils::mod_css_styles($css, 'rc');
 
         $this->assertSame('#rc p { background: url("data:image/png;base64,AAAA"); }'
-            . ' #rc div { color: red; } #rc span {}', $mod);
+            . ' #rc div { color: red; }', $mod);
         $this->assertSame(2, $sanitizer->blocked_count());
 
         $mod = \rcube_utils::mod_css_styles($css, 'rc', true);
 
         $this->assertSame('#rc p { background: url("data:image/png;base64,AAAA"); }'
-            . ' #rc div { background-image: url("http://example.com/bg.png"); color: red; } #rc span {}', $mod);
+            . ' #rc div { background-image: url("http://example.com/bg.png"); color: red; }', $mod);
         $this->assertSame(1, $sanitizer->blocked_count());
 
         // @font-face sources
@@ -473,7 +504,7 @@ class CssSanitizerTest extends TestCase
         $this->assertSame('', \rcube_utils::mod_css_styles($css, 'rc'));
 
         // More than 5000 rules, and 3000 rules of more than 5000 tokens together
-        $this->assertSame('', \rcube_utils::mod_css_styles(str_repeat('p{}', 5001), 'rc'));
+        $this->assertSame('', \rcube_utils::mod_css_styles(str_repeat('p{color:red}', 5001), 'rc'));
         $this->assertSame(implode(' ', array_fill(0, 3000, '#rc p { color: red; }')),
             \rcube_utils::mod_css_styles(str_repeat('p{color:red}', 3000), 'rc'));
 
@@ -524,7 +555,7 @@ class CssSanitizerTest extends TestCase
             . ' background: url(javascript:alert(1)); background-image: src("javascript:alert(1)"); }'
             . ' i { background-image: url(" javascript:alert(1)"); }';
 
-        $this->assertSame('#rc p { color: red; } #rc i {}', \rcube_utils::mod_css_styles($css, 'rc', true));
+        $this->assertSame('#rc p { color: red; }', \rcube_utils::mod_css_styles($css, 'rc', true));
 
         $callback = static function ($url) {
             return str_starts_with($url, 'http:') ? $url : null;

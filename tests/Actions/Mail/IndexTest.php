@@ -652,6 +652,26 @@ class IndexTest extends ActionTestCase
     }
 
     /**
+     * A style element left without rules is dropped, a remote URL in it counts as blocked remote content
+     */
+    public function test_wash_html_style_empty()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $html = '<style>body { background-image: url(http://example.com/bg.png); } @media print { p { x: y; } }</style><p>x</p>';
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringNotContainsString('<style', $washed);
+        $this->assertStringNotContainsString('example.com', $washed);
+        $this->assertTrue($remote->getValue());
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => true], []);
+
+        $this->assertStringContainsString('<style type="text/css">body { background-image: url("http://example.com/bg.png"); }</style>', $washed);
+        $this->assertFalse($remote->getValue());
+    }
+
+    /**
      * Unsafe CSS in a style element is dropped by the CSS sanitizer, the other rules are kept
      */
     public function test_wash_html_style_unsafe_css()

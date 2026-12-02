@@ -370,37 +370,37 @@ class UtilsTest extends TestCase
         $this->assertSame('a { color: red; }', $mod);
 
         $mod = \rcube_utils::mod_css_styles("body.main2cols { background-image: url('../images/leftcol.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody.main2cols {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { left:expression(document.body.offsetWidth-20); }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { left:exp/*  */ression( alert(&#039;xss3&#039;) ); }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background:\\0075\\0072\\00006c('//evil.com/test'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: \\75 \\72 \\6C ('/images/img.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: u\\r\\l('/images/img2.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: url('//żą.ść?data:image&leak') }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: url('//data:image&leak'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { background-image: var(--x, url(http://evil.com/1.gif)) }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
         $mod = \rcube_utils::mod_css_styles('p { background-image: var(--x, url(http://evil.com/1.gif)) }', 'rcmbody', true);
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         // Note: This looks to me like a bug in browsers, for now we don't allow image-set at all
         $mod = \rcube_utils::mod_css_styles("p { background: image-set('//evil.com/img.png' 1x); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { background: none !important; }', 'rcmbody');
         $this->assertSame('#rcmbody p { background: none !important; }', $mod);
@@ -454,7 +454,7 @@ class UtilsTest extends TestCase
 
         $style = 'body { background:url(alert(&#039;URL!&#039;)); }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('#rcmbody {}', $mod);
+        $this->assertSame('', $mod);
 
         // CSS comments and nesting
         $mod = \rcube_utils::mod_css_styles('/* b { content: "*/* {background-color: silver;}', 'rcmbody', true);

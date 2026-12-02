@@ -664,6 +664,9 @@ class rcube_css_sanitizer
     /**
      * Convert sanitized rules to a string
      *
+     * Rules and at-rules whose block is left empty are dropped, they have no effect. A named @layer
+     * is kept, because like a @layer statement it sets the order of the layers.
+     *
      * @param iterable<Rule>   $rules     Sanitized rules
      * @param string           $context   'style' for style rules, 'keyframes' for keyframe rules
      * @param ComponentValue[] $container Container selector
@@ -688,12 +691,18 @@ class rcube_css_sanitizer
                     continue;
                 }
 
+                $list = self::token_parser($block->getValue()->toTokenArray())->parseDeclarationList();
+                $content = $this->declarations_to_string($list, $urls);
+
+                if ($content === '') {
+                    continue;
+                }
+
                 if ($context == 'style') {
                     $prelude = $this->scope_selectors($rule->getPrelude(), $container, $prefix);
                 }
 
-                $list = self::token_parser($block->getValue()->toTokenArray())->parseDeclarationList();
-                $result[] = $prelude . self::block($this->declarations_to_string($list, $urls));
+                $result[] = $prelude . self::block($content);
             } elseif ($rule instanceof AtRule) {
                 $name = strtolower($rule->getName());
                 $prelude = $this->values_to_string($rule->getPrelude(), $urls);
@@ -713,14 +722,22 @@ class rcube_css_sanitizer
 
                 if ($name == 'media' || $name == 'supports' || $name == 'layer') {
                     $list = self::token_parser($tokens)->parseRuleList();
-                    $result[] = $head . self::block($this->rules_to_string($list, 'style', $container, $prefix, $urls));
+                    $content = $this->rules_to_string($list, 'style', $container, $prefix, $urls);
                 } elseif ($name == 'keyframes') {
                     $list = self::token_parser($tokens)->parseRuleList();
-                    $result[] = $head . self::block($this->rules_to_string($list, 'keyframes', $container, $prefix, $urls));
+                    $content = $this->rules_to_string($list, 'keyframes', $container, $prefix, $urls);
                 } elseif ($name == 'font-face') {
                     $list = self::token_parser($tokens)->parseDeclarationList();
-                    $result[] = $head . self::block($this->declarations_to_string($list, $urls));
+                    $content = $this->declarations_to_string($list, $urls);
+                } else {
+                    continue;
                 }
+
+                if ($content === '' && ($name != 'layer' || $prelude === '')) {
+                    continue;
+                }
+
+                $result[] = $head . self::block($content);
             }
         }
 
