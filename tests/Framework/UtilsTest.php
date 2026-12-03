@@ -438,14 +438,14 @@ class UtilsTest extends TestCase
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(http://example.com); }', 'rcmbody', true);
         $this->assertStringContainsString('#rcmbody { background-image: url("http://example.com");', $mod, 'Strict URIs in url() allowed with $allow_remote=true');
 
-        // XSS issue, HTML in 'content' property
+        // XSS issue, HTML in 'content' property, "<" and ">" are written as CSS escapes
         $style = "body { content: '</style><img src onerror=\"alert(\\'hello\\');\">'; color: red; }";
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('#rcmbody { content: ""; color: red; }', $mod);
+        $this->assertSame('#rcmbody { content: "\3c /style\3e \3c img src onerror=\"alert(\'hello\');\"\3e "; color: red; }', $mod);
 
         $style = "body { content: '< page: ;/style>< page: ;img src onerror=\"alert(\\'hello\\');\">'; color: red; }";
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('#rcmbody { color: red; }', $mod);
+        $this->assertSame('#rcmbody { content: "\3c  page: ;/style\3e \3c  page: ;img src onerror=\"alert(\'hello\');\"\3e "; color: red; }', $mod);
 
         // Removing page: property
         $style = 'body { page: test; color: red }';
@@ -521,18 +521,31 @@ class UtilsTest extends TestCase
 
     public function test_xss_entity_decode()
     {
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('&lt;img/src=x onerror=alert(1)// </b>');
         $this->assertStringNotContainsString('<img', $mod, 'Strip (encoded) tags from style node');
 
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('#foo:after{content:"\003Cimg/src=x onerror=alert(2)>";}');
         $this->assertStringNotContainsString('<img', $mod, 'Strip (encoded) tags from content property');
 
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode("background: u\\r\\00006c('/images/img.png')");
         $this->assertStringContainsString('url(', $mod, 'Escape sequences resolving');
 
         // #5747
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('<!-- #foo { content:css; } -->');
         $this->assertStringContainsString('#foo', $mod, 'Strip HTML comments from content, but not the content');
+    }
+
+    /**
+     * rcube_utils::sanitize_css_block(), deprecated
+     */
+    public function test_sanitize_css_block()
+    {
+        // @phpstan-ignore-next-line
+        $this->assertSame('color: red;', \rcube_utils::sanitize_css_block('color: red; background: url(a.png)'));
     }
 
     /**

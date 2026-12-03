@@ -576,7 +576,7 @@ class rcube_utils
      * Replace all css definitions with #container [def]
      * and remove css-inlined scripting, make position style safe
      *
-     * @param string $source       CSS source code
+     * @param string $source       CSS source code (plain text, not HTML-encoded)
      * @param string $container_id Container ID to use as prefix
      * @param bool   $allow_remote Allow remote content
      * @param string $prefix       Prefix to be added to id/class identifier
@@ -585,8 +585,6 @@ class rcube_utils
      */
     public static function mod_css_styles($source, $container_id, $allow_remote = false, $prefix = '')
     {
-        $source = self::xss_entity_decode($source);
-
         // remove html comments
         $source = preg_replace('/(^\s*<\!--)|(-->\s*$)/m', '', $source);
 
@@ -610,6 +608,8 @@ class rcube_utils
      * @param ?callable $url_callback URL validator callback
      *
      * @return string
+     *
+     * @deprecated Use rcube_css_sanitizer::get_instance()->sanitize_declarations()
      */
     public static function sanitize_css_block($styles, $url_callback = null)
     {
@@ -772,6 +772,9 @@ class rcube_utils
      * @param string $content CSS content to decode
      *
      * @return string Decoded string
+     *
+     * @deprecated Not used anymore. The CSS parser handles CSS escapes and comments itself,
+     *             decoding beforehand makes the CSS differ from what the browser parses.
      */
     public static function xss_entity_decode(string $content): string
     {

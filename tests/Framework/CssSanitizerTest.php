@@ -276,7 +276,7 @@ class CssSanitizerTest extends TestCase
         };
 
         $style = 'background: url(cid:logo) no-repeat; color: red; border-image: url(http://example.com/b.png) 30';
-        $result = \rcube_utils::sanitize_css_block($style, $callback);
+        $result = \rcube_css_sanitizer::get_instance()->sanitize_declarations($style, $callback);
 
         // "&" is written as a CSS escape, the URL stays the same for CSS
         $this->assertSame('background: url("./?_action=get\26 _part=2") no-repeat; color: red;', $result);
@@ -284,7 +284,7 @@ class CssSanitizerTest extends TestCase
         $this->assertSame(1, \rcube_css_sanitizer::get_instance()->blocked_count());
 
         // Without a callback all URLs are dropped
-        $result = \rcube_utils::sanitize_css_block('background: url(cid:logo); color: red');
+        $result = \rcube_css_sanitizer::get_instance()->sanitize_declarations('background: url(cid:logo); color: red');
         $this->assertSame('color: red;', $result);
     }
 
@@ -319,16 +319,16 @@ class CssSanitizerTest extends TestCase
             . ' -webkit-text-size-adjust: 100%; mso-line-height-rule: exactly; --main-color: red;'
             . ' background-image: var(--image); border-color: var(--main-color, blue)';
 
-        $this->assertSame('color: red; margin: 0 auto; -webkit-text-size-adjust: 100%;', \rcube_utils::sanitize_css_block($style));
+        $this->assertSame('color: red; margin: 0 auto; -webkit-text-size-adjust: 100%;', \rcube_css_sanitizer::get_instance()->sanitize_declarations($style));
 
         // var() only where the grammar allows it, e.g. for colors
-        $this->assertSame('color: var(--main-color, blue);', \rcube_utils::sanitize_css_block('color: var(--main-color, blue)'));
+        $this->assertSame('color: var(--main-color, blue);', \rcube_css_sanitizer::get_instance()->sanitize_declarations('color: var(--main-color, blue)'));
 
         // position:fixed (#5264), page (#7604), size units (#1488535)
         $style = 'position: fixed; top: 0; left: 10; width: 800; page: test; line-height: 1';
 
-        $this->assertSame('position: absolute; top: 0; left: 10px; width: 800px; line-height: 1;', \rcube_utils::sanitize_css_block($style));
-        $this->assertSame('', \rcube_utils::sanitize_css_block(''));
+        $this->assertSame('position: absolute; top: 0; left: 10px; width: 800px; line-height: 1;', \rcube_css_sanitizer::get_instance()->sanitize_declarations($style));
+        $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations(''));
     }
 
     /**
@@ -378,7 +378,7 @@ class CssSanitizerTest extends TestCase
         $this->assertSame('', $sanitizer->sanitize_value('foo', 'red', $callback));
 
         // The SVG paint properties are known in style attributes as well
-        $this->assertSame('fill: #fff; stroke: none;', \rcube_utils::sanitize_css_block('fill: #fff; stroke: none'));
+        $this->assertSame('fill: #fff; stroke: none;', \rcube_css_sanitizer::get_instance()->sanitize_declarations('fill: #fff; stroke: none'));
     }
 
     /**
@@ -386,17 +386,18 @@ class CssSanitizerTest extends TestCase
      */
     public function test_entities()
     {
+        // CSS has no HTML entities, like in a browser "&quot;" is not a quote here
         $css = 'p { font-family: &quot;Times New Roman&quot;, serif; } p::after { content: "a > b"; }';
         $mod = \rcube_utils::mod_css_styles($css, 'rc');
 
-        $this->assertSame('#rc p { font-family: "Times New Roman", serif; } #rc p::after { content: "a \3e  b"; }', $mod);
+        $this->assertSame('#rc p::after { content: "a \3e  b"; }', $mod);
 
         $css = 'p::before { content: "Fish & Chips"; }';
         $mod = \rcube_utils::mod_css_styles($css, 'rc');
 
         // The escape takes the one space after it, the space of the input stays
         $this->assertSame('#rc p::before { content: "Fish \26  Chips"; }', $mod);
-        $this->assertSame('content: "Fish \26  Chips";', \rcube_utils::sanitize_css_block('content: "Fish & Chips"'));
+        $this->assertSame('content: "Fish \26  Chips";', \rcube_css_sanitizer::get_instance()->sanitize_declarations('content: "Fish & Chips"'));
 
         // An escaped "&" in an identifier stays part of it
         $sanitizer = \rcube_css_sanitizer::get_instance();
@@ -425,9 +426,44 @@ class CssSanitizerTest extends TestCase
             $this->assertSame($this->token_values($css), $this->token_values($mod), $css);
         }
 
-        $this->assertSame('content: "Q \26  A";', \rcube_utils::sanitize_css_block('content: "Q & A"'));
-        $this->assertSame('font-family: "AT \26  T", serif;', \rcube_utils::sanitize_css_block('font-family: "AT & T", serif'));
+        $this->assertSame('content: "Q \26  A";', \rcube_css_sanitizer::get_instance()->sanitize_declarations('content: "Q & A"'));
+        $this->assertSame('font-family: "AT \26  T", serif;', \rcube_css_sanitizer::get_instance()->sanitize_declarations('font-family: "AT & T", serif'));
         $this->assertSame('#rc a[title="a \26  b"] { color: red; }', $sanitizer->sanitize_stylesheet('a[title="a & b"] { color: red; }', 'rc', '', 'strval'));
+    }
+
+    /**
+     * CSS escapes and comments mean what they mean to a browser, HTML entities are not decoded
+     */
+    public function test_escapes_and_comments()
+    {
+        $sanitizer = \rcube_css_sanitizer::get_instance();
+
+        // An escaped quote and a comment in a string are part of the string
+        $css = 'p::before { content: "a\"b"; } i::before { content: "\22"; } b::before { content: "/* x */"; color: red; }';
+        $this->assertSame('#rc p::before { content: "a\"b"; } #rc i::before { content: "\""; } #rc b::before { content: "/* x */"; color: red; }',
+            \rcube_utils::mod_css_styles($css, 'rc'));
+        $this->assertSame('#rc p { font-family: "a/*"; color: red; font-family: "*/b"; }',
+            \rcube_utils::mod_css_styles('p { font-family: "a/*"; color: red; font-family: "*/b"; }', 'rc'));
+
+        // An entity is text, an escaped "#" is not a color
+        $this->assertSame('#rc p::before { content: "\26 lt;b\26 gt;"; }', \rcube_utils::mod_css_styles('p::before { content: "&lt;b&gt;"; }', 'rc'));
+        $this->assertSame('#rc i { color: red; }', \rcube_utils::mod_css_styles('p { color: \23 f00; } i { color: r\65 d; }', 'rc'));
+
+        // An escaped url() is a URL. With an entity or a comment in its name it is not, neither is a URL in a string.
+        $cases = [
+            'p { background: u\72l(http://example.com/a.png); color: red; }' => ['#rc p { color: red; }', 1],
+            'p { background: \75 \72 \6c (http://example.com/a.png); color: red; }' => ['#rc p { color: red; }', 1],
+            'p { background: &#x75;rl(http://example.com/a.png); color: red; }' => ['#rc p { color: red; }', 0],
+            'p { background: u/**/rl(http://example.com/a.png); color: red; }' => ['#rc p { color: red; }', 0],
+            'p::before { content: "\"; background: url(http://example.com/a.png); x: \""; }' => [
+                '#rc p::before { content: "\"; background: url(http://example.com/a.png); x: \""; }', 0,
+            ],
+        ];
+
+        foreach ($cases as $css => [$expected, $blocked]) {
+            $this->assertSame($expected, \rcube_utils::mod_css_styles($css, 'rc'), $css);
+            $this->assertSame($blocked, $sanitizer->blocked_count(), $css);
+        }
     }
 
     /**
@@ -446,7 +482,7 @@ class CssSanitizerTest extends TestCase
         $css = "p { background-image: {$four}; } @media screen { p { background-image: {$three}; } }";
         $this->assertSame("#rc p { background-image: {$four}; } @media screen { #rc p { background-image: {$three}; } }",
             \rcube_utils::mod_css_styles($css, 'rc'));
-        $this->assertSame("background-image: {$four};", \rcube_utils::sanitize_css_block("background-image: {$four}"));
+        $this->assertSame("background-image: {$four};", \rcube_css_sanitizer::get_instance()->sanitize_declarations("background-image: {$four}"));
         $this->assertSame($four, $sanitizer->sanitize_value('background-image', $four));
 
         // Deeper input is dropped as a whole
@@ -454,14 +490,14 @@ class CssSanitizerTest extends TestCase
         foreach ([5, 30, 10000] as $depth) {
             $value = $nested('calc(', ')', $depth);
             $this->assertSame('', \rcube_utils::mod_css_styles("p { width: {$value}; } i { color: red; }", 'rc'));
-            $this->assertSame('', \rcube_utils::sanitize_css_block("width: {$value}; color: red"));
+            $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations("width: {$value}; color: red"));
             $this->assertSame('', $sanitizer->sanitize_value('width', $value));
         }
         $this->assertLessThan(5, microtime(true) - $start);
 
         $this->assertSame('', \rcube_utils::mod_css_styles($nested('@media screen { ', '}', 5, 'p { color: red; }'), 'rc'));
-        $this->assertSame('', \rcube_utils::sanitize_css_block('width: calc(' . $nested('(', ')', 5) . ')'));
-        $this->assertSame('', \rcube_utils::sanitize_css_block('width: ' . $nested('var(--a, ', ')', 5) . '; color: red'));
+        $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations('width: calc(' . $nested('(', ')', 5) . ')'));
+        $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations('width: ' . $nested('var(--a, ', ')', 5) . '; color: red'));
     }
 
     /**
@@ -472,7 +508,7 @@ class CssSanitizerTest extends TestCase
         $sanitizer = \rcube_css_sanitizer::get_instance();
 
         foreach (['calc(1px + calc(2px + 3px))', 'calc((1px + 2px) * 2)', 'min(1px, max(2px, 3px))', 'clamp(1px, calc(2px * 2), 3px)'] as $value) {
-            $this->assertSame("width: {$value};", \rcube_utils::sanitize_css_block("width: {$value}"));
+            $this->assertSame("width: {$value};", \rcube_css_sanitizer::get_instance()->sanitize_declarations("width: {$value}"));
             $this->assertSame($value, $sanitizer->sanitize_value('width', $value));
         }
 
@@ -480,7 +516,7 @@ class CssSanitizerTest extends TestCase
             'calc(1px + var(--a, (2px)))', 'clamp(1px, clamp(1px, clamp(1px, 1px, 2px), 2px), 2px)'];
         foreach ($values as $value) {
             $this->assertSame('', \rcube_utils::mod_css_styles("p { width: {$value}; } i { color: red; }", 'rc'));
-            $this->assertSame('', \rcube_utils::sanitize_css_block("width: {$value}; color: red"));
+            $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations("width: {$value}; color: red"));
             $this->assertSame('', $sanitizer->sanitize_value('width', $value));
         }
     }
@@ -513,7 +549,7 @@ class CssSanitizerTest extends TestCase
 
         $results = [];
         for ($i = 0; $i < 20; $i++) {
-            $results[] = \rcube_utils::sanitize_css_block("font-family: f{$i}" . str_repeat(', a', 300));
+            $results[] = \rcube_css_sanitizer::get_instance()->sanitize_declarations("font-family: f{$i}" . str_repeat(', a', 300));
         }
 
         $this->assertSame('font-family: f0' . str_repeat(', a', 300) . ';', $results[0]);
@@ -527,15 +563,15 @@ class CssSanitizerTest extends TestCase
         $this->assertSame(0, $sanitizer->blocked_count());
 
         \rcube_css_sanitizer::reset_budget();
-        $this->assertSame('font-family: f20' . str_repeat(', a', 300) . ';', \rcube_utils::sanitize_css_block('font-family: f20' . str_repeat(', a', 300)));
+        $this->assertSame('font-family: f20' . str_repeat(', a', 300) . ';', \rcube_css_sanitizer::get_instance()->sanitize_declarations('font-family: f20' . str_repeat(', a', 300)));
 
         // A list of values in grid costs more than one of the same length in other properties
         \rcube_css_sanitizer::reset_budget();
         foreach (['grid', 'grid-template'] as $property) {
-            $this->assertSame('', \rcube_utils::sanitize_css_block("{$property}: " . str_repeat('1px ', 900) . '/ 1px'));
-            $this->assertSame("{$property}: " . str_repeat('1px ', 20) . '/ 1px;', \rcube_utils::sanitize_css_block("{$property}: " . str_repeat('1px ', 20) . '/ 1px'));
+            $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations("{$property}: " . str_repeat('1px ', 900) . '/ 1px'));
+            $this->assertSame("{$property}: " . str_repeat('1px ', 20) . '/ 1px;', \rcube_css_sanitizer::get_instance()->sanitize_declarations("{$property}: " . str_repeat('1px ', 20) . '/ 1px'));
         }
-        $this->assertSame('font-family: a' . str_repeat(', a', 450) . ';', \rcube_utils::sanitize_css_block('font-family: a' . str_repeat(', a', 450)));
+        $this->assertSame('font-family: a' . str_repeat(', a', 450) . ';', \rcube_css_sanitizer::get_instance()->sanitize_declarations('font-family: a' . str_repeat(', a', 450)));
     }
 
     /**
@@ -554,14 +590,14 @@ class CssSanitizerTest extends TestCase
 
         // 2000 declarations in one block, 2000 values in one declaration
         $this->assertSame('', \rcube_utils::mod_css_styles('p { ' . str_repeat('color: red; ', 2000) . '}', 'rc'));
-        $this->assertSame('', \rcube_utils::sanitize_css_block(str_repeat('color: red; ', 2000)));
-        $this->assertSame('', \rcube_utils::sanitize_css_block('font-family: ' . str_repeat('Arial, ', 2000) . 'serif'));
+        $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations(str_repeat('color: red; ', 2000)));
+        $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations('font-family: ' . str_repeat('Arial, ', 2000) . 'serif'));
         $this->assertSame('', \rcube_utils::mod_css_styles(str_repeat('a, ', 2000) . 'p { color: red; }', 'rc'));
 
         // A long list of URLs in one value is fine below the limits
         $value = implode(', ', array_fill(0, 500, 'url(http://example.com/a.png)'));
-        $this->assertSame("background-image: {$value};", str_replace('"', '', \rcube_utils::sanitize_css_block("background-image: {$value}", 'strval')));
-        $this->assertSame('', \rcube_utils::sanitize_css_block('background-image: ' . implode(', ', array_fill(0, 2000, 'url(a.png)')), 'strval'));
+        $this->assertSame("background-image: {$value};", str_replace('"', '', \rcube_css_sanitizer::get_instance()->sanitize_declarations("background-image: {$value}", 'strval')));
+        $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations('background-image: ' . implode(', ', array_fill(0, 2000, 'url(a.png)')), 'strval'));
     }
 
     /**
@@ -586,7 +622,7 @@ class CssSanitizerTest extends TestCase
         $this->assertSame('#rc a[title="a\26 b"] { background: url("x.png?a=1\26 b=2"); }'
             . ' #rc a[title=a\26 b] { color: red; } #rc p::after { content: "\26 "; }',
             $sanitizer->sanitize_stylesheet($css, 'rc', '', 'strval'));
-        $this->assertSame('background: url("x.png?a=1\26 b=2");', \rcube_utils::sanitize_css_block('background: url(x.png?a=1&b=2)', 'strval'));
+        $this->assertSame('background: url("x.png?a=1\26 b=2");', \rcube_css_sanitizer::get_instance()->sanitize_declarations('background: url(x.png?a=1&b=2)', 'strval'));
         $this->assertSame('url("#a\26 b")', $sanitizer->sanitize_value('fill', 'url(#a&b)', 'strval'));
     }
 
@@ -607,12 +643,12 @@ class CssSanitizerTest extends TestCase
         $style = 'color: red; behavior: url(x.htc); -moz-binding: url(x.xml#y); width: expression(alert(1));'
             . ' background: url(javascript:alert(1)); background-image: src("javascript:alert(1)")';
 
-        $this->assertSame('color: red;', \rcube_utils::sanitize_css_block($style, $callback));
+        $this->assertSame('color: red;', \rcube_css_sanitizer::get_instance()->sanitize_declarations($style, $callback));
         $this->assertSame(3, \rcube_css_sanitizer::get_instance()->blocked_count());
 
         // src() with an accepted URL
         $this->assertSame('background-image: url("http://example.com/a.png");',
-            \rcube_utils::sanitize_css_block('background-image: src("http://example.com/a.png")', $callback));
+            \rcube_css_sanitizer::get_instance()->sanitize_declarations('background-image: src("http://example.com/a.png")', $callback));
         $this->assertSame(0, \rcube_css_sanitizer::get_instance()->blocked_count());
     }
 
@@ -621,7 +657,7 @@ class CssSanitizerTest extends TestCase
      */
     public function test_encoding()
     {
-        $this->assertSame("content: \"\u{FFFD}\"; color: red;", \rcube_utils::sanitize_css_block("content: \"\x00\"; color: red"));
+        $this->assertSame("content: \"\u{FFFD}\"; color: red;", \rcube_css_sanitizer::get_instance()->sanitize_declarations("content: \"\x00\"; color: red"));
 
         $errors = [];
         $hook = static function ($args) use (&$errors) {
@@ -634,12 +670,12 @@ class CssSanitizerTest extends TestCase
 
         try {
             // Input that is not valid UTF-8 is dropped, without an error
-            $this->assertSame('', \rcube_utils::sanitize_css_block("font-family: \"a\xC3\x28b\"; color: red"));
+            $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations("font-family: \"a\xC3\x28b\"; color: red"));
             $this->assertSame('', \rcube_utils::mod_css_styles("p { font-family: \"a\xFFb\"; } i { color: blue; }", 'rc'));
             $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_value('fill', "re\xE2\x82d"));
 
             // The same for numbers out of range
-            $this->assertSame('', \rcube_utils::sanitize_css_block('width: 1e309px; color: red'));
+            $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_declarations('width: 1e309px; color: red'));
             $this->assertSame('', \rcube_utils::mod_css_styles('p { z-index: 12345678901234567890; } i { color: blue; }', 'rc'));
             $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_value('width', '1e309px'));
         } finally {
@@ -647,7 +683,7 @@ class CssSanitizerTest extends TestCase
         }
 
         $this->assertSame([], $errors);
-        $this->assertSame('width: 1px; color: red;', \rcube_utils::sanitize_css_block('width: 1px; color: red'));
+        $this->assertSame('width: 1px; color: red;', \rcube_css_sanitizer::get_instance()->sanitize_declarations('width: 1px; color: red'));
     }
 
     /**
@@ -703,11 +739,11 @@ class CssSanitizerTest extends TestCase
     {
         $inner = '';
         $callback = static function ($url) use (&$inner) {
-            $inner = \rcube_utils::sanitize_css_block('color: blue; background: url(x.png)');
+            $inner = \rcube_css_sanitizer::get_instance()->sanitize_declarations('color: blue; background: url(x.png)');
             return $url;
         };
 
-        $result = \rcube_utils::sanitize_css_block('background: url(a.png); color: red', $callback);
+        $result = \rcube_css_sanitizer::get_instance()->sanitize_declarations('background: url(a.png); color: red', $callback);
 
         $this->assertSame('color: blue;', $inner);
         $this->assertSame('background: url("a.png"); color: red;', $result);

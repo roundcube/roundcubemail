@@ -339,6 +339,73 @@ class WashtmlTest extends TestCase
     }
 
     /**
+     * The HTML parser decodes the entities of a style attribute once, the CSS parser handles CSS escapes and comments
+     */
+    public function test_style_wash_decoding()
+    {
+        $cases = [
+            '<p style="font-family: &quot;Times New Roman&quot;, serif">' => ['<p style="font-family: &quot;Times New Roman&quot;, serif">', false],
+            '<p style="content: &quot;&amp;lt;b&amp;gt;&quot;">' => ['<p style="content: &quot;\26 lt;b\26 gt;&quot;">', false],
+            '<p style="font-family: &quot;A\&quot;B&quot;, serif">' => ['<p style="font-family: &quot;A\&quot;B&quot;, serif">', false],
+            '<p style="content: &quot;/* x */&quot;; color: red">' => ['<p style="content: &quot;/* x */&quot;; color: red">', false],
+            '<p style="background: url(&quot;http://example.com/a.png&quot;); color: red">' => ['<p style="color: red">', true],
+            '<p style="background: u\72l(http://example.com/a.png); color: red">' => ['<p style="color: red">', true],
+            '<p style="background: &amp;#x75;rl(http://example.com/a.png); color: red">' => ['<p style="color: red">', false],
+            '<p style="background: url(&amp;#x68;ttp://example.com/a.png); color: red">' => ['<p style="color: red">', false],
+        ];
+
+        foreach ($cases as $html => [$expected, $extlinks]) {
+            $washer = new \rcube_washtml();
+            $washed = $washer->wash($html . 'x</p>');
+
+            $this->assertStringContainsString($expected, $washed, $html);
+            $this->assertSame($extlinks, $washer->extlinks, $html);
+        }
+    }
+
+    /**
+     * New lines and tabs in a style attribute reach the CSS parser as they are, as in a browser
+     */
+    public function test_style_wash_newlines()
+    {
+        $cases = [
+            // white-space between tokens
+            "<p style=\"color:\tred;\tfont-size:\t12px\">" => ['<p style="color: red; font-size: 12px">', false],
+            "<p style=\"color: red;\r\nfont-size: 12px\">" => ['<p style="color: red; font-size: 12px">', false],
+            "<p style=\"font-family: Arial,\n\tsans-serif\">" => ['<p style="font-family: Arial, sans-serif">', false],
+            "<p style=\"background: url(\n&quot;http://example.com/a.png&quot;\n); color: red\">" => ['<p style="color: red">', true],
+            // a new line ends a string, a tab and an escaped new line do not
+            "<p style=\"content: &quot;a\nb&quot;; color: red\">" => ['<p x-washed="style">', false],
+            "<p style=\"font-family: &quot;Times\nNew Roman&quot;, serif; color: red\">" => ['<p x-washed="style">', false],
+            "<p style=\"font-family: &quot;x\n; background: url(http://example.com/a.png)\">" => ['<p x-washed="style">', true],
+            "<p style=\"font-family: &quot;x\r; background: url(http://example.com/a.png)\">" => ['<p x-washed="style">', true],
+            '<p style="font-family: &quot;x&#10;; background: url(http://example.com/a.png)">' => ['<p x-washed="style">', true],
+            "<p style=\"background: url(&quot;http://example.com/\na.png&quot;); color: red\">" => ['<p x-washed="style">', false],
+            "<p style=\"content: &quot;a\tb&quot;; color: red\">" => ['<p style="content: &quot;a\9 b&quot;; color: red">', false],
+            "<p style=\"content: &quot;a\\\nb&quot;; color: red\">" => ['<p style="content: &quot;ab&quot;; color: red">', false],
+            // cases of CVE-2024-42010 with new lines and tabs between the tokens
+            "<p style=\"background:\n\\0075\\0072\\00006c('//evil.com/test');\tcolor: red\">" => ['<p style="color: red">', null],
+            "<p style=\"background:\t\\75 \\72 \\6C ('/images/img.png'); color: red\">" => ['<p style="color: red">', false],
+            "<p style=\"background:\nu\\r\\l('/images/img2.png'); color: red\">" => ['<p style="color: red">', false],
+            "<p style=\"background:\turl(\n'//żą.ść?data:image&amp;leak'\n); color: red\">" => ['<p style="color: red">', null],
+            "<p style=\"background:\nurl('//data:image&amp;leak'); color: red\">" => ['<p style="color: red">', null],
+            "<p style=\"background:\n\timage-set('//evil.com/img.png' 1x); color: red\">" => ['<p style="color: red">', null],
+            "<p style=\"left:\nexpression(document.body.offsetWidth-20); color: red\">" => ['<p style="color: red">', false],
+            "<p style=\"background:\nnone\n!important\">" => ['<p style="background: none !important">', false],
+        ];
+
+        foreach ($cases as $html => [$expected, $extlinks]) {
+            $washer = new \rcube_washtml();
+            $washed = $washer->wash($html . 'x</p>');
+
+            $this->assertStringContainsString($expected, $washed, $html);
+            if ($extlinks !== null) {
+                $this->assertSame($extlinks, $washer->extlinks, $html);
+            }
+        }
+    }
+
+    /**
      * Test handling of title tag
      */
     public function test_title()

@@ -74,5 +74,15 @@ class ModcssTest extends ActionTestCase
         $this->assertContains('Content-Type: text/css', $output->getProperty('headers'));
         $this->assertContains('X-Content-Type-Options: nosniff', $output->getProperty('headers'));
         $this->assertStringContainsString('#cid div.prefixpre', $output->getOutput());
+
+        // A CSS file has no HTML entities, the CSS parser handles CSS escapes and comments
+        HttpClientMock::setResponses([
+            [200, ['Content-Type' => 'text/css'], 'div.a { font-family: &quot;A&quot;; } div.b::before { content: "&lt;\"/* x */"; }'],
+        ]);
+
+        $this->runAndAssert($action, OutputHtmlMock::E_EXIT);
+
+        $this->assertNull($output->getProperty('errorCode'));
+        $this->assertSame('#cid div.prefixb::before { content: "\26 lt;\"/* x */"; }', $output->getOutput());
     }
 }

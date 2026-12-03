@@ -1157,6 +1157,9 @@ class rcmail_action_mail_index extends rcmail_action
                 $cont_id = $washtml->get_config('container_id') ?: '';
                 $cont_id = trim($cont_id . ($body_class ? " div.{$body_class}" : ''));
 
+                // rcube_washtml passes the text HTML-encoded, the CSS parser needs it as the browser gets it
+                $content = htmlspecialchars_decode($content, \ENT_COMPAT | \ENT_HTML401);
+
                 $out = rcube_utils::mod_css_styles($content, $cont_id, $is_safe, $css_prefix);
 
                 // URLs dropped by the CSS sanitizer count as blocked remote content

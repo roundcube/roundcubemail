@@ -728,6 +728,56 @@ class IndexTest extends ActionTestCase
     }
 
     /**
+     * A browser does not decode entities in a style element, the CSS parser handles CSS escapes and comments
+     */
+    public function test_wash_html_style_decoding()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+
+        // Quotes, "<", ">" and "&" are text in a style element, rcube_washtml's HTML encoding is undone once
+        $html = '<style>p { font-family: "Times New Roman", serif; } p::before { content: "</b> & <i>"; }'
+            . ' i { font-family: &quot;Times New Roman&quot;, serif; } i::before { content: "&lt;b&gt;/* x */"; }</style><p>x</p>';
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<style type="text/css">p { font-family: "Times New Roman", serif; }'
+            . ' p::before { content: "\3c /b\3e  \26  \3c i\3e "; } i::before { content: "\26 lt;b\26 gt;/* x */"; }</style>', $washed);
+        $this->assertFalse($remote->getValue());
+
+        // An escaped url() is a URL, with an entity in its name it is not
+        $html = '<style>p { background: u\72l(http://example.com/a.png); color: red; }</style><p>x</p>';
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<style type="text/css">p { color: red; }</style>', $washed);
+        $this->assertTrue($remote->getValue());
+
+        $html = '<style>p { background: &#x75;rl(http://example.com/a.png); color: red; }</style><p>x</p>';
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<style type="text/css">p { color: red; }</style>', $washed);
+        $this->assertFalse($remote->getValue());
+    }
+
+    /**
+     * A new line ends a string in a style attribute, so a URL after it is a URL, as in a browser
+     */
+    public function test_wash_html_style_newlines()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+
+        $html = "<p style=\"font-family: &quot;x\n; background: url(http://example.com/a.png)\">x</p>";
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<p style="background: url(&quot;static.php/program/resources/blocked.gif&quot;)">x</p>', $washed);
+        $this->assertTrue($remote->getValue());
+
+        $html = "<p style=\"font-family: &quot;Times\nNew Roman&quot;, serif;\ncolor:\tred\">x</p>";
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<p>x</p>', $washed);
+        $this->assertFalse($remote->getValue());
+    }
+
+    /**
      * Test handling css style in HTML in wash_html() method
      */
     public function test_wash_html()

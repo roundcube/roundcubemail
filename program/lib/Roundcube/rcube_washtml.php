@@ -261,19 +261,14 @@ class rcube_washtml
      */
     private function wash_style($style)
     {
-        // Decode insecure character sequences
-        $style = rcube_utils::xss_entity_decode($style);
-
-        // Remove unwanted white-space characters
-        $style = preg_replace('/[\n\r\t]+/', ' ', $style);
-
         $uri_callback = function ($uri) {
             if ($uri = $this->wash_uri($uri)) {
                 return $uri;
             }
         };
 
-        return rtrim(rcube_utils::sanitize_css_block($style, $uri_callback), ';');
+        // The HTML parser has decoded the entities, the CSS parser handles CSS escapes and comments
+        return rtrim(rcube_css_sanitizer::get_instance()->sanitize_declarations($style, $uri_callback), ';');
     }
 
     /**
