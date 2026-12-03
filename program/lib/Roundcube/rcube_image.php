@@ -104,7 +104,6 @@ class rcube_image
     public function resize($size, $filename = null, $browser_compat = false)
     {
         $result = false;
-        $rcube = rcube::get_instance();
         $convert = self::getCommand('im_convert_path');
         $props = $this->props();
 
@@ -146,9 +145,9 @@ class rcube_image
                 $result = ($this->image_file == $filename || copy($this->image_file, $filename)) ? '' : false;
             } else {
                 // Note: We don't support types like svg or eps for security reasons
-                $valid_types = 'bmp,gif,jp2,jpg,png,tif';
+                $valid_types = explode(',', 'bmp,gif,heic,heif,jp2,jpg,png,tif');
 
-                if (in_array($type, explode(',', $valid_types))) { // Valid type?
+                if (in_array($type, $valid_types) && in_array($p['intype'], $valid_types)) {
                     if ($scale >= 1) {
                         $width = $props['width'];
                         $height = $props['height'];
@@ -332,7 +331,6 @@ class rcube_image
      */
     public function convert($type, $filename = null)
     {
-        $rcube = rcube::get_instance();
         $convert = self::getCommand('im_convert_path');
 
         $props = $this->props();
@@ -446,7 +444,6 @@ class rcube_image
      */
     public static function is_convertable($mimetype)
     {
-        $rcube = rcube::get_instance();
         $mimetype = preg_replace('|^image/|i', '', $mimetype);
         $mimetype = strtoupper($mimetype);
         $mimetype = strtr($mimetype, ['PS' => 'EPS', 'EPT' => 'EPS']);
@@ -476,8 +473,6 @@ class rcube_image
      */
     private function identify()
     {
-        $rcube = rcube::get_instance();
-
         // use ImageMagick in command line
         if ($cmd = self::getCommand('im_identify_path')) {
             $args = ['in' => $this->image_file, 'format' => '%m %[fx:w] %[fx:h]'];

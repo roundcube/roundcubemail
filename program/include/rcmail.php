@@ -78,7 +78,7 @@ class rcmail extends rcube
     #[\Override]
     public static function get_instance($mode = 0, $env = '')
     {
-        if (!self::$instance || !is_a(self::$instance, 'rcmail')) {
+        if (!self::$instance instanceof self) {
             // In cli-server mode env=test
             if ($env === null && \PHP_SAPI == 'cli-server') {
                 $env = 'test';
@@ -758,6 +758,7 @@ class rcmail extends rcube
         // Convert username to lowercase. If storage backend
         // is case-insensitive we need to store always the same username (#1487113)
         if ($login_lc) {
+            // @phpstan-ignore identical.alwaysFalse
             if ($login_lc == 2 || $login_lc === true) {
                 $username = mb_strtolower($username);
             } elseif (strpos($username, '@')) {
@@ -1206,7 +1207,7 @@ class rcmail extends rcube
         parent::shutdown();
 
         foreach ($this->address_books as $book) {
-            if (is_a($book, 'rcube_addressbook')) {
+            if ($book instanceof rcube_addressbook) {
                 $book->close();
             }
         }

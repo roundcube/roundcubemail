@@ -265,16 +265,15 @@ class rcube_string_replacer
         // but it should work for common cases
 
         $suffix = '';
-
-        if (preg_match('/(\[|\])/', $url)) {
+        $func = static function ($start, $end) use (&$url, &$suffix) {
             $in = false;
             for ($i = 0, $len = strlen($url); $i < $len; $i++) {
-                if ($url[$i] == '[') {
+                if ($url[$i] == $start) {
                     if ($in) {
                         break;
                     }
                     $in = true;
-                } elseif ($url[$i] == ']') {
+                } elseif ($url[$i] == $end) {
                     if (!$in) {
                         break;
                     }
@@ -286,29 +285,15 @@ class rcube_string_replacer
                 $suffix = substr($url, $i);
                 $url = substr($url, 0, $i);
             }
+        };
+
+        if (preg_match('/(\[|\])/', $url)) {
+            $func('[', ']');
         }
 
         // Do the same for parentheses
         if (preg_match('/(\(|\))/', $url)) {
-            $in = false;
-            for ($i = 0, $len = strlen($url); $i < $len; $i++) {
-                if ($url[$i] == '(') {
-                    if ($in) {
-                        break;
-                    }
-                    $in = true;
-                } elseif ($url[$i] == ')') {
-                    if (!$in) {
-                        break;
-                    }
-                    $in = false;
-                }
-            }
-
-            if ($i < $len) {
-                $suffix = substr($url, $i);
-                $url = substr($url, 0, $i);
-            }
+            $func('(', ')');
         }
 
         return $suffix;

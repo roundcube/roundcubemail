@@ -6,9 +6,39 @@ This file includes only changes we consider noteworthy for users, admins and plu
 
 - Drop support for IMAP host input on logon (#10315)
 - Preserve the original message date on import of EML messages (#5559, #10251)
+- Support serving static files with Nginx X-Accel-Redirect (#10440)
 - OAuth: Validate JWT token signature (#10210)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)
+- Fix display of base64/quoted-printable messages without a MIME-Version header when IMAP server reports 7bit encoding (#10417)
+- Fix a user ending up with two or no default identities when two requests set the default concurrently (#10330)
+- Fix use of Bootstrap's line height and paragraph and list margins inside a HTML message content
+- Fix list focus indicator issue after adding a list entry (#10448)
+- Fix so identity ownership is checked before running the identity_update and identity_delete plugin hooks (#10433)
+- Fix regression where LDAP attribute names in search_fields were ignored (#10256, #9420)
+
+## Release 1.7.7
+
+- Fix handling of multiple responses for the same message in a single IMAP FETCH command (#10045)
+- Fix unreadable syntax colors and invisible cursor in the raw sieve script editor in dark mode (#10382)
+- Fix hide_blockquote plugin adding a quadratic number of text nodes on messages with many quote blocks (#10422)
+- Fix bug where deleting a search result with "select all" could delete all messages in the folder (#9671)
+- Fix run time growing with the square of the input in rcube_text2html and rcube_vcard (#10423)
+- Fix contact import error on a vCard value that ends with a single backslash (#10427)
+- Fix import of contact e-mails, phones and addresses from current Google CSV exports (#10410)
+- Password: Support alias username in the hmail driver (#10411)
+- Security: Fix (again) HTTP request injection via the spellcheck ATD backend
+- Security: Fix CSS-scoping bypass via html comments in inline style
+- Security: Fix remote content blocking bypass via CSS comments in SVG FuncIRI attributes
+- Security: Fix CSS-scoping bypass via a direct access to CSS proxy and multiple style links
+- Security: Fix response disclosure in the CSS proxy using leading whitespace/BOM
+- Security: Fix namespace-prefixed attribute bypass of the washtml attribute allowlist
+- Security: Fix (again) bug where insecure attachment content (PDF/PostScript/SVG) was passed to ImageMagick
+- Security: Fix sieve script injection via a comparator name
+- Security: Fix DoS via uncapped MAPI multi-value loop in rcube_tnef_decoder
+- Security: Fix XML injection in XIMSS driver of the password plugin
+- Security: Fix falling back to insecure IMAP/SMTP/Managesieve connection when TLS is configured but no capability reported
+- Security: Fix Sieve script injection via the body/address/envelope part fields
 
 ## Release 1.7.6
 

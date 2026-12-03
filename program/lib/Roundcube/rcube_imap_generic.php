@@ -683,7 +683,7 @@ class rcube_imap_generic
                 $gssapicontext->acquireCredentials($ccache);
 
                 $token = '';
-                $success = $gssapicontext->initSecContext($this->prefs['gssapi_context'], '', 0, 0, $token);
+                $gssapicontext->initSecContext($this->prefs['gssapi_context'], '', 0, 0, $token);
                 $token = base64_encode($token);
             } catch (\Exception $e) {
                 trigger_error($e->getMessage(), \E_USER_WARNING);
@@ -1115,7 +1115,13 @@ class rcube_imap_generic
         }
 
         // TLS connection
-        if ($ssl_mode == 'tls' && $this->getCapability('STARTTLS')) {
+        if ($ssl_mode == 'tls') {
+            if (!$this->getCapability('STARTTLS')) {
+                $this->setError(self::ERROR_BAD, 'STARTTLS is not supported by the server');
+                $this->closeConnection();
+                return false;
+            }
+
             $res = $this->execute('STARTTLS');
 
             if (empty($res) || $res[0] != self::ERROR_OK) {
@@ -1351,7 +1357,7 @@ class rcube_imap_generic
             $result = [];
             $response = substr($response, 9); // remove prefix "* STATUS "
 
-            [$mbox, $items] = $this->tokenizeResponse($response, 2);
+            [/* mbox */, $items] = $this->tokenizeResponse($response, 2);
 
             // Fix for #1487859. Some buggy server returns not quoted
             // folder name with spaces. Let's try to handle this situation
@@ -2512,11 +2518,15 @@ class rcube_imap_generic
             if (preg_match('/^\* ([0-9]+) FETCH/', $line, $m)) {
                 $id = intval($m[1]);
 
-                $result[$id] = new rcube_message_header();
-                $result[$id]->id = $id;
-                $result[$id]->subject = '';
-                $result[$id]->messageID = 'mid:' . $id;
-                $result[$id]->folder = $mailbox;
+                // A later unsolicited FETCH may contain only updated flags.
+                // Keep the message data already received for this sequence number.
+                if (!isset($result[$id])) {
+                    $result[$id] = new rcube_message_header();
+                    $result[$id]->id = $id;
+                    $result[$id]->subject = '';
+                    $result[$id]->messageID = 'mid:' . $id;
+                    $result[$id]->folder = $mailbox;
+                }
 
                 $headers = null;
                 $line = substr($line, strlen($m[0]) + 2);
@@ -2534,6 +2544,8 @@ class rcube_imap_generic
                         $result[$id]->date = $value;
                         $result[$id]->timestamp = rcube_utils::strtotime($value);
                     } elseif ($name == 'FLAGS') {
+                        // FLAGS is a complete replacement, including an empty list.
+                        $result[$id]->flags = [];
                         if (!empty($value)) {
                             foreach ((array) $value as $flag) {
                                 $flag = str_replace(['$', '\\'], '', $flag);
@@ -2964,7 +2976,6 @@ class rcube_imap_generic
             }
 
             // handle UNKNOWN-CTE response - RFC 3516, try again with standard BODY request
-            // @phpstan-ignore-next-line
             if ($binary && !$found && preg_match('/^' . $key . ' NO \[(UNKNOWN-CTE|PARSE)\]/i', $line)) {
                 $binary = $initiated = false;
                 continue;
@@ -3049,7 +3060,7 @@ class rcube_imap_generic
                     }
                 }
             }
-        } while (!$initiated || !$this->startsWith($line, $key, true)); // @phpstan-ignore-line
+        } while (!$initiated || !$this->startsWith($line, $key, true));
 
         if ($result !== false) {
             if ($file) {
@@ -3468,7 +3479,7 @@ class rcube_imap_generic
             // Parse server response (remove "* ACL ")
             $response = substr($response, 6);
             $ret = $this->tokenizeResponse($response);
-            $mbox = array_shift($ret);
+            array_shift($ret); // mbox
             $size = count($ret);
 
             // Create user-rights hash array
@@ -3508,8 +3519,8 @@ class rcube_imap_generic
             // Parse server response (remove "* LISTRIGHTS ")
             $response = substr($response, 13);
 
-            $ret_mbox = $this->tokenizeResponse($response, 1);
-            $ret_user = $this->tokenizeResponse($response, 1);
+            $this->tokenizeResponse($response, 1); // mbox
+            $this->tokenizeResponse($response, 1); // user
             $granted = $this->tokenizeResponse($response, 1);
             $optional = trim($response);
 
@@ -3537,7 +3548,7 @@ class rcube_imap_generic
             // Parse server response (remove "* MYRIGHTS ")
             $response = substr($response, 11);
 
-            $ret_mbox = $this->tokenizeResponse($response, 1);
+            $this->tokenizeResponse($response, 1); // mbox
             $rights = $this->tokenizeResponse($response, 1);
 
             return str_split($rights);
@@ -4089,6 +4100,7 @@ class rcube_imap_generic
                     // we need to strip slashes for a quoted string
                     $result[] = stripslashes(substr($str, 1, $pos - 1));
                     $str = substr($str, $pos + 1);
+                    unset($pos);
                     break;
                     // Parenthesized list (<< reindent once https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/issues/7179 is fixed)
                 case '(':

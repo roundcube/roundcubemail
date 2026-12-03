@@ -225,7 +225,7 @@ class rcmail_oauth
 
                 // sanity check
                 if (!isset($data['issuer'])) {
-                    throw new \RuntimeException('incorrect response from %s', $config_uri);
+                    throw new \RuntimeException('Invalid response');
                 }
 
                 // cache answer
@@ -248,7 +248,7 @@ class rcmail_oauth
                 }
             }
         } catch (\Exception $e) {
-            rcube::raise_error("Error fetching {$config_uri} : {$e->getMessage()}", true);
+            rcube::raise_error("Error fetching {$config_uri}: {$e->getMessage()}", true);
         }
     }
 
@@ -436,7 +436,7 @@ class rcmail_oauth
             $body = (array) JWT::decode($jwt, JWK::parseKeySet($this->jwks), $header);
             $header = (array) $header;
         } else {
-            [$headb64, $bodyb64, $cryptob64] = explode('.', $jwt);
+            [$headb64, $bodyb64/* $cryptob64 */] = explode('.', $jwt);
 
             $header = json_decode(static::base64url_decode($headb64), true);
             $body = json_decode(static::base64url_decode($bodyb64), true);

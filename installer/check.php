@@ -45,15 +45,15 @@ $optional_php_exts = [
 ];
 
 $required_libs = [
-    'PEAR' => 'pear.php.net',
-    'Auth_SASL' => 'pear.php.net',
-    'Net_SMTP' => 'pear.php.net',
-    'Mail_mime' => 'pear.php.net',
-    'GuzzleHttp\Client' => 'github.com/guzzle/guzzle',
+    'PEAR',
+    'Auth_SASL',
+    'Net_SMTP',
+    'Mail_mime',
+    'GuzzleHttp\Client',
 ];
 
 $optional_libs = [
-    'Net_LDAP3' => 'git.kolab.org',
+    'Net_LDAP3',
 ];
 
 $ini_checks = [
@@ -92,9 +92,9 @@ $source_urls = [
     'pdo_mysql' => 'https://www.php.net/manual/en/ref.pdo-mysql.php',
     'pdo_pgsql' => 'https://www.php.net/manual/en/ref.pdo-pgsql.php',
     'pdo_sqlite' => 'https://www.php.net/manual/en/ref.pdo-sqlite.php',
-    'PEAR' => 'https://pear.php.net',
-    'Net_SMTP' => 'https://pear.php.net/package/Net_SMTP',
-    'Mail_mime' => 'https://pear.php.net/package/Mail_mime',
+    'PEAR' => 'https://github.com/pear/pear-core-minimal',
+    'Net_SMTP' => 'https://github.com/pear/Net_SMTP',
+    'Mail_mime' => 'https://github.com/pear/Mail_Mime',
     'Net_LDAP3' => 'https://git.kolab.org/diffusion/PNL',
 ];
 
@@ -182,20 +182,20 @@ if (empty($found_db_driver)) {
 
 <?php
 
-foreach ($required_libs as $classname => $vendor) {
+foreach ($required_libs as $classname) {
     if (class_exists($classname)) {
         $RCI->pass($classname);
     } else {
-        $RCI->fail($classname, "Failed to load class {$classname} from {$vendor}", $source_urls[$classname]);
+        $RCI->fail($classname, "Failed to load class {$classname}", $source_urls[$classname]);
     }
     echo '<br />';
 }
 
-foreach ($optional_libs as $classname => $vendor) {
+foreach ($optional_libs as $classname) {
     if (class_exists($classname)) {
         $RCI->pass($classname);
     } else {
-        $RCI->na($classname, "Recommended to install {$classname} from {$vendor}", $source_urls[$classname]);
+        $RCI->na($classname, "Recommended to install {$classname}", $source_urls[$classname]);
     }
     echo '<br />';
 }
