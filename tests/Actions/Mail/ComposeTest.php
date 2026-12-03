@@ -95,4 +95,28 @@ class ComposeTest extends ActionTestCase
         $result = $action->compose_part_body($part, false);
         $this->assertSame('_test_ it!', $result);
     }
+
+    /**
+     * Test prepare_html_body() does not add a prefix to ids/classes in draft mode (#10456)
+     */
+    public function test_prepare_html_body_draft()
+    {
+        $action = new \rcmail_action_mail_compose();
+        setProperty($action, 'MESSAGE', new MessageMock(123));
+        setProperty($action, 'COMPOSE', ['mode' => \rcmail_sendmail::MODE_DRAFT]);
+
+        $html = '<style>.quote { color: red; } #q1 { margin: 0; }</style>'
+            . '<div class="quote" id="q1">quoted</div><a href="#q1">link</a>';
+
+        // The draft is saved and opened again, so the output must be stable
+        $result = $action->prepare_html_body($html);
+        $result = $action->prepare_html_body($result);
+
+        $this->assertStringContainsString('<div class="quote" id="q1">quoted</div>', $result);
+        $this->assertStringContainsString('<a href="#q1">link</a>', $result);
+        $this->assertStringContainsString('.quote', $result);
+        $this->assertStringContainsString('#q1', $result);
+        $this->assertStringNotContainsString('v1', $result);
+        $this->assertStringNotContainsString('v2', $result);
+    }
 }
