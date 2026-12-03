@@ -689,6 +689,28 @@ class IndexTest extends ActionTestCase
     }
 
     /**
+     * Rules dropped as a whole (@layer, media features of older browsers): a remote URL in them counts as blocked remote content
+     */
+    public function test_wash_html_style_dropped_rules()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $rules = [
+            '@layer a { p { background: url(http://example.com/a.png); } }',
+            '@media (-webkit-min-device-pixel-ratio: 2) { p { background: url(http://example.com/a.png); } }',
+        ];
+
+        foreach ($rules as $rule) {
+            foreach ([false, true] as $safe) {
+                $washed = \rcmail_action_mail_index::wash_html("<style>{$rule} p { color: red; }</style><p>x</p>", ['safe' => $safe], []);
+
+                $this->assertStringContainsString('<style type="text/css">p { color: red; }</style>', $washed);
+                $this->assertStringNotContainsString('example.com', $washed);
+                $this->assertSame(!$safe, $remote->getValue());
+            }
+        }
+    }
+
+    /**
      * Test handling css style in HTML in wash_html() method
      */
     public function test_wash_html()

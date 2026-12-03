@@ -155,24 +155,21 @@ class rcube_css_sanitizer
         });
 
         $properties = new rcube_css_sanitizer_property_sanitizer($factory);
-        $layer = new rcube_css_sanitizer_layer_rule_sanitizer($factory);
-        $media = new MediaAtRuleSanitizer(new rcube_css_sanitizer_media_query_matcher($factory->cssMediaQueryList()));
+        $media = new MediaAtRuleSanitizer($factory->cssMediaQueryList());
         $supports = new SupportsAtRuleSanitizer($factory, ['declarationSanitizer' => $properties]);
         $style = new rcube_css_sanitizer_style_rule_sanitizer($factory->cssSelectorList(), $properties);
 
-        // No @import, @namespace, @page and @charset
+        // No @import, @namespace, @page, @charset and @layer
         $rules = [
             'style' => $style,
             '@font-face' => new FontFaceAtRuleSanitizer($factory),
             '@keyframes' => new KeyframesAtRuleSanitizer($factory, $properties),
             '@media' => $media,
             '@supports' => $supports,
-            '@layer' => $layer,
         ];
 
         $media->setRuleSanitizers($rules);
         $supports->setRuleSanitizers($rules);
-        $layer->setRuleSanitizers($rules);
 
         $this->stylesheet_sanitizer = new StylesheetSanitizer($rules);
         $this->declarations_sanitizer = new StyleAttributeSanitizer($properties);
@@ -664,8 +661,7 @@ class rcube_css_sanitizer
     /**
      * Convert sanitized rules to a string
      *
-     * Rules and at-rules whose block is left empty are dropped, they have no effect. A named @layer
-     * is kept, because like a @layer statement it sets the order of the layers.
+     * Rules and at-rules whose block is left empty are dropped, they have no effect.
      *
      * @param iterable<Rule>   $rules     Sanitized rules
      * @param string           $context   'style' for style rules, 'keyframes' for keyframe rules
@@ -703,7 +699,7 @@ class rcube_css_sanitizer
                 }
 
                 $result[] = $prelude . self::block($content);
-            } elseif ($rule instanceof AtRule) {
+            } elseif ($rule instanceof AtRule && $block) {
                 $name = strtolower($rule->getName());
                 $prelude = $this->values_to_string($rule->getPrelude(), $urls);
 
@@ -713,14 +709,9 @@ class rcube_css_sanitizer
 
                 $head = new Token(Token::T_AT_KEYWORD, $name) . (strlen($prelude) ? " {$prelude}" : '');
 
-                if (!$block) {
-                    $result[] = $head . ';';
-                    continue;
-                }
-
                 $tokens = $block->getValue()->toTokenArray();
 
-                if ($name == 'media' || $name == 'supports' || $name == 'layer') {
+                if ($name == 'media' || $name == 'supports') {
                     $list = self::token_parser($tokens)->parseRuleList();
                     $content = $this->rules_to_string($list, 'style', $container, $prefix, $urls);
                 } elseif ($name == 'keyframes') {
@@ -733,7 +724,7 @@ class rcube_css_sanitizer
                     continue;
                 }
 
-                if ($content === '' && ($name != 'layer' || $prelude === '')) {
+                if ($content === '') {
                     continue;
                 }
 

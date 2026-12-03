@@ -113,7 +113,6 @@ class CssSanitizerTest extends TestCase
 
         $this->assertSame('@media print { #rc { color: black; } }'
             . ' @supports (display: grid) { #rc .grid { display: grid; } }'
-            . ' @layer base { #rc p { margin: 0; } }'
             . ' @keyframes fade { from { opacity: 0; } to { opacity: 1; } }'
             . ' @font-face { font-family: Test; src: local(Arial); }', $mod);
 
@@ -123,6 +122,21 @@ class CssSanitizerTest extends TestCase
         $mod = \rcube_utils::mod_css_styles($css, 'rc', true);
 
         $this->assertSame('#rc p { color: red; }', $mod);
+
+        // @layer blocks are dropped with their rules, also nested, and so are @layer statements
+        $css = '@layer a { p { margin: 0; } } @layer { p { color: blue; } } @layer b, c;'
+            . ' @media print { @layer d { p { color: green; } } i { color: black; } } p { color: red; }';
+
+        $mod = \rcube_utils::mod_css_styles($css, 'rc');
+
+        $this->assertSame('@media print { #rc i { color: black; } } #rc p { color: red; }', $mod);
+
+        // A URL in a dropped rule counts as blocked
+        $sanitizer = \rcube_css_sanitizer::get_instance();
+        $css = '@import url(http://example.com/a.css); @layer a { p { background: url(http://example.com/a.png); } }';
+
+        $this->assertSame('', \rcube_utils::mod_css_styles($css, 'rc'));
+        $this->assertSame(2, $sanitizer->blocked_count());
     }
 
     /**
@@ -141,7 +155,7 @@ class CssSanitizerTest extends TestCase
         // Nested blocks left empty
         $css = '@supports (display: grid) { @media print { p { background: url(http://example.com/a.png); } } }'
             . ' @media print { @supports (display: grid) { p {} } i { color: red; } }'
-            . ' @media screen {} @layer { p { x: y; } }';
+            . ' @media screen {}';
         $this->assertSame('@media print { #rc i { color: red; } }', \rcube_utils::mod_css_styles($css, 'rc'));
         $this->assertSame(1, $sanitizer->blocked_count());
 
@@ -150,30 +164,17 @@ class CssSanitizerTest extends TestCase
             . ' @font-face { src: url(http://example.com/a.woff); }';
         $this->assertSame('@keyframes a { to { opacity: 1; } }', \rcube_utils::mod_css_styles($css, 'rc'));
         $this->assertSame(1, $sanitizer->blocked_count());
-
-        // A named layer is kept, like a @layer statement it sets the order of the layers
-        $css = '@layer a { p { x: y; } } @layer b, c; @media print { @layer d { @layer e { p {} } } }';
-        $this->assertSame('@layer a {} @layer b, c; @media print { @layer d { @layer e {} } }', \rcube_utils::mod_css_styles($css, 'rc'));
     }
 
     /**
-     * Media queries with features of older browsers, common in e-mail templates
+     * Media queries
      */
     public function test_media_features()
     {
         $queries = [
-            'only screen and (-webkit-min-device-pixel-ratio: 1.5), only screen and (min-resolution: 144dpi)',
-            'screen and (-webkit-min-device-pixel-ratio: 0)',
-            '(-webkit-max-device-pixel-ratio: 1)',
-            '(-webkit-device-pixel-ratio: 2)',
-            '(device-pixel-ratio: 2), (max-device-pixel-ratio: 2)',
-            '(max--moz-device-pixel-ratio: 2) and (-o-max-device-pixel-ratio: 2/1)',
-            '(min-device-pixel-ratio: 2)',
-            '(min--moz-device-pixel-ratio: 2)',
-            '(-o-min-device-pixel-ratio: 3/2)',
-            'all and (-ms-high-contrast: none), (-ms-high-contrast: active)',
             '(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)',
             'screen and (orientation: landscape) and (max-device-width: 812px)',
+            'only screen and (min-resolution: 144dpi)',
             '(400px < width < 800px)',
         ];
 
@@ -182,10 +183,18 @@ class CssSanitizerTest extends TestCase
             $this->assertSame("@media {$query} { #rc p { color: red; } }", $mod);
         }
 
-        // Unknown features and other syntax still drop the rule
-        $this->assertSame('', \rcube_utils::mod_css_styles('@media (-webkit-unknown: 1) { p { color: red; } }', 'rc'));
-        $this->assertSame('', \rcube_utils::mod_css_styles('@media (-ms-high-contrast: url(x)) { p { color: red; } }', 'rc'));
-        $this->assertSame('', \rcube_utils::mod_css_styles('@media -ms-high-contrast { p { color: red; } }', 'rc'));
+        // Unknown features drop the rule, also those of older browsers and in a list with standard queries
+        $queries = [
+            '(-webkit-unknown: 1)',
+            'screen and (-webkit-min-device-pixel-ratio: 2)',
+            'all and (-ms-high-contrast: active)',
+            'only screen and (-webkit-min-device-pixel-ratio: 1.5), only screen and (min-resolution: 144dpi)',
+        ];
+
+        foreach ($queries as $query) {
+            $mod = \rcube_utils::mod_css_styles("@media {$query} { p { color: red; } } i { color: blue; }", 'rc');
+            $this->assertSame('#rc i { color: blue; }', $mod);
+        }
     }
 
     /**

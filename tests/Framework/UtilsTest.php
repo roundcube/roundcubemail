@@ -468,16 +468,16 @@ class UtilsTest extends TestCase
         // CSS at-rules
         $style = '@layer a; div { display: none; }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@layer a; #rcmbody div { display: none; }', $mod);
+        $this->assertSame('#rcmbody div { display: none; }', $mod);
         $style = '@layer a, b; div { display: none; }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@layer a, b; #rcmbody div { display: none; }', $mod);
+        $this->assertSame('#rcmbody div { display: none; }', $mod);
         $style = '@layer a { div { display: none; } }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@layer a { #rcmbody div { display: none; } }', $mod);
+        $this->assertSame('', $mod);
         $style = '@media screen { @layer a; div { display: none; } }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@media screen { @layer a; #rcmbody div { display: none; } }', $mod);
+        $this->assertSame('@media screen { #rcmbody div { display: none; } }', $mod);
         $style = '::before { color: red; }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
         $this->assertSame('#rcmbody ::before { color: red; }', $mod);
