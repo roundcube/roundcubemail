@@ -53,6 +53,14 @@ use Masterminds\HTML5;
 class rcube_washtml
 {
     /**
+     * Matches the CSS url() token in text that has been normalised by
+     * self::css_unescape(). Kept simple on purpose: every escaped spelling is
+     * resolved before this pattern is applied, so it never has to enumerate
+     * escape variants.
+     */
+    public const CSS_URL_REGEXP = '/(u)(r)(l)\(/i';
+
+    /**
      * @var array Allowed HTML elements (default)
      */
     public static $html_elements = ['a', 'abbr', 'acronym', 'address', 'area', 'b',
@@ -253,8 +261,6 @@ class rcube_washtml
      */
     private function wash_style($style)
     {
-        $result = [];
-
         // Decode insecure character sequences
         $style = rcube_utils::xss_entity_decode($style);
 
@@ -263,7 +269,7 @@ class rcube_washtml
 
         $uri_callback = function ($uri) {
             if ($uri = $this->wash_uri($uri)) {
-                return htmlspecialchars($uri, \ENT_QUOTES, $this->config['charset']);
+                return $uri;
             }
         };
 
@@ -273,7 +279,7 @@ class rcube_washtml
     /**
      * Take a node and return allowed attributes and check values
      *
-     * @param \DOMElement $node Document element
+     * @param \DOMElement|\Dom\Element $node Document element
      *
      * @return string Washed element attributes
      */
@@ -291,11 +297,11 @@ class rcube_washtml
             $key = strtolower($name);
             $value = $attr->nodeValue;
 
-            if ($key == 'style' || ($key == 'values' && self::attribute_value($node, 'attributename', '/^style$/i'))) {
+            if ($key == 'style' || (in_array($key, ['by', 'values']) && self::attribute_value($node, 'attributename', '/^style$/i'))) {
                 $style = '';
                 if ($value === '' || ($style = $this->wash_style($value))) {
                     // replace double quotes to prevent syntax error and XSS issues (#1490227)
-                    $result .= ' ' . $attr->nodeName . '="' . str_replace('"', '&quot;', $style) . '"';
+                    $result .= ' ' . $attr->nodeName . '="' . htmlspecialchars($style, \ENT_QUOTES, $this->config['charset']) . '"';
                 } else {
                     $washed[] = htmlspecialchars($attr->nodeName, \ENT_QUOTES, $this->config['charset']);
                 }
@@ -304,7 +310,7 @@ class rcube_washtml
                 $out = null;
 
                 // in SVG to/from attribs may contain anything, including URIs
-                if ($key == 'to' || $key == 'from') {
+                if ($key == 'to' || $key == 'from' || $key == 'values' || $key == 'by') {
                     $key = strtolower((string) $node->getAttribute('attributeName'));
                     $key = trim(preg_replace('/^.*:/', '', $key));
                     if ($key && !isset($this->_html_attribs[$key])) {
@@ -313,12 +319,16 @@ class rcube_washtml
                 }
 
                 if ($this->is_image_attribute($node->nodeName, $key)) {
-                    $out = $this->wash_uri($value, true);
+                    $out = $this->wash_uri($value);
                 } elseif ($this->is_link_attribute($node->nodeName, $key)) {
                     $out = $this->wash_link($value);
                 } elseif ($this->is_funciri_attribute($node->nodeName, $key)) {
-                    if (preg_match('/^[a-z:]*url\(/i', $value)) {
-                        if (preg_match('/^([a-z:]*url)\(\s*[\'"]?([^\'"\)]*)[\'"]?\s*\)/iu', $value, $match)) {
+                    // Resolve CSS escapes before looking for the url() token, so
+                    // that no spelling of it has to be enumerated (#10325)
+                    $value = self::css_unescape($value);
+                    if (preg_match(self::CSS_URL_REGEXP, $value, $m)) {
+                        $value = preg_replace(self::CSS_URL_REGEXP, 'url(', $value);
+                        if (preg_match('/^([a-z:]*url)\(\s*[\'"]?([^\'"\)]*)[\'"]?\s*\)?/iu', $value, $match)) {
                             if ($url = $this->wash_uri($match[2])) {
                                 $result .= ' ' . $attr->nodeName . '="' . $match[1]
                                     . '(' . htmlspecialchars($url, \ENT_QUOTES, $this->config['charset']) . ')'
@@ -338,6 +348,11 @@ class rcube_washtml
                 } elseif ($key == 'xmlns' && !strpos($value, '://')) {
                     continue;
                 } elseif ($key) {
+                    // Namespace-prefixed attribute bypass prevention for DOMDocument and libxml2 < 2.14
+                    if ($node instanceof \DOMElement && preg_match('/[^a-z:-]/i', $attr->nodeName)) {
+                        continue;
+                    }
+
                     $out = $value;
                 }
 
@@ -362,14 +377,17 @@ class rcube_washtml
     /**
      * Wash URI value
      *
-     * @param string $uri            URI
-     * @param bool   $blocked_source Block remote source
-     * @param bool   $is_image       URI points to an image
+     * @param ?string $uri      URI
+     * @param bool    $is_image URI points to an image
      *
      * @return string Washed URI
      */
-    private function wash_uri($uri, $blocked_source = false, $is_image = true)
+    private function wash_uri($uri, $is_image = true)
     {
+        if ($uri === null) {
+            return '';
+        }
+
         if (!empty($this->config['cid_map'][$uri])) {
             return $this->config['cid_map'][$uri];
         }
@@ -380,7 +398,7 @@ class rcube_washtml
         }
 
         // allow url(#id) used in SVG
-        if (isset($uri[0]) && $uri[0] == '#') {
+        if (str_starts_with($uri, '#')) {
             if ($this->_css_prefix !== null) {
                 $uri = '#' . $this->_css_prefix . substr($uri, 1);
             }
@@ -466,7 +484,7 @@ class rcube_washtml
      *
      * @return bool True if attribute may contain an URI, False otherwise
      */
-    private function is_link_attribute($tag, $attr)
+    private function is_link_attribute(/* @phpstan-ignore method.unusedParameter */ $tag, $attr)
     {
         return $attr === 'href';
     }
@@ -484,7 +502,7 @@ class rcube_washtml
         return $attr == 'background'
             || $attr == 'color-profile' // SVG
             || ($attr == 'poster' && $tag == 'video')
-            || ($attr == 'src' && preg_match('/^(img|image|source|input|video|audio)$/i', $tag))
+            || ($attr == 'src' && preg_match('/^(img|image|source|input|video|audio|animate|set)$/i', $tag))
             || ($attr == 'href' && preg_match('/^(feimage|image|use)$/i', $tag)); // SVG
     }
 
@@ -496,7 +514,7 @@ class rcube_washtml
      *
      * @return bool True if attribute may contain a FUNCIRI value, False otherwise
      */
-    private function is_funciri_attribute($tag, $attr)
+    private function is_funciri_attribute(/* @phpstan-ignore method.unusedParameter */ $tag, $attr)
     {
         return in_array($attr, ['fill', 'filter', 'stroke', 'marker-start',
             'marker-end', 'marker-mid', 'clip-path', 'mask', 'cursor']);
@@ -550,8 +568,67 @@ class rcube_washtml
         }
 
         $rx = '/^(mask|cursor|fill|filter|stroke|clip-path|marker-start|marker-end|marker-mid)$/i';
-        return self::attribute_value($node, 'attributeName', $rx)
-            && self::attribute_value($node, 'values', '/url\(/i');
+
+        if (!self::attribute_value($node, 'attributeName', $rx)) {
+            return false;
+        }
+
+        // SMIL takes its value from any of these attributes, so all of them have
+        // to be inspected, not just 'values'
+        foreach (['values', 'to', 'from', 'by'] as $attrib) {
+            $value = $node->getAttribute($attrib);
+            if ($value !== '' && preg_match(self::CSS_URL_REGEXP, self::css_unescape($value))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolve CSS escape sequences so that a value can be matched against a
+     * plain pattern.
+     *
+     * CSS Syntax Level 3 (4.3.7) defines two escape forms: a backslash followed
+     * by one to six hex digits, optionally terminated by a single whitespace
+     * character, and a backslash followed by any other character, which stands
+     * for that character literally. Both are resolved here, so "u\72 l(",
+     * "\000075rl(" and "u\rl(" all reduce to "url(".
+     *
+     * Resolving first and matching afterwards means the caller does not have to
+     * enumerate spellings, which is what previously allowed new variants to slip
+     * through one at a time.
+     *
+     * @param string $value CSS text
+     *
+     * @return string Text with escape sequences resolved
+     */
+    public static function css_unescape($value)
+    {
+        // Remove comments
+        $value = preg_replace('#/\*.*\*/#Ums', '', (string) $value);
+
+        if (!str_contains($value, '\\')) {
+            return $value;
+        }
+
+        return preg_replace_callback(
+            '/\\\(?:([0-9a-fA-F]{1,6})[ \t\n\r\f]?|([^\n\r\f]))/',
+            static function ($m) {
+                if ($m[1] !== '') {
+                    $cp = hexdec($m[1]);
+                    // Null, out-of-range and surrogate code points become U+FFFD
+                    if ($cp === 0 || $cp > 0x10FFFF || ($cp >= 0xD800 && $cp <= 0xDFFF)) {
+                        return "\u{FFFD}";
+                    }
+
+                    return mb_chr($cp, 'UTF-8');
+                }
+
+                return $m[2];
+            },
+            $value
+        );
     }
 
     /**
@@ -594,7 +671,7 @@ class rcube_washtml
                     $tagName = strtolower($node->nodeName);
 
                     if ($tagName == 'link') {
-                        $uri = $this->wash_uri($node->getAttribute('href'), false, false);
+                        $uri = $this->wash_uri($node->getAttribute('href'), false);
                         if (!$uri) {
                             if ($this->config['add_comments']) {
                                 $dump .= '<!-- link ignored -->';
@@ -709,12 +786,8 @@ class rcube_washtml
         // Try HTML5 parser available in PHP >= 8.4
         // TODO: Parse XML also with this new PHP parser (?)
         if (!$this->is_xml && class_exists('Dom\HTMLDocument')) {
-            try {
-                $options = constant('Dom\HTML_NO_DEFAULT_NS') | \LIBXML_COMPACT | \LIBXML_NOERROR;
-                $node = HTMLDocument::createFromString($html, $options, $this->config['charset']);
-            } catch (\Exception $e) {
-                // ignore, fallback to other methods
-            }
+            $options = constant('Dom\HTML_NO_DEFAULT_NS') | \LIBXML_COMPACT | \LIBXML_NOERROR;
+            $node = HTMLDocument::createFromString($html, $options, $this->config['charset']);
         }
 
         // DOMDocument does not support HTML5, try Masterminds parser if available

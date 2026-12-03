@@ -307,7 +307,7 @@ class rcube_sieve_engine
 
         // Handle user requests
         if ($action = rcube_utils::get_input_string('_act', rcube_utils::INPUT_GPC)) {
-            $fid = (int) rcube_utils::get_input_value('_fid', rcube_utils::INPUT_POST);
+            $fid = rcube_utils::get_input_string('_fid', rcube_utils::INPUT_POST);
 
             if ($action == 'delete' && !$error) {
                 if (!in_array('delete_filter', $this->disabled_actions)) {
@@ -610,7 +610,7 @@ class rcube_sieve_engine
             if (!$error && empty($this->errors)) {
                 // Find position of the new script on the list
                 $list[] = $name;
-                asort($list, \SORT_LOCALE_STRING);
+                rcube_utils::asort($list);
                 $list = array_values($list);
                 $index = array_search($name, $list);
 
@@ -1304,7 +1304,7 @@ class rcube_sieve_engine
         $list = $this->list_scripts();
 
         if ($list) {
-            asort($list, \SORT_LOCALE_STRING);
+            rcube_utils::asort($list);
         }
 
         if (!empty($attrib['type']) && $attrib['type'] == 'list') {
@@ -1444,7 +1444,7 @@ class rcube_sieve_engine
         $select = new html_select(['name' => '_copy', 'id' => '_copy', 'class' => 'custom-select']);
 
         if (is_array($list)) {
-            asort($list, \SORT_LOCALE_STRING);
+            rcube_utils::asort($list);
 
             if (!$copy && isset($_SESSION['managesieve_current'])) {
                 $copy = $_SESSION['managesieve_current'];
@@ -2884,9 +2884,9 @@ class rcube_sieve_engine
             foreach ((array) $this->list as $idx => $name) {
                 $_name = strtoupper($name);
                 if ($_name == 'MASTER') {
-                    $master_script = $name;
+                    // $master_script = $name;
                 } elseif ($_name == 'MANAGEMENT') {
-                    $management_script = $name;
+                    // $management_script = $name;
                 } elseif ($_name == 'USER') {
                     $user_script = $name;
                 } else {
@@ -3025,7 +3025,7 @@ class rcube_sieve_engine
                     ];
 
                     // get all active scripts for sorting
-                    foreach ($script as $rid => $rules) {
+                    foreach ($script as $rules) {
                         foreach ($rules['actions'] as $action) {
                             if ($action['type'] == 'include' && empty($action['global'])) {
                                 $target = $extension ? preg_replace($regexp, '', $action['target']) : $action['target'];
@@ -3036,7 +3036,7 @@ class rcube_sieve_engine
                     $list[] = $name;
 
                     // Sort and find current script position
-                    asort($list, \SORT_LOCALE_STRING);
+                    rcube_utils::asort($list);
                     $list = array_values($list);
                     $index = array_search($name, $list);
 
@@ -3402,7 +3402,7 @@ class rcube_sieve_engine
             // otherwise put the rule on top
             else {
                 array_unshift($this->script, $rule);
-                $rule_index = 0;
+                // $rule_index = 0;
             }
 
             // if the script is not active, but the rule is, we need to de-activate

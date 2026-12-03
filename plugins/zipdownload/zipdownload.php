@@ -377,7 +377,8 @@ class zipdownload extends rcube_plugin
      */
     private function _convert_filename($str)
     {
-        $str = strtr($str, [':' => '', '/' => '-']);
+        $str = basename(str_replace('\\', '-', $str));
+        $str = preg_replace('/[\x00-\x1F\x7F]/', '', $str);
 
         return rcube_charset::convert($str, RCUBE_CHARSET, $this->charset);
     }
@@ -406,7 +407,7 @@ class zipdownload_mbox_filter extends \php_user_filter
                 $bucket->datalen++;
             }
 
-            $consumed += (int) $bucket->datalen;
+            $consumed += $bucket->datalen;
             stream_bucket_append($out, $bucket);
         }
 

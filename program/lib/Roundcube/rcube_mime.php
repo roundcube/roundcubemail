@@ -112,7 +112,8 @@ class rcube_mime
             if ($addronly) {
                 $out[$j] = $address;
             } else {
-                $name = trim($val['name']);
+                // Remove any control characters for security reasons
+                $name = trim(preg_replace('/[\x00-\x1F]+/', ' ', $val['name']));
                 $string = '';
 
                 if ($name && $address && $name != $address) {
@@ -355,8 +356,8 @@ class rcube_mime
                 $address = rtrim($m[2], '>');
                 $name = trim($m[1]);
             } elseif (preg_match('/^(' . $email_rx . ')$/', $val, $m)) {
+                // $name = '';
                 $address = $m[1];
-                $name = '';
             }
             // special case (#1489092)
             elseif (preg_match('/(\s*<MAILER-DAEMON>)$/', $val, $m)) {
@@ -850,8 +851,7 @@ class rcube_mime
 
             $mime = $matches[1];
 
-            foreach (explode(' ', $matches[2]) as $ext) {
-                $ext = trim($ext);
+            foreach (array_map('trim', explode(' ', $matches[2])) as $ext) {
                 $mime_types[$mime][] = $ext;
                 $mime_extensions[$ext] = $mime;
             }
@@ -977,6 +977,14 @@ class rcube_mime
         }
 
         return $type;
+    }
+
+    /**
+     * Validate Content-Type name according to RFC4288.4.2
+     */
+    public static function is_mimetype_valid($mimetype)
+    {
+        return is_string($mimetype) && preg_match('/^[a-z0-9!#$&.+^_-]+\/[a-z0-9!#$&.+^_-]+$/i', $mimetype) === 1;
     }
 
     /**

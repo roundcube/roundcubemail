@@ -91,6 +91,9 @@ class rcube_message
      */
     public function __construct($uid, $folder = null, $is_safe = false)
     {
+        // Sanitize the input for security
+        $uid = preg_replace('/[\r\n]+/', ' ', (string) $uid);
+
         // decode combined UID-folder identifier
         if (preg_match('/^[0-9.]+-.+/', $uid)) {
             [$uid, $folder] = explode('-', $uid, 2);
@@ -187,8 +190,12 @@ class rcube_message
     public function get_part_url($mime_id, $embed = false)
     {
         if (!empty($this->mime_parts[$mime_id])) {
-            return $this->opt['get_url'] . '&_part=' . $mime_id
-                . ($embed ? '&_embed=1&_mimeclass=' . $embed : '');
+            $query = ['_part' => $mime_id];
+            if ($embed) {
+                $query['_embed'] = 1;
+                $query['_mimeclass'] = $embed;
+            }
+            return $this->opt['get_url'] . '&' . http_build_query($query);
         }
 
         return false;
@@ -251,7 +258,7 @@ class rcube_message
         $part = $this->mime_parts[$mime_id];
 
         // allow plugins to modify part body
-        $plugin = $this->app->plugins->exec_hook('message_part_body',
+        $this->app->plugins->exec_hook('message_part_body',
             ['object' => $this, 'part' => $part]);
 
         // only text parts can be formatted
@@ -389,8 +396,6 @@ class rcube_message
                 }
 
                 $level = explode('.', $part->mime_id);
-                $depth = count($level);
-                $last = '';
 
                 // Check if the part does not belong to a message/rfc822 part
                 // @phpstan-ignore-next-line
@@ -693,6 +698,8 @@ class rcube_message
 
                 if (str_contains($part_body, "\r\n\r\n")) {
                     [$headers] = explode("\r\n\r\n", $part_body, 2);
+                } else {
+                    $headers = $part_body;
                 }
 
                 $structure->headers = rcube_mime::parse_headers($headers);
@@ -945,7 +952,7 @@ class rcube_message
                     }
 
                     $mail_part = $plugin['structure'];
-                    [$primary_type, $secondary_type] = explode('/', $plugin['mimetype']);
+                    [, $secondary_type] = explode('/', $plugin['mimetype']);
 
                     // add text part if it matches the prefs
                     if (!$this->parse_alternative
@@ -1046,7 +1053,7 @@ class rcube_message
                     // Any non-inline attachment
                     if (!preg_match('/^inline/i', $mail_part->disposition) || empty($mail_part->headers['content-id'])) {
                         // Content-Type name regexp according to RFC4288.4.2
-                        if (!preg_match('/^[a-z0-9!#$&.+^_-]+\/[a-z0-9!#$&.+^_-]+$/i', $part_mimetype)) {
+                        if (!rcube_mime::is_mimetype_valid($part_mimetype)) {
                             // replace malformed content type with application/octet-stream (#1487767)
                             $mail_part->ctype_primary = 'application';
                             $mail_part->ctype_secondary = 'octet-stream';

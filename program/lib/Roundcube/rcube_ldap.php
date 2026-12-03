@@ -288,11 +288,11 @@ class rcube_ldap extends rcube_addressbook
      */
     private function _connect()
     {
-        $rcube = rcube::get_instance();
-
         if ($this->ready) {
             return true;
         }
+
+        $rcube = rcube::get_instance();
 
         if (empty($this->prop['hosts'])) {
             $this->prop['hosts'] = [];
@@ -322,7 +322,6 @@ class rcube_ldap extends rcube_addressbook
             }
 
             // trigger post-connect hook
-            $rcube = rcube::get_instance();
             $conf = $rcube->plugins->exec_hook('ldap_connected', $this->prop + ['host' => $host]);
 
             $bind_pass = $conf['bind_pass'] ?? null;
@@ -344,10 +343,11 @@ class rcube_ldap extends rcube_addressbook
 
                 // Get the pieces needed for variable replacement.
                 if ($fu = ($rcube->get_user_email() ?: ($conf['username'] ?? null))) {
+                    $fu = rcube_ldap_generic::quote_string($fu);
                     [$u, $d] = explode('@', $fu);
                 } else {
                     $u = '';
-                    $d = $this->mail_domain;
+                    $d = rcube_ldap_generic::quote_string($this->mail_domain);
                 }
 
                 $dc = 'dc=' . strtr($d, ['.' => ',dc=']); // hierarchal domain string
@@ -526,7 +526,7 @@ class rcube_ldap extends rcube_addressbook
     #[\Override]
     public function get_name()
     {
-        return $this->prop['name'];
+        return $this->prop['name'] ?? '';
     }
 
     /**
@@ -678,7 +678,7 @@ class rcube_ldap extends rcube_addressbook
 
         // fetch group object
         if (empty($entries)) {
-            $attribs = array_merge(['dn', 'objectClass', 'memberURL'], array_values($this->group_types));
+            $attribs = array_merge(['dn', 'objectClass', 'memberURL'], array_values(array_filter($this->group_types)));
             $entries = $this->ldap->read_entries($dn, '(objectClass=*)', $attribs);
             if ($entries === false) {
                 return $group_members;
@@ -720,7 +720,7 @@ class rcube_ldap extends rcube_addressbook
      *
      * @return array Accumulated group members
      */
-    private function _list_group_members($dn, $entry, $attr, $count)
+    private function _list_group_members(/* @phpstan-ignore method.unusedParameter */ $dn, $entry, $attr, $count)
     {
         // Use the member attributes to return an array of member ldap objects
         // NOTE that the member attribute is supposed to contain a DN
@@ -731,7 +731,7 @@ class rcube_ldap extends rcube_addressbook
 
         // read these attributes for all members
         $attrib = $count ? ['dn', 'objectClass'] : $this->prop['list_attributes'];
-        $attrib = array_merge($attrib, array_values($this->group_types));
+        $attrib = array_merge($attrib, array_values(array_filter($this->group_types)));
         $attrib[] = 'memberURL';
 
         $filter = !empty($this->prop['groups']['member_filter']) ? $this->prop['groups']['member_filter'] : '(objectclass=*)';
@@ -765,7 +765,7 @@ class rcube_ldap extends rcube_addressbook
      *
      * @return array Accumulated group members
      */
-    private function _list_group_memberurl($dn, $entry, $count)
+    private function _list_group_memberurl(/* @phpstan-ignore method.unusedParameter */ $dn, $entry, $count)
     {
         $group_members = [];
 
@@ -908,6 +908,7 @@ class rcube_ldap extends rcube_addressbook
             $filter .= ')';
         } else {
             $attributes = [];
+            $raw_attributes = false;
 
             if ($fields == '*') {
                 $fields = (array) ($this->prop['search_fields'] ?? []);
@@ -915,6 +916,9 @@ class rcube_ldap extends rcube_addressbook
                 // If search fields aren't configured use some common fields
                 if (empty($fields)) {
                     $fields = ['name', 'surname', 'firstname', 'email'];
+                } else {
+                    // search_fields can contain LDAP attribute names, not only fieldmap keys
+                    $raw_attributes = true;
                 }
             }
 
@@ -922,6 +926,8 @@ class rcube_ldap extends rcube_addressbook
             foreach ((array) $fields as $field) {
                 if (!empty($this->coltypes[$field]) && !empty($this->coltypes[$field]['attributes'])) {
                     $attributes = array_merge($attributes, (array) $this->coltypes[$field]['attributes']);
+                } elseif ($raw_attributes && !isset($this->coltypes[$field])) {
+                    $attributes[] = $field;
                 }
             }
 
@@ -1330,6 +1336,22 @@ class rcube_ldap extends rcube_addressbook
             }
         }
 
+        // keep the label of unchanged labeledURI values
+        if (!empty($ldap_data['labeleduri']) && !empty($old_data['labeleduri'])) {
+            $labeled = [];
+            foreach ((array) $old_data['labeleduri'] as $value) {
+                $labeled[self::labeled_uri($value)] = $value;
+            }
+
+            if (is_array($ldap_data['labeleduri'])) {
+                foreach ($ldap_data['labeleduri'] as $idx => $value) {
+                    $ldap_data['labeleduri'][$idx] = $labeled[$value] ?? $value;
+                }
+            } else {
+                $ldap_data['labeleduri'] = $labeled[$ldap_data['labeleduri']] ?? $ldap_data['labeleduri'];
+            }
+        }
+
         foreach ($this->fieldmap as $fld) {
             if ($fld) {
                 $val = $ldap_data[$fld];
@@ -1646,6 +1668,11 @@ class rcube_ldap extends rcube_addressbook
                 [$col, $subtype] = rcube_utils::explode(':', $rf);
                 $out['_raw_attrib'][$lf][$i] = $value;
 
+                // labeledURI value is a URI optionally followed by a label (RFC 2079)
+                if ($lf == 'labeleduri') {
+                    $value = self::labeled_uri($value);
+                }
+
                 if ($col == 'email' && $this->mail_domain && !strpos($value, '@')) {
                     $out[$rf][] = sprintf('%s@%s', $value, $this->mail_domain);
                 } elseif (in_array($col, ['street', 'zipcode', 'locality', 'country', 'region'])) {
@@ -1751,6 +1778,14 @@ class rcube_ldap extends rcube_addressbook
         }
 
         return $ldap_data;
+    }
+
+    /**
+     * Returns the URI part of a labeledURI attribute value
+     */
+    private static function labeled_uri($value)
+    {
+        return explode(' ', trim($value), 2)[0];
     }
 
     /**
@@ -2216,7 +2251,7 @@ class rcube_ldap extends rcube_addressbook
         }
 
         $base_dn = $this->groups_base_dn;
-        $contact_dn = self::dn_decode($contact_id);
+        $contact_dn = rcube_ldap_generic::quote_string(self::dn_decode($contact_id));
         $name_attr = $this->prop['groups']['name_attr'] ?: 'cn';
         $member_attr = $this->get_group_member_attr();
         $add_filter = '';

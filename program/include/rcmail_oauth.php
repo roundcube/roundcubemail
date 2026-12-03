@@ -225,7 +225,7 @@ class rcmail_oauth
 
                 // sanity check
                 if (!isset($data['issuer'])) {
-                    throw new \RuntimeException('incorrect response from %s', $config_uri);
+                    throw new \RuntimeException('Invalid response');
                 }
 
                 // cache answer
@@ -248,7 +248,7 @@ class rcmail_oauth
                 }
             }
         } catch (\Exception $e) {
-            rcube::raise_error("Error fetching {$config_uri} : {$e->getMessage()}", true);
+            rcube::raise_error("Error fetching {$config_uri}: {$e->getMessage()}", true);
         }
     }
 
@@ -436,7 +436,7 @@ class rcmail_oauth
             $body = (array) JWT::decode($jwt, JWK::parseKeySet($this->jwks), $header);
             $header = (array) $header;
         } else {
-            [$headb64, $bodyb64, $cryptob64] = explode('.', $jwt);
+            [$headb64, $bodyb64/* $cryptob64 */] = explode('.', $jwt);
 
             $header = json_decode(static::base64url_decode($headb64), true);
             $body = json_decode(static::base64url_decode($bodyb64), true);
@@ -905,7 +905,9 @@ class rcmail_oauth
             // refresh_token is optional, there will be no refreshes
             $data['expires'] = time() + $data['expires_in'] - 5;
         } elseif ($data['expires_in'] <= $refresh_interval) {
-            rcube::raise_error(sprintf('Token TTL (%s) is smaller than refresh_interval (%s)', $data['expires_in'], $refresh_interval), true);
+            // short-lived token: it expires before the next refresh interval would trigger.
+            // This is an expected case, so only log it at debug level (not as an error).
+            $this->log_debug('token TTL (%s) is smaller than refresh_interval (%s)', $data['expires_in'], $refresh_interval);
             // note: remove 10 sec by security (avoid tangent issues)
             $data['expires'] = time() + $data['expires_in'] - 10;
         } else {

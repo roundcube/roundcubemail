@@ -4,6 +4,8 @@ namespace Roundcube\Tests\Framework;
 
 use PHPUnit\Framework\TestCase;
 
+use function Roundcube\Tests\invokeMethod;
+
 /**
  * Test class to test rcube_tnef_decoder class
  */
@@ -78,6 +80,76 @@ class TnefDecoderTest extends TestCase
         $this->assertCount(0, $result['attachments']);
         $this->assertSame(5360, strlen($result['message']));
         $this->assertMatchesRegularExpression('/^<\!DOCTYPE HTML/', $result['message']);
+    }
+
+    /**
+     * Test that a truncated compressed-RTF payload does not cause
+     * out-of-bounds string reads (PHP warnings) in _decompressRTF().
+     */
+    public function test_decompressRTF_truncated()
+    {
+        $tnef = new \rcube_tnef_decoder();
+
+        // First byte is a flags byte with bit 0 set, so the back-reference
+        // branch is taken. The branch needs two more bytes (offset + length),
+        // but the payload is truncated right after the flags byte. On
+        // unmodified code this triggers "Uninitialized string offset" warnings.
+        $truncated = [
+            "\x01",           // flags byte only, no data follows
+            "\x01\x00",       // flags + offset, length byte missing
+            "\x00\x00",       // literal branch, then out of data mid-loop
+        ];
+
+        // Turn PHP warnings/notices into exceptions so we can assert cleanly.
+        set_error_handler(static function ($errno, $errstr) {
+            throw new \ErrorException($errstr, 0, $errno);
+        });
+
+        try {
+            foreach ($truncated as $data) {
+                // A large $size forces the loop to keep consuming input.
+                $result = invokeMethod($tnef, '_decompressRTF', [$data, 1000]);
+                $this->assertIsString($result);
+            }
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /**
+     * Test decoding an attachment with malformed mimetype
+     */
+    public function test_decompress_mimetype()
+    {
+        $body = base64_decode('eJ8+IgEAAQaQCAAEAAAAAAABAAEAAgKQBgAAAAAAAAACBZAGAHwAAAADAAAAHgAHNwEAAAAHAAAA'
+            . 'cG9jLmRhdAAeAA43AQAAADcAAABpbWFnZSZfcGFydD0zJl9ub2NoZWNrPTEmX2Rvd25sb2FkPTEj'
+            . 'cHJvYmUvb2N0ZXQtc3RyZWFtAB4AEjcBAAAAFAAAAHJjLXBvYy1jaWQtMDAwMDAwMDAxsB0CD4AG'
+            . 'AAsAAABwbGFjZWhvbGRlcoME');
+
+        $tnef = new \rcube_tnef_decoder();
+        $result = $tnef->decompress($body);
+
+        $this->assertSame('application', $result['attachments'][0]['type']);
+        $this->assertSame('octet-stream', $result['attachments'][0]['subtype']);
+    }
+
+    /**
+     * Test decoding with uncapped MAPI bool/int attribute value
+     */
+    public function test_decompress_uncapped_bool_or_int()
+    {
+        $tnef = new \rcube_tnef_decoder();
+        $result = [];
+
+        // VULNERABLE: MAPI_INT with MAPI_MV_FLAG set, num_mval=20M, buffer depleted
+        $payload = pack('V', 1)
+            . pack('v', 0x1003)
+            . pack('v', 0x0037)
+            . pack('V', 20000000);
+
+        $t = microtime(true);
+        invokeMethod($tnef, '_extractMapiAttributes', [$payload, &$result]);
+        $this->assertTrue(microtime(true) - $t < 1);
     }
 
     /**

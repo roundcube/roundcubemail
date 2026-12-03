@@ -1,5 +1,6 @@
 <?php
 
+use IPLib\Address\AddressInterface;
 use IPLib\Factory;
 use IPLib\ParseStringFlag;
 
@@ -296,7 +297,7 @@ class rcube_utils
      */
     public static function is_simple_string($input)
     {
-        return is_string($input) && (bool) preg_match('/^[\w.-]+$/i', $input);
+        return is_string($input) && strlen($input) && !preg_match('/[^\w.-]/i', $input);
     }
 
     /**
@@ -434,13 +435,10 @@ class rcube_utils
                 | ParseStringFlag::IPV4ADDRESS_MAYBE_NON_QUAD_DOTTED
                 | ParseStringFlag::MAY_INCLUDE_ZONEID;
 
-            $host = trim($host, '[]');
+            $host = trim($host, '[].');
 
-            // IPLib does not seem to work with IPv6 syntax for IPv4 addresses
-            $host = preg_replace('/^[0:]*:ffff:/i', '', $host);
-
-            if (preg_match('/([0-9a-f.-]+)\.(nip|sslip)\.io$/i', $host, $matches)) {
-                $host = trim($matches[1], '-.');
+            if ($xip = self::xip_ip($host)) {
+                $host = $xip;
             }
 
             // TODO: This is pretty fast, but a single message can contain multiple links
@@ -453,12 +451,28 @@ class rcube_utils
                     '172.16.0.0/12',  // RFC1918
                     '192.168.0.0/16', // RFC1918
                     '169.254.0.0/16', // link-local / cloud metadata
+                    '100.64.0.0/10',  // RFC6598: Shared Address Space (carrier-grade NAT)
                     '::1/128',
+                    '::/128',
                     'fc00::/7',
+                    'fe80::/10',      // IPv6 link-local
+                    '::ffff:0:0/96',  // RFC5156
+                    '64:ff9b::/96',   // RFC 6052 NAT64 (maps IPv4 incl. private ranges into IPv6)
+                    '64:ff9b:1::/48',  // (RFC 8215 local-use NAT64)
                 ];
+
+                // Extract embedded IPv4 address
+                if ($address instanceof \IPLib\Address\IPv6 && ($embedded = $address->toIPv4())) {
+                    $address = $embedded;
+                }
 
                 return self::is_ip_in_range($address, $nets);
             }
+
+            // Note: We're aware that any hostname can be pointed to a local IP via DNS.
+            // For various reasons we decided to not resolve hostnames here. We may consider
+            // an optional feature to do that in the future. Reports about this vulnerability
+            // will be ignored.
 
             // FIXME: Should we accept any non-fqdn hostnames?
             $host = strtolower($host);
@@ -472,16 +486,21 @@ class rcube_utils
      * Check if an IP address matches an entry in the given whitelist.
      * Entries may be exact IP addresses or CIDR ranges (e.g. '10.0.0.0/8', 'fc00::/7').
      *
-     * @param string $ip        IP address to check
-     * @param array  $whitelist List of IPs or CIDR ranges
+     * @param string|AddressInterface $ip        IP address to check
+     * @param array                   $whitelist List of IPs or CIDR ranges
      */
-    private static function is_ip_in_range(string $ip, array $whitelist): bool
+    private static function is_ip_in_range($ip, array $whitelist): bool
     {
         if (empty($whitelist)) {
             return false;
         }
 
-        $address = Factory::parseAddressString($ip);
+        if ($ip instanceof AddressInterface) {
+            $address = $ip;
+            $ip = (string) $ip;
+        } else {
+            $address = Factory::parseAddressString($ip);
+        }
 
         foreach ($whitelist as $entry) {
             if ($entry === $ip) {
@@ -493,6 +512,64 @@ class rcube_utils
         }
 
         return false;
+    }
+
+    /**
+     * Extract IP address from a nip.io/sslip.io-style fqdn
+     *
+     * @return ?string IP address if found
+     */
+    private static function xip_ip(string $host)
+    {
+        if (!preg_match('/\.(backname\.io|fdns\.uk|ipq\.co|nip\.io|sslip\.io|traefik\.me)$/i', $host)) {
+            return null;
+        }
+
+        // IPv4 dash-separated
+        $ipv4REDashes = '/(^|[.-])(((25[0-5]|(2[0-4]|1\d|[1-9])?\d)\-){3}(25[0-5]|(2[0-4]|1\d|[1-9])?\d))($|[.-])/';
+        if (preg_match($ipv4REDashes, $host, $m)) {
+            return str_replace('-', '.', $m[2]);
+        }
+
+        // IPv4 dot-separated
+        $ipv4REDots = '/(^|[.-])(((25[0-5]|(2[0-4]|1\d|[1-9])?\d)\.){3}(25[0-5]|(2[0-4]|1\d|[1-9])?\d))($|[.-])/';
+        if (preg_match($ipv4REDots, $host, $m)) {
+            return str_replace('-', '.', $m[2]);
+        }
+
+        // IPv4 hex
+        $ipv4REHex = '/(^|[.-])([[:xdigit:]]{8})($|[.-])/';
+        if (preg_match($ipv4REHex, $host, $m)) {
+            return long2ip(base_convert($m[2], 16, 10));
+        }
+
+        // IPv6 dash-separated
+        $ipv6RE = '/(^|[.-])(([[:xdigit:]]{1,4}-){7}[[:xdigit:]]{1,4}|([[:xdigit:]]{1,4}-){1,7}-'
+            . '|([[:xdigit:]]{1,4}-){1,6}-[[:xdigit:]]{1,4}|([[:xdigit:]]{1,4}-){1,5}(-[[:xdigit:]]{1,4}){1,2}'
+            . '|([[:xdigit:]]{1,4}-){1,4}(-[[:xdigit:]]{1,4}){1,3}|([[:xdigit:]]{1,4}-){1,3}(-[[:xdigit:]]{1,4}){1,4}'
+            . '|([[:xdigit:]]{1,4}-){1,2}(-[[:xdigit:]]{1,4}){1,5}|[[:xdigit:]]{1,4}-((-[[:xdigit:]]{1,4}){1,6})'
+            . '|-((-[[:xdigit:]]{1,4}){1,7}|-)|fe80-(-[[:xdigit:]]{0,4}){0,4}%[\da-zA-Z]+'
+            . '|--(ffff(-0{1,4})?-)?((25[0-5]|(2[0-4]|1?\d)?\d)\.){3}(25[0-5]|(2[0-4]|1?\d)?\d)'
+            . '|([[:xdigit:]]{1,4}-){1,4}-((25[0-5]|(2[0-4]|1?\d)?\d)\.){3}(25[0-5]|(2[0-4]|1?\d)?\d))($|[.-])/';
+        if (preg_match($ipv6RE, $host, $m)) {
+            return str_replace('-', ':', $m[2]);
+        }
+
+        // IPv6 dot-separated (backname.io)
+        $ipv6REDots = '/(^|\.)(([[:xdigit:]]{1,4}\.){7}[[:xdigit:]]{1,4})($|\.)/';
+        if (preg_match($ipv6REDots, $host, $m)) {
+            return str_replace('.', ':', $m[2]);
+        }
+
+        // IPv6 hex
+        $ipv6REHex = '/(^|\.)([[:xdigit:]]{32})($|\.)/';
+        if (preg_match($ipv6REHex, $host, $m)) {
+            $words = str_split($m[2], 2);
+            $words = array_map('hex2bin', $words);
+            return (string) \IPLib\Address\IPv6::fromWords($words);
+        }
+
+        return null;
     }
 
     /**
@@ -532,7 +609,7 @@ class rcube_utils
         }
 
         // If after removing comments there are still comments it's most likely a hack
-        if (str_contains($source, '/*') || str_contains($source, '<!--')) {
+        if (str_contains($source, '/*') || str_contains($source, '<!--') || str_contains($source, '-->')) {
             return '/* evil! */';
         }
 
@@ -576,7 +653,8 @@ class rcube_utils
             // Exclude rcube_string_replacer pattern matches, this is needed
             // for cases like @media { body { position: fixed; } } (#5811)
             $excl = '(?!' . substr($replacements->pattern, 1, -1) . ')';
-            $regexp = '/(^\s*|,\s*|\}\s*|\{\s*)(' . $excl . ':?[a-z0-9\._#\*\[][a-z0-9\._:\(\)#=~ \[\]"\|\>\+\$\^-]*)/im';
+            $regexp = '/(^\s*|,\s*|\}\s*|\{\s*|@[^;{]*[;{]\s*)'
+                . '(' . $excl . ':?[a-z0-9\._#\*\[:][a-z0-9\._:\(\)#=~ \[\]"\|\>\+\$\^-]*)/im';
             $callback = static function ($matches) use ($container_id, $prefix) {
                 $replace = $matches[2];
 
@@ -1116,11 +1194,7 @@ class rcube_utils
             $key = 'HTTP_' . strtoupper(strtr($name, '-', '_'));
         }
 
-        if (!empty($headers)) {
-            $headers = array_change_key_case($headers, \CASE_UPPER);
-        }
-
-        return $headers[$key] ?? null;
+        return array_find($headers, static fn ($v, $k) => strtoupper($k) === $key);
     }
 
     /**
@@ -1171,10 +1245,9 @@ class rcube_utils
     public static function strtotime($date, $timezone = null)
     {
         $date = self::clean_datestr($date);
-        $tzname = $timezone ? ' ' . $timezone->getName() : '';
 
         // unix timestamp
-        if (is_numeric($date)) {
+        if ($date === '' || is_numeric($date)) {
             return (int) $date;
         }
 
@@ -1182,6 +1255,10 @@ class rcube_utils
         if (strlen($date) > 128) {
             $date = substr($date, 0, 128);
         }
+
+        // Note we prefer UTC, if timezone is unknown, otherwise the result
+        // would depend on PHP/system timezone.
+        $tzname = $timezone ? ' ' . $timezone->getName() : ' UTC';
 
         // if date parsing fails, we have a date in non-rfc format.
         // remove token from the end and try again
@@ -1363,7 +1440,6 @@ class rcube_utils
         // Note that in PHP 7.2/7.3 calling idn_to_* functions with default arguments
         // throws a warning, so we have to set the variant explicitly (#6075)
         $variant = \INTL_IDNA_VARIANT_UTS46;
-        $options = 0;
 
         // Because php-intl extension lowercases domains and return false
         // on invalid input (#6224), we skip conversion when not needed
@@ -1529,7 +1605,7 @@ class rcube_utils
                     $key = substr($key, 0, $sp - 2);
                     $value = substr($arg, $sp + 1);
                 } elseif (in_array($key, $bool)) {
-                    $value = true;
+                    // $value = true;
                 } elseif (
                     isset($_SERVER['argv'][$i + 1])
                     && strlen($_SERVER['argv'][$i + 1])
@@ -1648,7 +1724,7 @@ class rcube_utils
             if (!empty($_SERVER['HTTP_X_FORWARDED_HOST']) && self::check_proxy_whitelist_ip()) {
                 $host = $_SERVER['HTTP_X_FORWARDED_HOST'];
             } else {
-                $host = $_SERVER['HTTP_HOST'] ?? '';
+                $host = self::server_name('HTTP_HOST', false);
             }
 
             $port = parse_url($host, \PHP_URL_PORT);
@@ -1871,6 +1947,8 @@ class rcube_utils
         // Create the file to prevent possible race condition like tempnam() does
         if ($create) {
             touch($temp_path);
+            // touch() honours the umask, make the file private like tempnam() does
+            @chmod($temp_path, 0600);
         }
 
         return $temp_path;
@@ -1974,5 +2052,29 @@ class rcube_utils
         }
 
         return '';
+    }
+
+    /**
+     * Array sorting using current locale, maintains index association.
+     */
+    public static function asort(array &$array): void
+    {
+        $collator = collator_create('') ?: collator_create('en_US');
+
+        if ($collator) {
+            $collator->asort($array, \Collator::SORT_STRING);
+        }
+    }
+
+    /**
+     * Array sorting by key using current locale.
+     */
+    public static function ksort(array &$array): void
+    {
+        $collator = collator_create('') ?: collator_create('en_US');
+
+        if ($collator) {
+            uksort($array, static fn ($a, $b) => $collator->compare($a, $b));
+        }
     }
 }

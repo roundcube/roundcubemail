@@ -1049,7 +1049,7 @@ class rcube
         }
 
         // skip empty requests
-        if (($mode == rcube_utils::INPUT_POST && empty($_POST))
+        if (($mode == rcube_utils::INPUT_POST && empty($_POST) && empty($_FILES))
             || ($mode == rcube_utils::INPUT_GET && empty($_GET))
         ) {
             return true;
@@ -1690,10 +1690,16 @@ class rcube
     protected function get_user_log_dir()
     {
         $log_dir = $this->config->get('log_dir', RCUBE_INSTALL_PATH . 'logs');
-        $user_name = $this->get_user_name();
+        $user_name = (string) $this->get_user_name();
+
+        // The user name must be a directory name inside the log directory
+        if (in_array($user_name, ['', '.', '..']) || strpbrk($user_name, '/' . \DIRECTORY_SEPARATOR) !== false) {
+            return false;
+        }
+
         $user_log_dir = $log_dir . '/' . $user_name;
 
-        return !empty($user_name) && is_writable($user_log_dir) ? $user_log_dir : false;
+        return is_writable($user_log_dir) ? $user_log_dir : false;
     }
 
     /**
@@ -1724,7 +1730,6 @@ class rcube
     public function gen_message_id($sender = null)
     {
         $local_part = md5(uniqid('rcube' . mt_rand(), true));
-        $domain_part = '';
 
         if ($sender && preg_match('/@([^\s]+\.[a-z0-9-]+)/', $sender, $m)) {
             $domain_part = $m[1];
@@ -1806,7 +1811,7 @@ class rcube
             $body_file = rcube_utils::temp_filename('msg');
             $mime_result = $message->saveMessageBody($body_file);
 
-            if (is_a($mime_result, 'PEAR_Error')) {
+            if ($mime_result instanceof \PEAR_Error) {
                 self::raise_error([
                     'code' => 650,
                     'message' => 'Could not create message: ' . $mime_result->getMessage(),
@@ -1898,6 +1903,6 @@ class rcube_dummy_plugin_api
             $args = ['arg' => $args];
         }
 
-        return $args += ['abort' => false];
+        return $args + ['abort' => false];
     }
 }
