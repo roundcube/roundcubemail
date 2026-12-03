@@ -18,9 +18,13 @@
  +-----------------------------------------------------------------------+
 */
 
+use GuzzleHttp\Psr7\StreamDecoratorTrait;
+use GuzzleHttp\Psr7\Utils;
+use Psr\Http\Message\StreamInterface;
+
 class rcmail_action_utils_modcss extends rcmail_action
 {
-    private const MAX_SIZE = 5 * 1024 * 1024;
+    private const MAX_SIZE = 1 * 1024 * 1024;
 
     /**
      * Request handler.
@@ -79,23 +83,27 @@ class rcmail_action_utils_modcss extends rcmail_action
         try {
             // Note: We force CURL so we can do IP address pinning
             $curl_options = [
-                \CURLOPT_RESOLVE => ["{$host}:{$port}:" . (str_contains($ip, ':') ? "[{$ip}]" : $ip)],
-                \CURLOPT_MAXFILESIZE => 1 * 1024 * 1024,
+                \CURLOPT_MAXFILESIZE => self::MAX_SIZE,
             ];
+
+            // An IP literal needs no name resolution. libcurl before 8.13
+            // also fails on a bracketed IPv6 host in CURLOPT_RESOLVE.
+            if (filter_var(trim($host, '[]'), \FILTER_VALIDATE_IP) === false) {
+                $curl_options[\CURLOPT_RESOLVE] = ["{$host}:{$port}:" . (str_contains($ip, ':') ? "[{$ip}]" : $ip)];
+            }
 
             $options = [
                 'allow_redirects' => false,
                 'timeout' => 10,
                 'stream' => false,
+                // CURLOPT_MAXFILESIZE stops a transfer of unknown size only with libcurl >= 8.4
+                'sink' => self::limited_sink(self::MAX_SIZE),
             ];
 
-            // Merge the options with the global configuration
+            // Merge the options with the global configuration,
+            // keep the integer CURLOPT_* keys, our options win
             $config = $options + ($rcmail->config->get('http_client') ?? []);
-            if (!empty($config['curl'])) {
-                $config['curl'] = array_merge($config['curl'], $curl_options);
-            } else {
-                $config['curl'] = $curl_options;
-            }
+            $config['curl'] = $curl_options + ($config['curl'] ?? []);
 
             $client = rcube::get_instance()->get_http_client($config);
             $response = $client->get($realurl);
@@ -104,12 +112,15 @@ class rcmail_action_utils_modcss extends rcmail_action
             $ctype = !empty($ctype) ? $ctype[0] : '';
 
             $stream = $response->getBody();
+            if ($stream->isSeekable()) {
+                $stream->rewind();
+            }
             $source = '';
             while (!$stream->eof() && strlen($source) < self::MAX_SIZE) {
                 $source .= $stream->read(1024);
             }
             $stream->close();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             rcube::raise_error($e, true, false);
         }
 
@@ -146,6 +157,40 @@ class rcmail_action_utils_modcss extends rcmail_action
             && str_contains($source, '{')
             && str_contains($source, '}')
             && str_contains($source, ':');
+    }
+
+    /**
+     * Temp stream that stores at most $max bytes. On a longer body the short
+     * write makes curl abort the transfer (CURLE_WRITE_ERROR).
+     */
+    private static function limited_sink(int $max): StreamInterface
+    {
+        return new class(Utils::streamFor(fopen('php://temp', 'w+')), $max) implements StreamInterface {
+            use StreamDecoratorTrait;
+
+            /** @var StreamInterface */
+            private $stream;
+
+            /** @var int */
+            private $written = 0;
+
+            /** @var int */
+            private $max;
+
+            public function __construct(StreamInterface $stream, int $max)
+            {
+                $this->stream = $stream;
+                $this->max = $max;
+            }
+
+            #[\Override]
+            public function write($string): int
+            {
+                $this->written += strlen($string);
+
+                return $this->written > $this->max ? 0 : $this->stream->write($string);
+            }
+        };
     }
 
     /**
