@@ -31,6 +31,9 @@ use Wikimedia\CSS\Sanitizer\StyleRuleSanitizer;
  */
 class rcube_css_sanitizer_style_rule_sanitizer extends StyleRuleSanitizer
 {
+    /** Maximum number of entries in the cache of shapes, a full cache is emptied */
+    private const MAX_CACHE_ITEMS = 1000;
+
     /** @var array<string, bool> Whether the selector list is valid, per shape */
     private $shapes = [];
 
@@ -46,7 +49,7 @@ class rcube_css_sanitizer_style_rule_sanitizer extends StyleRuleSanitizer
         if (!isset($this->shapes[$key])) {
             $result = parent::doSanitize($object);
 
-            if (count($this->shapes) >= 1000) {
+            if (count($this->shapes) >= self::MAX_CACHE_ITEMS) {
                 $this->shapes = [];
             }
             $this->shapes[$key] = $result !== null;

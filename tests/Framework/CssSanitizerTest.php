@@ -73,7 +73,7 @@ class CssSanitizerTest extends TestCase
     }
 
     /**
-     * Like the body element, html and body selectors become the container
+     * Like the body element, body selectors and html, body and :root at the start of a selector become the container
      */
     public function test_body_selectors()
     {
@@ -81,20 +81,48 @@ class CssSanitizerTest extends TestCase
             . ' body.dark, html body.dark { color: white; }'
             . ' body > table { width: 100%; }'
             . ' html body td { padding: 0; }'
-            . ' html, :root { color: blue; }'
+            . ' html .a, :root > body .b, :root * { color: blue; }'
             . ' body + p { color: green; }';
 
         $mod = \rcube_utils::mod_css_styles($css, 'rc', false, 'v1');
 
         $this->assertSame('#rc { color: red; }'
-            . ' #rc.v1dark, #rc.v1dark { color: white; }'
+            . ' #rc.v1dark { color: white; }'
             . ' #rc > table { width: 100%; }'
             . ' #rc td { padding: 0; }'
-            . ' #rc, #rc { color: blue; }'
+            . ' #rc .v1a, #rc .v1b, #rc * { color: blue; }'
             . ' #rc body + p { color: green; }', $mod);
 
         $mod = \rcube_utils::mod_css_styles('body.dark p { color: white; }', 'messagebody div.rcmBody');
         $this->assertSame('#messagebody div.rcmBody.dark p { color: white; }', $mod);
+
+        // Selectors that become the same are written once
+        $mod = \rcube_utils::mod_css_styles('body, html body, p, :root p, html > body p, P { color: red; }', 'rc');
+        $this->assertSame('#rc, #rc p, #rc P { color: red; }', $mod);
+    }
+
+    /**
+     * The container has no html element, so selectors of it (html or :root) are dropped,
+     * and a rule is dropped when no other selector is left
+     */
+    public function test_html_selectors()
+    {
+        $css = 'html { background: gray; }'
+            . ' :root { color-scheme: light dark; }'
+            . ' html.dark, :root.dark, html:root, * html, body html { color: white; }'
+            . ' html, body { margin: 0; }'
+            . ' .a, HTML { color: red; }'
+            . ' @media screen { html { min-height: 100%; } }'
+            . ' @media print { :root { color: black; } p { color: black; } }';
+
+        $mod = \rcube_utils::mod_css_styles($css, 'rc', false, 'v1');
+
+        $this->assertSame('#rc { margin: 0; }'
+            . ' #rc .v1a { color: red; }'
+            . ' @media print { #rc p { color: black; } }', $mod);
+
+        // Without a container the selectors are kept
+        $this->assertSame('html, :root { color: red; }', \rcube_utils::mod_css_styles('html, :root { color: red; }', ''));
     }
 
     /**
@@ -113,7 +141,6 @@ class CssSanitizerTest extends TestCase
 
         $this->assertSame('@media print { #rc { color: black; } }'
             . ' @supports (display: grid) { #rc .grid { display: grid; } }'
-            . ' @keyframes fade { from { opacity: 0; } to { opacity: 1; } }'
             . ' @font-face { font-family: Test; src: local(Arial); }', $mod);
 
         $css = '@charset "utf-8"; @import url(http://example.com/style.css);'
@@ -131,12 +158,21 @@ class CssSanitizerTest extends TestCase
 
         $this->assertSame('@media print { #rc i { color: black; } } #rc p { color: red; }', $mod);
 
+        // @keyframes are dropped with their block, also nested
+        $css = '@media print { @keyframes k { from { opacity: 0; } } i { color: black; } }'
+            . ' @supports (display: grid) { @keyframes k { to { opacity: 1; } } } p { animation: k 1s; }';
+
+        $mod = \rcube_utils::mod_css_styles($css, 'rc');
+
+        $this->assertSame('@media print { #rc i { color: black; } } #rc p { animation: k 1s; }', $mod);
+
         // A URL in a dropped rule counts as blocked
         $sanitizer = \rcube_css_sanitizer::get_instance();
-        $css = '@import url(http://example.com/a.css); @layer a { p { background: url(http://example.com/a.png); } }';
+        $css = '@import url(http://example.com/a.css); @layer a { p { background: url(http://example.com/a.png); } }'
+            . ' @keyframes k { from { background: url(http://example.com/b.png); } }';
 
         $this->assertSame('', \rcube_utils::mod_css_styles($css, 'rc'));
-        $this->assertSame(2, $sanitizer->blocked_count());
+        $this->assertSame(3, $sanitizer->blocked_count());
     }
 
     /**
@@ -159,10 +195,9 @@ class CssSanitizerTest extends TestCase
         $this->assertSame('@media print { #rc i { color: red; } }', \rcube_utils::mod_css_styles($css, 'rc'));
         $this->assertSame(1, $sanitizer->blocked_count());
 
-        // Keyframes and @font-face
-        $css = '@keyframes a { from { x: y; } to { opacity: 1; } } @keyframes b { from {} to { x: y; } } @keyframes c {}'
-            . ' @font-face { src: url(http://example.com/a.woff); }';
-        $this->assertSame('@keyframes a { to { opacity: 1; } }', \rcube_utils::mod_css_styles($css, 'rc'));
+        // @font-face left empty
+        $css = '@font-face { src: url(http://example.com/a.woff); } @font-face { x: y; } @font-face {}';
+        $this->assertSame('', \rcube_utils::mod_css_styles($css, 'rc'));
         $this->assertSame(1, $sanitizer->blocked_count());
     }
 
@@ -330,17 +365,17 @@ class CssSanitizerTest extends TestCase
         $this->assertSame(0, $sanitizer->blocked_count());
 
         // A URL rejected by the callback drops the value
-        $this->assertNull($sanitizer->sanitize_value('mask', 'url(http://example.test/mask.svg#m)', $callback));
+        $this->assertSame('', $sanitizer->sanitize_value('mask', 'url(http://example.test/mask.svg#m)', $callback));
         $this->assertSame(1, $sanitizer->blocked_count());
 
         // Without a callback every URL is dropped
-        $this->assertNull($sanitizer->sanitize_value('stroke', 'url(#grad)'));
+        $this->assertSame('', $sanitizer->sanitize_value('stroke', 'url(#grad)'));
 
         // One value only, no flags, no unknown properties
-        $this->assertNull($sanitizer->sanitize_value('fill', 'red; color: blue', $callback));
-        $this->assertNull($sanitizer->sanitize_value('fill', 'red !important', $callback));
-        $this->assertNull($sanitizer->sanitize_value('fill', 'freeze', $callback));
-        $this->assertNull($sanitizer->sanitize_value('foo', 'red', $callback));
+        $this->assertSame('', $sanitizer->sanitize_value('fill', 'red; color: blue', $callback));
+        $this->assertSame('', $sanitizer->sanitize_value('fill', 'red !important', $callback));
+        $this->assertSame('', $sanitizer->sanitize_value('fill', 'freeze', $callback));
+        $this->assertSame('', $sanitizer->sanitize_value('foo', 'red', $callback));
 
         // The SVG paint properties are known in style attributes as well
         $this->assertSame('fill: #fff; stroke: none;', \rcube_utils::sanitize_css_block('fill: #fff; stroke: none'));
@@ -420,7 +455,7 @@ class CssSanitizerTest extends TestCase
             $value = $nested('calc(', ')', $depth);
             $this->assertSame('', \rcube_utils::mod_css_styles("p { width: {$value}; } i { color: red; }", 'rc'));
             $this->assertSame('', \rcube_utils::sanitize_css_block("width: {$value}; color: red"));
-            $this->assertNull($sanitizer->sanitize_value('width', $value));
+            $this->assertSame('', $sanitizer->sanitize_value('width', $value));
         }
         $this->assertLessThan(5, microtime(true) - $start);
 
@@ -446,7 +481,7 @@ class CssSanitizerTest extends TestCase
         foreach ($values as $value) {
             $this->assertSame('', \rcube_utils::mod_css_styles("p { width: {$value}; } i { color: red; }", 'rc'));
             $this->assertSame('', \rcube_utils::sanitize_css_block("width: {$value}; color: red"));
-            $this->assertNull($sanitizer->sanitize_value('width', $value));
+            $this->assertSame('', $sanitizer->sanitize_value('width', $value));
         }
     }
 
@@ -601,12 +636,12 @@ class CssSanitizerTest extends TestCase
             // Input that is not valid UTF-8 is dropped, without an error
             $this->assertSame('', \rcube_utils::sanitize_css_block("font-family: \"a\xC3\x28b\"; color: red"));
             $this->assertSame('', \rcube_utils::mod_css_styles("p { font-family: \"a\xFFb\"; } i { color: blue; }", 'rc'));
-            $this->assertNull(\rcube_css_sanitizer::get_instance()->sanitize_value('fill', "re\xE2\x82d"));
+            $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_value('fill', "re\xE2\x82d"));
 
             // The same for numbers out of range
             $this->assertSame('', \rcube_utils::sanitize_css_block('width: 1e309px; color: red'));
             $this->assertSame('', \rcube_utils::mod_css_styles('p { z-index: 12345678901234567890; } i { color: blue; }', 'rc'));
-            $this->assertNull(\rcube_css_sanitizer::get_instance()->sanitize_value('width', '1e309px'));
+            $this->assertSame('', \rcube_css_sanitizer::get_instance()->sanitize_value('width', '1e309px'));
         } finally {
             $plugins->unregister_hook('raise_error', $hook);
         }

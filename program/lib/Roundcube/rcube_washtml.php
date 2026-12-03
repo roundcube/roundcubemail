@@ -371,7 +371,7 @@ class rcube_washtml
      * @param string $value   Attribute value
      * @param bool   $is_list The value is a list of values separated by semicolons (SMIL 'values')
      *
-     * @return ?string Washed value, Null if the value is not accepted
+     * @return string Washed value, an empty string if the value is not accepted
      */
     private function wash_css_value($name, $value, $is_list = false)
     {
@@ -397,8 +397,8 @@ class rcube_washtml
             $item = $sanitizer->sanitize_value($name, $item, $uri_callback);
 
             // The list is split at every semicolon, so a washed item must not contain one (e.g. in a URL)
-            if ($item === null || ($is_list && str_contains($item, ';'))) {
-                return null;
+            if ($item === '' || ($is_list && str_contains($item, ';'))) {
+                return '';
             }
 
             $result[] = $item;

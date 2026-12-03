@@ -16,7 +16,6 @@ use Wikimedia\CSS\Parser\DataSourceTokenizer;
 use Wikimedia\CSS\Parser\Parser;
 use Wikimedia\CSS\Parser\StringDataSource;
 use Wikimedia\CSS\Sanitizer\FontFaceAtRuleSanitizer;
-use Wikimedia\CSS\Sanitizer\KeyframesAtRuleSanitizer;
 use Wikimedia\CSS\Sanitizer\MediaAtRuleSanitizer;
 use Wikimedia\CSS\Sanitizer\PropertySanitizer;
 use Wikimedia\CSS\Sanitizer\Sanitizer;
@@ -70,6 +69,9 @@ class rcube_css_sanitizer
 
     /** Maximum nesting of math functions, a function or block in a math function is one level more */
     private const MAX_MATH_DEPTH = 2;
+
+    /** Maximum number of entries in each result cache, a full cache is emptied */
+    private const MAX_CACHE_ITEMS = 1000;
 
     /** Bytes of input in a budget */
     private const BUDGET_SIZE = 524288;
@@ -132,7 +134,7 @@ class rcube_css_sanitizer
     /** @var array<string, string> Results for declaration lists without URLs, style attributes repeat a lot */
     private $declarations_cache = [];
 
-    /** @var array<string, ?string> Results for single values without URLs, SVG attributes repeat a lot */
+    /** @var array<string, string> Results for single values without URLs, SVG attributes repeat a lot */
     private $values_cache = [];
 
     /**
@@ -150,20 +152,17 @@ class rcube_css_sanitizer
 
     private function __construct()
     {
-        $factory = new rcube_css_sanitizer_matcher_factory(function ($url) {
-            return isset($this->urls[$url]);
-        });
+        $factory = new rcube_css_sanitizer_matcher_factory(fn ($url) => isset($this->urls[$url]));
 
         $properties = new rcube_css_sanitizer_property_sanitizer($factory);
         $media = new MediaAtRuleSanitizer($factory->cssMediaQueryList());
         $supports = new SupportsAtRuleSanitizer($factory, ['declarationSanitizer' => $properties]);
         $style = new rcube_css_sanitizer_style_rule_sanitizer($factory->cssSelectorList(), $properties);
 
-        // No @import, @namespace, @page, @charset and @layer
+        // No @import, @namespace, @page, @charset, @layer and @keyframes
         $rules = [
             'style' => $style,
             '@font-face' => new FontFaceAtRuleSanitizer($factory),
-            '@keyframes' => new KeyframesAtRuleSanitizer($factory, $properties),
             '@media' => $media,
             '@supports' => $supports,
         ];
@@ -204,7 +203,7 @@ class rcube_css_sanitizer
             }
 
             $container = $this->container($container_id);
-            $css = $this->rules_to_string($sheet->getRuleList(), 'style', $container, $prefix, $urls);
+            $css = $this->rules_to_string($sheet->getRuleList(), $container, $prefix, $urls);
         } catch (\Throwable $e) {
             rcube::raise_error($e, true, false);
             return '';
@@ -251,7 +250,7 @@ class rcube_css_sanitizer
 
         // Without URLs the result does not depend on the callback
         if (empty($urls) && $this->blocked === 0) {
-            if (count($this->declarations_cache) >= 1000) {
+            if (count($this->declarations_cache) >= self::MAX_CACHE_ITEMS) {
                 $this->declarations_cache = [];
             }
             $this->declarations_cache[$styles] = $css;
@@ -271,22 +270,22 @@ class rcube_css_sanitizer
      * @param ?callable $url_callback URL validator, returns the URL to use or null to drop the value.
      *                                Without a callback all URLs are dropped.
      *
-     * @return ?string Sanitized value, Null if the value is not valid for the property
+     * @return string Sanitized value, an empty string if the value is not valid for the property
      */
-    public function sanitize_value(string $property, string $value, ?callable $url_callback = null): ?string
+    public function sanitize_value(string $property, string $value, ?callable $url_callback = null): string
     {
         $key = strtolower($property) . ':' . $value;
         $this->blocked = 0;
 
-        if (array_key_exists($key, $this->values_cache)) {
+        if (isset($this->values_cache[$key])) {
             return $this->values_cache[$key];
         }
 
-        $result = null;
+        $result = '';
 
         try {
             if (!($parser = self::parser($value, 1, true))) {
-                return null;
+                return '';
             }
 
             $values = $parser->parseComponentValueList();
@@ -297,24 +296,16 @@ class rcube_css_sanitizer
             $decl = $this->with_urls($urls, $this->property_sanitizer, $decl);
 
             if ($decl instanceof Declaration) {
-                $result = $this->values_to_string($decl->getValue(), $urls);
-
-                if ($result !== null) {
-                    $result = $this->check_output($result);
-                }
-
-                if ($result === '') {
-                    $result = null;
-                }
+                $result = $this->check_output($this->values_to_string($decl->getValue(), $urls) ?? '');
             }
         } catch (\Throwable $e) {
             rcube::raise_error($e, true, false);
-            return null;
+            return '';
         }
 
         // Without URLs the result does not depend on the callback
         if (empty($urls) && $this->blocked === 0) {
-            if (count($this->values_cache) >= 1000) {
+            if (count($this->values_cache) >= self::MAX_CACHE_ITEMS) {
                 $this->values_cache = [];
             }
             $this->values_cache[$key] = $result;
@@ -664,12 +655,11 @@ class rcube_css_sanitizer
      * Rules and at-rules whose block is left empty are dropped, they have no effect.
      *
      * @param iterable<Rule>   $rules     Sanitized rules
-     * @param string           $context   'style' for style rules, 'keyframes' for keyframe rules
      * @param ComponentValue[] $container Container selector
      * @param string           $prefix    Prefix for id/class identifiers
      * @param array            $urls      Accepted URLs
      */
-    private function rules_to_string($rules, string $context, array $container, string $prefix, array $urls): string
+    private function rules_to_string($rules, array $container, string $prefix, array $urls): string
     {
         $result = [];
 
@@ -687,15 +677,18 @@ class rcube_css_sanitizer
                     continue;
                 }
 
+                $prelude = $this->scope_selectors($rule->getPrelude(), $container, $prefix);
+
+                // No selector is left, see scope_selector()
+                if ($prelude === '') {
+                    continue;
+                }
+
                 $list = self::token_parser($block->getValue()->toTokenArray())->parseDeclarationList();
                 $content = $this->declarations_to_string($list, $urls);
 
                 if ($content === '') {
                     continue;
-                }
-
-                if ($context == 'style') {
-                    $prelude = $this->scope_selectors($rule->getPrelude(), $container, $prefix);
                 }
 
                 $result[] = $prelude . self::block($content);
@@ -713,10 +706,7 @@ class rcube_css_sanitizer
 
                 if ($name == 'media' || $name == 'supports') {
                     $list = self::token_parser($tokens)->parseRuleList();
-                    $content = $this->rules_to_string($list, 'style', $container, $prefix, $urls);
-                } elseif ($name == 'keyframes') {
-                    $list = self::token_parser($tokens)->parseRuleList();
-                    $content = $this->rules_to_string($list, 'keyframes', $container, $prefix, $urls);
+                    $content = $this->rules_to_string($list, $container, $prefix, $urls);
                 } elseif ($name == 'font-face') {
                     $list = self::token_parser($tokens)->parseDeclarationList();
                     $content = $this->declarations_to_string($list, $urls);
@@ -790,6 +780,8 @@ class rcube_css_sanitizer
      * Scope a list of selectors to the container and add the prefix
      *
      * @param ComponentValue[] $container
+     *
+     * @return string The selectors, an empty string if none is left
      */
     private function scope_selectors(ComponentValueList $prelude, array $container, string $prefix): string
     {
@@ -808,10 +800,13 @@ class rcube_css_sanitizer
             if ($prefix !== '') {
                 $selector = self::add_prefix($selector, $prefix);
             }
-            $result[] = self::selector_to_string(self::scope_selector($selector, $container));
+            if (($selector = self::scope_selector($selector, $container)) !== null) {
+                $result[] = self::selector_to_string($selector);
+            }
         }
 
-        return implode(', ', $result);
+        // Selectors that become the same, e.g. "body, html body", are written once
+        return implode(', ', array_unique($result));
     }
 
     /**
@@ -844,13 +839,14 @@ class rcube_css_sanitizer
     /**
      * Scope a selector to the container. Like the <body> element, the html and body
      * selectors (and :root) at the start of a selector become the container.
+     * A selector of the html element itself is dropped, there is no such element in the container.
      *
      * @param ComponentValue[] $selector
      * @param ComponentValue[] $container
      *
-     * @return ComponentValue[]
+     * @return ?ComponentValue[] Null if the selector is dropped
      */
-    private static function scope_selector(array $selector, array $container): array
+    private static function scope_selector(array $selector, array $container): ?array
     {
         if (empty($container)) {
             return $selector;
@@ -877,9 +873,14 @@ class rcube_css_sanitizer
             }
         }
 
+        $count = count($compounds);
+
+        if (self::is_html($compounds[$count - 1])) {
+            return null;
+        }
+
         // Find leading html, body and :root selectors that are followed by
         // a descendant or child combinator (or nothing)
-        $count = count($compounds);
         $qualifiers = [];
         $i = 0;
         while ($i < $count && ($rest = self::root_qualifiers($compounds[$i])) !== null
@@ -904,6 +905,25 @@ class rcube_css_sanitizer
     }
 
     /**
+     * Check if a compound selector selects the html element (html or :root)
+     *
+     * @param ComponentValue[] $compound
+     */
+    private static function is_html(array $compound): bool
+    {
+        $first = $compound[0] ?? null;
+        $second = $compound[1] ?? null;
+
+        if ($first instanceof Token && $first->type() === Token::T_IDENT) {
+            return strtolower($first->value()) === 'html';
+        }
+
+        return $first instanceof Token && $first->type() === Token::T_COLON
+            && $second instanceof Token && $second->type() === Token::T_IDENT
+            && strtolower($second->value()) === 'root';
+    }
+
+    /**
      * If a compound selector selects html, body or :root, return the rest of it
      *
      * @param ComponentValue[] $compound
@@ -913,19 +933,14 @@ class rcube_css_sanitizer
     private static function root_qualifiers(array $compound): ?array
     {
         $first = $compound[0] ?? null;
-        $second = $compound[1] ?? null;
 
-        if ($first instanceof Token && $first->type() === Token::T_IDENT
-            && in_array(strtolower($first->value()), ['html', 'body'], true)
-        ) {
+        if ($first instanceof Token && $first->type() === Token::T_IDENT && strtolower($first->value()) === 'body') {
             return array_slice($compound, 1);
         }
 
-        if ($first instanceof Token && $first->type() === Token::T_COLON
-            && $second instanceof Token && $second->type() === Token::T_IDENT
-            && strtolower($second->value()) === 'root'
-        ) {
-            return array_slice($compound, 2);
+        if (self::is_html($compound)) {
+            // html or :root
+            return array_slice($compound, $first instanceof Token && $first->type() === Token::T_COLON ? 2 : 1);
         }
 
         return null;
@@ -1015,9 +1030,7 @@ class rcube_css_sanitizer
      */
     private static function trim_whitespace(array $values): array
     {
-        $is_space = static function ($value) {
-            return $value instanceof Token && $value->type() === Token::T_WHITESPACE;
-        };
+        $is_space = static fn ($value) => $value instanceof Token && $value->type() === Token::T_WHITESPACE;
 
         while (!empty($values) && $is_space($values[0])) {
             array_shift($values);

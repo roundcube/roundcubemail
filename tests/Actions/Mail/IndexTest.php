@@ -689,6 +689,23 @@ class IndexTest extends ActionTestCase
     }
 
     /**
+     * Selectors of the html element are dropped in the message container, a remote URL in them counts as blocked remote content
+     */
+    public function test_wash_html_style_html_selectors()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $html = '<style>html { background: url(http://example.com/a.png); } html, body { margin: 0; } p { color: red; }</style><p>x</p>';
+
+        foreach ([false, true] as $safe) {
+            $washed = \rcmail_action_mail_index::wash_html($html, ['container_id' => 'foo', 'safe' => $safe], []);
+
+            $this->assertStringContainsString('<style type="text/css">#foo { margin: 0; } #foo p { color: red; }</style>', $washed);
+            $this->assertStringNotContainsString('example.com', $washed);
+            $this->assertSame(!$safe, $remote->getValue());
+        }
+    }
+
+    /**
      * Rules dropped as a whole (@layer, media features of older browsers): a remote URL in them counts as blocked remote content
      */
     public function test_wash_html_style_dropped_rules()
