@@ -728,6 +728,24 @@ class IndexTest extends ActionTestCase
     }
 
     /**
+     * "<!--" and "-->" in a style element are ignored between rules, a rule in a block that starts with one is dropped
+     */
+    public function test_wash_html_style_html_comments()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $html = "<style><!--\np { color: red; }\n@media screen {\n<!--\ni { background: url(http://example.com/a.png); }\n}\n--></style>"
+            . '<p>x</p>';
+
+        foreach ([false, true] as $safe) {
+            $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => $safe], []);
+
+            $this->assertStringContainsString('<style type="text/css">p { color: red; }</style>', $washed);
+            $this->assertStringNotContainsString('example.com', $washed);
+            $this->assertSame(!$safe, $remote->getValue());
+        }
+    }
+
+    /**
      * A browser does not decode entities in a style element, the CSS parser handles CSS escapes and comments
      */
     public function test_wash_html_style_decoding()

@@ -467,6 +467,37 @@ class CssSanitizerTest extends TestCase
     }
 
     /**
+     * "<!--" and "-->" are ignored between rules and not valid in a block, as in a browser
+     */
+    public function test_html_comments()
+    {
+        $cases = [
+            // Between rules, at the start or the end of a line or not
+            "<!--\np { color: red; }\n-->" => '#rc p { color: red; }',
+            '<!-- p { color: red; } -->' => '#rc p { color: red; }',
+            "p { color: red; }\n<!--\ni { color: blue; }" => '#rc p { color: red; } #rc i { color: blue; }',
+            'p { color: red; } --> body { position: fixed; }' => '#rc p { color: red; } #rc { position: absolute; }',
+            "<!--\n@media screen { p { color: red; } }\n-->" => '@media screen { #rc p { color: red; } }',
+            // In a block they start a rule or a declaration that is not valid
+            "@media screen {\n<!--\np { color: red; }\n-->\n}" => '',
+            "@media screen {\np { color: red; }\n-->\ni { color: blue; }\n}" => '@media screen { #rc p { color: red; } }',
+            "p,\n<!--i { color: red; }" => '',
+            "p { color: red;\n-->\nbackground: blue; }" => '#rc p { color: red; }',
+            "p { color: red -->\n}" => '',
+            // In a string they are text
+            "p { font-family: \"a\\\n<!--b\"; }" => '#rc p { font-family: "a\3c !--b"; }',
+        ];
+
+        foreach ($cases as $css => $expected) {
+            $this->assertSame($expected, \rcube_utils::mod_css_styles($css, 'rc'), $css);
+        }
+
+        // An unquoted URL keeps them, so this is neither data:image nor http
+        $this->assertSame('', \rcube_utils::mod_css_styles("p { background: url(\n<!--data:image/gif,x); }", 'rc', true));
+        $this->assertSame(1, \rcube_css_sanitizer::get_instance()->blocked_count());
+    }
+
+    /**
      * Deeply nested functions and blocks are dropped, quickly
      */
     public function test_nesting_limit()

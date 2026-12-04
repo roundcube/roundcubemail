@@ -585,9 +585,6 @@ class rcube_utils
      */
     public static function mod_css_styles($source, $container_id, $allow_remote = false, $prefix = '')
     {
-        // remove html comments
-        $source = preg_replace('/(^\s*<\!--)|(-->\s*$)/m', '', $source);
-
         $url_callback = static function ($url) use ($allow_remote) {
             if (str_starts_with($url, 'data:image')) {
                 return $url;
