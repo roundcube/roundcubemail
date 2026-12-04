@@ -543,7 +543,11 @@ class enigma_driver_gnupg extends enigma_driver
             $ekey->users[$idx] = $id;
         }
 
-        $ekey->name = trim($ekey->users[0]->name . ' <' . $ekey->users[0]->email . '>');
+        $ekey->name = (string) $ekey->users[0]->name;
+        if (strlen((string) $ekey->users[0]->email)) {
+            $ekey->name .= ' <' . $ekey->users[0]->email . '>';
+        }
+        $ekey->name = trim($ekey->name);
 
         // keep reference to Crypt_GPG's key for performance reasons
         $ekey->reference = $key;

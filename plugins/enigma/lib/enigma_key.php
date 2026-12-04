@@ -130,6 +130,58 @@ class enigma_key
     }
 
     /**
+     * Get a valid subkey for the specified usage, if the key is valid.
+     * The email addresses of the user IDs are not checked, this is for keys
+     * selected by fingerprint (see enigma_recipient_aliases).
+     *
+     * @param int $mode Key mode (see self::CAN_* constants)
+     *
+     * @return enigma_subkey|null Subkey object
+     */
+    public function find_valid_subkey($mode)
+    {
+        $primary = $this->subkeys[0] ?? null;
+
+        // The whole key is not usable if the primary key is revoked or expired
+        if (!$primary || $primary->revoked || $primary->is_expired()) {
+            return null;
+        }
+
+        foreach ($this->users as $user) {
+            if ($user->valid && !$user->revoked) {
+                foreach ($this->subkeys as $subkey) {
+                    if (!$subkey->revoked && !$subkey->is_expired() && ($subkey->usage & $mode)) {
+                        return $subkey;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Checks if the primary key has the specified long ID or fingerprint.
+     *
+     * Subkeys are not checked on purpose: anybody can add a copy of the public
+     * part of another key to their own key as a subkey.
+     *
+     * @param string $id Key ID (16 hex characters) or fingerprint
+     *
+     * @return bool
+     */
+    public function has_id($id)
+    {
+        $primary = $this->subkeys[0] ?? null;
+
+        if (!$primary || !strlen((string) $id)) {
+            return false;
+        }
+
+        return strcasecmp((string) $primary->fingerprint, $id) === 0 || strcasecmp((string) $primary->id, $id) === 0;
+    }
+
+    /**
      * Converts long ID or Fingerprint to short ID
      * Crypt_GPG uses internal, but e.g. Thunderbird's Enigmail displays short ID
      *

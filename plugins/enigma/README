@@ -20,6 +20,7 @@ Implemented features:
 + User preferences to disable plugin features
 + Attaching public keys to email
 + Key server(s) support (search, import)
++ Recipient aliases (e.g. one gateway key for all addresses of a domain)
 
 
 INSTALLATION
