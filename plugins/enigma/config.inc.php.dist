@@ -86,6 +86,34 @@ $config['enigma_options_lock'] = [];
 // To enable set it to True or an array of domain names.
 $config['enigma_woat'] = false;
 
+// Recipient aliases: use the specified public key(s) to encrypt messages to some
+// recipients, in place of the key that has the recipient address in a user ID.
+// This is for OpenPGP gateways that expect all messages to a domain to be
+// encrypted with one key (e.g. the key of pgp@example.com for *@example.com).
+// It is similar to the OpenPGP recipient alias rules of Thunderbird.
+//
+// A rule is an email address, a domain ("example.com", same as "*@example.com"),
+// or the subdomains of a domain ("*.example.com" matches "user@sub.example.com",
+// but not "user@example.com"). Only the most specific rule is used:
+// an address rule, then a domain rule, then the rule for the longest parent domain.
+// If the same rule is given more than once (e.g. "example.com" and "*@example.com"),
+// the last one is used.
+//
+// Specify the keys with the fingerprint (recommended) or long key ID (16 characters)
+// of the primary key. The keys must be in the user's keyring and usable for encryption,
+// key lookups (enigma_woat, enigma_keyserver) are not done for these recipients.
+// The message is encrypted to all keys of the rule, and also to the sender's key.
+// If a key is not found or not usable, the encryption fails. A rule with no keys (null)
+// makes the plugin use the regular key lookup for these recipients.
+// Example:
+// $config['enigma_recipient_aliases'] = [
+//   'example.com' => '0123456789ABCDEF0123456789ABCDEF01234567',
+//   '*.example.org' => '0123456789ABCDEF0123456789ABCDEF01234567',
+//   'team@example.net' => ['0123456789ABCDEF0123456789ABCDEF01234567', '89ABCDEF0123456789ABCDEF0123456789ABCDEF'],
+//   'boss@example.com' => null,
+// ];
+$config['enigma_recipient_aliases'] = [];
+
 // Enable automatic public key lookups and import.
 // Fetches public keys from a HKP v1 key server. Default: null
 // To enable set it to a url e.g. 'https://pgp.roundcube.test'

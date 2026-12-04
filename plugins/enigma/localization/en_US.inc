@@ -119,6 +119,7 @@ $messages['signbadpass'] = 'Signing failed. Invalid password.';
 $messages['signnopass'] = 'Signing failed. Key password required.';
 $messages['encrypterror'] = 'Encryption failed.';
 $messages['encryptnokey'] = 'Encryption failed. Public key not found for $email.';
+$messages['encryptnoaliaskey'] = 'Encryption failed. Public key not found for $email. Key ID: $keyid.';
 $messages['encryptnoprivkey'] = 'Encryption failed. Private key not found.';
 $messages['nokeysfound'] = 'No keys found';
 $messages['keynotfound'] = 'Key not found!';

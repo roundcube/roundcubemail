@@ -251,11 +251,29 @@ class enigma_engine
 
         $recipients = array_unique($recipients);
 
+        // Find keys configured for recipients in enigma_recipient_aliases.
+        // The sender's own key is always used, so the sender can read the message.
+        $alias_keys = [];
+        foreach ($recipients as $email) {
+            if ($email != $from && ($result = $this->find_alias_keys($email)) !== null) {
+                if ($result instanceof enigma_error) {
+                    return $result;
+                }
+
+                $alias_keys[$email] = $result;
+            }
+        }
+
         // Fetch keys from external sources, if configured
-        $this->sync_keys($recipients);
+        $this->sync_keys(array_diff($recipients, array_keys($alias_keys)));
 
         // find recipient public keys
         foreach ((array) $recipients as $email) {
+            if (isset($alias_keys[$email])) {
+                $keys = array_merge($keys, $alias_keys[$email]);
+                continue;
+            }
+
             if ($email == $from && $sign_key) {
                 $key = $sign_key;
             } else {
@@ -1000,6 +1018,11 @@ class enigma_engine
      */
     public function find_key($email, $can_sign = false)
     {
+        // E.g. a draft with no From address. Don't list all keys.
+        if (!strlen((string) $email)) {
+            return null;
+        }
+
         if ($can_sign && array_key_exists($email, $this->cache)) {
             return $this->cache[$email];
         }
@@ -1038,6 +1061,177 @@ class enigma_engine
         }
 
         return $ret;
+    }
+
+    /**
+     * Find PGP public keys configured for a recipient in the enigma_recipient_aliases option.
+     *
+     * The keys are found by key ID or fingerprint, the user IDs of a key
+     * do not have to contain the recipient address.
+     *
+     * @param string $email Recipient email address
+     *
+     * @return enigma_key[]|enigma_error|null List of keys, NULL if no keys are configured
+     *                                        for the recipient, enigma_error if a configured
+     *                                        key is invalid, not found or not usable
+     */
+    public function find_alias_keys($email)
+    {
+        $key_ids = $this->get_recipient_alias($email);
+
+        if (empty($key_ids)) {
+            return null;
+        }
+
+        $this->load_pgp_driver();
+
+        $keys = [];
+
+        foreach ($key_ids as $key_id) {
+            $id = is_string($key_id) ? self::normalize_key_id($key_id) : null;
+
+            // Accept only long key IDs and fingerprints. Short key IDs are not safe,
+            // and GnuPG would match other strings against the user IDs of all keys.
+            if ($id === null) {
+                $error = new enigma_error(enigma_error::INTERNAL, sprintf(
+                    'Invalid key ID in enigma_recipient_aliases for %s: %s',
+                    $email, is_scalar($key_id) ? var_export($key_id, true) : gettype($key_id)
+                ));
+
+                self::raise_error($error, __LINE__);
+
+                return $error;
+            }
+
+            $result = $this->pgp_driver->list_keys($id);
+
+            if ($result instanceof enigma_error) {
+                self::raise_error($result, __LINE__);
+                $result = [];
+            }
+
+            // GnuPG matches the ID also with subkeys, use only a key with this primary key ID
+            $found = array_values(array_filter($result, static function ($key) use ($id) {
+                return $key->has_id($id);
+            }));
+
+            $key = count($found) == 1 ? $found[0] : null;
+
+            // The key must be valid, and have a valid encryption subkey
+            if (!$key || !$key->find_valid_subkey(enigma_key::CAN_ENCRYPT)) {
+                return new enigma_error(enigma_error::KEYNOTFOUND, '', ['missing' => $email, 'keyid' => $id]);
+            }
+
+            $keys[] = $key;
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Find key IDs configured for a recipient in the enigma_recipient_aliases option.
+     *
+     * An address rule has precedence over a domain rule, a domain rule has precedence
+     * over a subdomain rule, and a rule for a longer domain has precedence over a rule
+     * for a shorter domain.
+     *
+     * @param string $email Recipient email address
+     *
+     * @return ?array List of key IDs (or fingerprints) as configured, NULL if no rule matches
+     */
+    public function get_recipient_alias($email)
+    {
+        $aliases = $this->rc->config->get('enigma_recipient_aliases');
+
+        if (empty($aliases) || !is_array($aliases)) {
+            return null;
+        }
+
+        $email = self::normalize_alias_address($email);
+
+        if (!($pos = strrpos($email, '@'))) {
+            return null;
+        }
+
+        $rules = [];
+        foreach ($aliases as $pattern => $key_ids) {
+            // "*@example.com" and "@example.com" have the same meaning as "example.com"
+            $pattern = preg_replace('/^\*?@/', '', trim((string) $pattern));
+
+            if (strlen($pattern = self::normalize_alias_address($pattern))) {
+                $rules[$pattern] = $key_ids;
+            }
+        }
+
+        // The address, the domain, then a wildcard for each parent domain
+        $domain = substr($email, $pos + 1);
+        $candidates = [$email, $domain];
+        $parts = explode('.', $domain);
+
+        while (count($parts) > 1) {
+            array_shift($parts);
+            $candidates[] = '*.' . implode('.', $parts);
+        }
+
+        foreach ($candidates as $candidate) {
+            if (array_key_exists($candidate, $rules)) {
+                $key_ids = $rules[$candidate];
+
+                // A rule with no keys: use the regular key lookup
+                if ($key_ids === null || (is_string($key_ids) && trim($key_ids) === '')) {
+                    return [];
+                }
+
+                return is_array($key_ids) ? array_values($key_ids) : [$key_ids];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Normalize an email address, a domain or a "*.domain" wildcard
+     * for comparison (lower case, IDN domain in ASCII form).
+     *
+     * @param string $address Email address, domain or wildcard domain
+     *
+     * @return string Normalized string, empty string on error
+     */
+    private static function normalize_alias_address($address)
+    {
+        $address = mb_strtolower(trim((string) $address));
+        $prefix = '';
+
+        if (str_starts_with($address, '*.')) {
+            $prefix = '*.';
+            $address = substr($address, 2);
+        }
+
+        if (!strlen($address)) {
+            return '';
+        }
+
+        $address = rcube_utils::idn_to_ascii($address);
+
+        return strlen($address) ? $prefix . $address : '';
+    }
+
+    /**
+     * Normalize a key ID or fingerprint (no spaces, no "0x" prefix, upper case).
+     *
+     * @param string $id Key ID or fingerprint
+     *
+     * @return ?string Normalized ID, NULL if it is not a long key ID or a fingerprint
+     */
+    private static function normalize_key_id($id)
+    {
+        $id = strtoupper((string) preg_replace('/\s+/', '', $id));
+
+        if (str_starts_with($id, '0X')) {
+            $id = substr($id, 2);
+        }
+
+        return preg_match('/^([0-9A-F]{16}|[0-9A-F]{40}|[0-9A-F]{64})$/', $id) ? $id : null;
     }
 
     /**

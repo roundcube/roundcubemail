@@ -445,7 +445,9 @@ class enigma_ui
             if (!empty($user->comment)) {
                 $username .= ' (' . $user->comment . ')';
             }
-            $username .= ' <' . $user->email . '>';
+            if (strlen((string) $user->email)) {
+                $username .= ' <' . $user->email . '>';
+            }
 
             $table->set_row_attribs($user->revoked || !$user->valid ? 'deleted' : '');
             $table->add('id', rcube::Q(trim($username)));
@@ -1178,6 +1180,12 @@ class enigma_ui
                 if ($email = $status->getData('missing')) {
                     $vars = ['email' => $email];
                     $msg = 'enigma.' . $mode . 'nokey';
+
+                    // A key configured in enigma_recipient_aliases
+                    if ($keyid = $status->getData('keyid')) {
+                        $vars['keyid'] = $keyid;
+                        $msg = 'enigma.encryptnoaliaskey';
+                    }
                 } else {
                     $msg = 'enigma.' . ($encrypt_enable ? 'encryptnoprivkey' : 'signnokey');
                 }
@@ -1190,8 +1198,10 @@ class enigma_ui
             if (!empty($msg)) {
                 if (!empty($vars['email'])) {
                     $this->rc->output->command('enigma_key_not_found', [
-                        'email' => $vars['email'],
-                        'text' => $this->rc->gettext(['name' => $msg, 'vars' => $vars]),
+                        // Search the key server(s) for the key ID, if a configured key is missing
+                        'email' => !empty($vars['keyid']) ? '0x' . $vars['keyid'] : $vars['email'],
+                        // The text is HTML, escape the variables (like show_message() does)
+                        'text' => $this->rc->gettext(['name' => $msg, 'vars' => array_map(['rcube', 'Q'], $vars)]),
                         'title' => $this->enigma->gettext('keynotfound'),
                         'button' => $this->enigma->gettext('findkey'),
                         'mode' => $mode,
