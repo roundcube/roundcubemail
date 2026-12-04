@@ -91,6 +91,9 @@ class rcube_message
      */
     public function __construct($uid, $folder = null, $is_safe = false)
     {
+        // Each message has its own budget for sanitizing its CSS
+        rcube_css_sanitizer::reset_budget();
+
         // Sanitize the input for security
         $uid = preg_replace('/[\r\n]+/', ' ', (string) $uid);
 

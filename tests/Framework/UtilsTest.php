@@ -11,6 +11,12 @@ use Roundcube\Tests\StderrMock;
  */
 class UtilsTest extends TestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        \rcube_css_sanitizer::reset_budget();
+    }
+
     /**
      * Test for rcube_utils::asort()
      */
@@ -352,49 +358,49 @@ class UtilsTest extends TestCase
     public function test_mod_css_styles_xss()
     {
         $mod = \rcube_utils::mod_css_styles('font-size: 1em;', 'rcmbody');
-        $this->assertSame('/* invalid! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@import url('http://localhost/somestuff/css/master.css');", 'rcmbody');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@\\69mport url('http://localhost/somestuff/css/master.css');", 'rcmbody');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@\\5C 69mport url('http://localhost/somestuff/css/master.css'); a { color: red; }", '');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('a { color: red; }', $mod);
 
         $mod = \rcube_utils::mod_css_styles("body.main2cols { background-image: url('../images/leftcol.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody.main2cols {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { left:expression(document.body.offsetWidth-20); }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { left:exp/*  */ression( alert(&#039;xss3&#039;) ); }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background:\\0075\\0072\\00006c('//evil.com/test'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: \\75 \\72 \\6C ('/images/img.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: u\\r\\l('/images/img2.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: url('//żą.ść?data:image&leak') }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: url('//data:image&leak'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { background-image: var(--x, url(http://evil.com/1.gif)) }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
         $mod = \rcube_utils::mod_css_styles('p { background-image: var(--x, url(http://evil.com/1.gif)) }', 'rcmbody', true);
-        $this->assertSame('#rcmbody p { background-image: var(--x, url(http://evil.com/1.gif)); }', $mod);
+        $this->assertSame('', $mod);
 
         // Note: This looks to me like a bug in browsers, for now we don't allow image-set at all
         $mod = \rcube_utils::mod_css_styles("p { background: image-set('//evil.com/img.png' 1x); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { background: none !important; }', 'rcmbody');
         $this->assertSame('#rcmbody p { background: none !important; }', $mod);
@@ -424,22 +430,22 @@ class UtilsTest extends TestCase
 
         // allow data URIs with images (#5580)
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(data:image/png;base64,123); }', 'rcmbody');
-        $this->assertStringContainsString('#rcmbody { background-image: url(data:image/png;base64,123);', $mod, 'Data URIs in url() allowed [1]');
+        $this->assertStringContainsString('#rcmbody { background-image: url("data:image/png;base64,123");', $mod, 'Data URIs in url() allowed [1]');
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(data:image/png;base64,123); }', 'rcmbody', true);
-        $this->assertStringContainsString('#rcmbody { background-image: url(data:image/png;base64,123);', $mod, 'Data URIs in url() allowed [2]');
+        $this->assertStringContainsString('#rcmbody { background-image: url("data:image/png;base64,123");', $mod, 'Data URIs in url() allowed [2]');
 
         // Allow strict url()
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(http://example.com); }', 'rcmbody', true);
-        $this->assertStringContainsString('#rcmbody { background-image: url(http://example.com);', $mod, 'Strict URIs in url() allowed with $allow_remote=true');
+        $this->assertStringContainsString('#rcmbody { background-image: url("http://example.com");', $mod, 'Strict URIs in url() allowed with $allow_remote=true');
 
-        // XSS issue, HTML in 'content' property
+        // XSS issue, HTML in 'content' property, "<" and ">" are written as CSS escapes
         $style = "body { content: '</style><img src onerror=\"alert(\\'hello\\');\">'; color: red; }";
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame("#rcmbody { content: ''; color: red; }", $mod);
+        $this->assertSame('#rcmbody { content: "\3c /style\3e \3c img src onerror=\"alert(\'hello\');\"\3e "; color: red; }', $mod);
 
         $style = "body { content: '< page: ;/style>< page: ;img src onerror=\"alert(\\'hello\\');\">'; color: red; }";
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('#rcmbody { color: red; }', $mod);
+        $this->assertSame('#rcmbody { content: "\3c  page: ;/style\3e \3c  page: ;img src onerror=\"alert(\'hello\');\"\3e "; color: red; }', $mod);
 
         // Removing page: property
         $style = 'body { page: test; color: red }';
@@ -448,30 +454,30 @@ class UtilsTest extends TestCase
 
         $style = 'body { background:url(alert(&#039;URL!&#039;)); }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('#rcmbody {}', $mod);
+        $this->assertSame('', $mod);
 
         // CSS comments and nesting
         $mod = \rcube_utils::mod_css_styles('/* b { content: "*/* {background-color: silver;}', 'rcmbody', true);
         $this->assertSame('#rcmbody * { background-color: silver; }', $mod);
         $mod = \rcube_utils::mod_css_styles('//* test */* {background-color: silver;}', 'rcmbody', true);
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('-->* { color:red; }-->p { color: blue; }', 'rcmbody', true);
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('#rcmbody * { color: red; } #rcmbody p { color: blue; }', $mod);
 
         // CSS at-rules
         $style = '@layer a; div { display: none; }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@layer a; #rcmbody div { display: none; }', $mod);
+        $this->assertSame('#rcmbody div { display: none; }', $mod);
         $style = '@layer a, b; div { display: none; }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@layer a, b; #rcmbody div { display: none; }', $mod);
+        $this->assertSame('#rcmbody div { display: none; }', $mod);
         $style = '@layer a { div { display: none; } }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@layer a { #rcmbody div { display: none; } }', $mod);
+        $this->assertSame('', $mod);
         $style = '@media screen { @layer a; div { display: none; } }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@media screen { @layer a; #rcmbody div { display: none; } }', $mod);
+        $this->assertSame('@media screen { #rcmbody div { display: none; } }', $mod);
         $style = '::before { color: red; }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
         $this->assertSame('#rcmbody ::before { color: red; }', $mod);
@@ -487,7 +493,7 @@ class UtilsTest extends TestCase
             .three.four { font-weight: bold; }
             #id1 { color: red; }
             #id2.class:focus { color: white; }
-            .five:not(.test), { background: transparent; }
+            .five:not(.test) { background: transparent; }
             div .six { position: absolute; }
             p > i { font-size: 120%; }
             div#some { color: yellow; }
@@ -515,18 +521,31 @@ class UtilsTest extends TestCase
 
     public function test_xss_entity_decode()
     {
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('&lt;img/src=x onerror=alert(1)// </b>');
         $this->assertStringNotContainsString('<img', $mod, 'Strip (encoded) tags from style node');
 
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('#foo:after{content:"\003Cimg/src=x onerror=alert(2)>";}');
         $this->assertStringNotContainsString('<img', $mod, 'Strip (encoded) tags from content property');
 
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode("background: u\\r\\00006c('/images/img.png')");
         $this->assertStringContainsString('url(', $mod, 'Escape sequences resolving');
 
         // #5747
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('<!-- #foo { content:css; } -->');
         $this->assertStringContainsString('#foo', $mod, 'Strip HTML comments from content, but not the content');
+    }
+
+    /**
+     * rcube_utils::sanitize_css_block(), deprecated
+     */
+    public function test_sanitize_css_block()
+    {
+        // @phpstan-ignore-next-line
+        $this->assertSame('color: red;', \rcube_utils::sanitize_css_block('color: red; background: url(a.png)'));
     }
 
     /**
