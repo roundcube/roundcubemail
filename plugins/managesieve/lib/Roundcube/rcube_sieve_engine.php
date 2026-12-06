@@ -1035,6 +1035,11 @@ class rcube_sieve_engine
                             $this->form['actions'][$i]['copy'] = true;
                         }
 
+                        // RFC5490: create the folder if it does not exist
+                        if (in_array('mailbox', $this->exts)) {
+                            $this->form['actions'][$i]['create'] = true;
+                        }
+
                         break;
                     case 'reject':
                     case 'ereject':
