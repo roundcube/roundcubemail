@@ -18,9 +18,13 @@
  +-----------------------------------------------------------------------+
 */
 
+use GuzzleHttp\Psr7\StreamDecoratorTrait;
+use GuzzleHttp\Psr7\Utils;
+use Psr\Http\Message\StreamInterface;
+
 class rcmail_action_utils_modcss extends rcmail_action
 {
-    private const MAX_SIZE = 5 * 1024 * 1024;
+    private const MAX_SIZE = 1 * 1024 * 1024;
 
     /**
      * Request handler.
@@ -39,37 +43,84 @@ class rcmail_action_utils_modcss extends rcmail_action
             $rcmail->output->sendExitError(403, 'Unauthorized request');
         }
 
-        $realurl = $_SESSION['modcssurls'][$url];
-
-        // don't allow any other connections than http(s)
-        if (!preg_match('~^https?://~i', $realurl, $matches)) {
+        if (!function_exists('curl_exec')) {
+            rcube::raise_error('PHP curl extension not loaded', true, false);
             $rcmail->output->sendExitError(403, 'Invalid URL');
         }
+
+        $realurl = $_SESSION['modcssurls'][$url];
+        $parsed = parse_url($realurl);
+
+        if (empty($parsed) || empty($parsed['host'])) {
+            $rcmail->output->sendExitError(403, 'Invalid URL');
+        }
+
+        $scheme = strtolower($parsed['scheme'] ?? 'http');
+        $host = $parsed['host'];
+        $port = $parsed['port'] ?? ($scheme == 'https' ? 443 : 80);
+
+        // validate URL and don't allow any other connections than http(s)
+        if ($scheme != 'http' && $scheme != 'https') {
+            $rcmail->output->sendExitError(403, 'Invalid URL');
+        }
+
+        // allow only hosts that resolve to an IP address
+        if (!($ip = self::host2ip($host))) {
+            $rcmail->output->sendExitError(403, 'Invalid URL host');
+        }
+
+        // do not reach to a local network for security
+        // also skip non-parseable addresses
+        if (in_array(rcube_utils::is_local_ip($ip), [true, null], true)) {
+            $rcmail->output->sendExitError(403, 'Local network host');
+        }
+
+        // TODO: block access to self ($_SERVER['HTTP_HOST']?)
 
         $source = false;
         $ctype = null;
 
         try {
-            // Be strict, and limit the response size
-            $options = [
-                'allow_redirects' => false,
-                'read_timeout' => 10,
-                'stream' => true,
+            // Note: We force CURL so we can do IP address pinning
+            $curl_options = [
+                \CURLOPT_MAXFILESIZE => self::MAX_SIZE,
             ];
 
-            $client = rcube::get_instance()->get_http_client($options);
+            // An IP literal needs no name resolution. libcurl before 8.13
+            // also fails on a bracketed IPv6 host in CURLOPT_RESOLVE.
+            if (filter_var(trim($host, '[]'), \FILTER_VALIDATE_IP) === false) {
+                $curl_options[\CURLOPT_RESOLVE] = ["{$host}:{$port}:" . (str_contains($ip, ':') ? "[{$ip}]" : $ip)];
+            }
+
+            $options = [
+                'allow_redirects' => false,
+                'timeout' => 10,
+                'stream' => false,
+                // CURLOPT_MAXFILESIZE stops a transfer of unknown size only with libcurl >= 8.4
+                'sink' => self::limited_sink(self::MAX_SIZE),
+            ];
+
+            // Merge the options with the global configuration,
+            // keep the integer CURLOPT_* keys, our options win
+            $config = $options + ($rcmail->config->get('http_client') ?? []);
+            $config['curl'] = $curl_options + ($config['curl'] ?? []);
+
+            $client = rcube::get_instance()->get_http_client($config);
             $response = $client->get($realurl);
 
             $ctype = $response->getHeader('Content-Type');
             $ctype = !empty($ctype) ? $ctype[0] : '';
 
             $stream = $response->getBody();
+            if ($stream->isSeekable()) {
+                $stream->rewind();
+            }
             $source = '';
             while (!$stream->eof() && strlen($source) < self::MAX_SIZE) {
                 $source .= $stream->read(1024);
             }
             $stream->close();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             rcube::raise_error($e, true, false);
         }
 
@@ -106,5 +157,74 @@ class rcmail_action_utils_modcss extends rcmail_action
             && str_contains($source, '{')
             && str_contains($source, '}')
             && str_contains($source, ':');
+    }
+
+    /**
+     * Temp stream that stores at most $max bytes. On a longer body the short
+     * write makes curl abort the transfer (CURLE_WRITE_ERROR).
+     */
+    private static function limited_sink(int $max): StreamInterface
+    {
+        return new class(Utils::streamFor(fopen('php://temp', 'w+')), $max) implements StreamInterface {
+            use StreamDecoratorTrait;
+
+            /** @var StreamInterface */
+            private $stream;
+
+            /** @var int */
+            private $written = 0;
+
+            /** @var int */
+            private $max;
+
+            public function __construct(StreamInterface $stream, int $max)
+            {
+                $this->stream = $stream;
+                $this->max = $max;
+            }
+
+            #[\Override]
+            public function write($string): int
+            {
+                $this->written += strlen($string);
+
+                return $this->written > $this->max ? 0 : $this->stream->write($string);
+            }
+        };
+    }
+
+    /**
+     * Resolve hostname into an IP address
+     */
+    private static function host2ip($host): ?string
+    {
+        if (!empty($host)) {
+            $host = trim($host, '[]');
+
+            // Is it already a valid IP address?
+            if (inet_pton($host) !== false) {
+                return $host;
+            }
+
+            // Find IPv4 address
+            if (($ip = gethostbyname($host)) && $ip !== $host) {
+                return $ip;
+            }
+
+            // Find IPv6 address (ignore warnings)
+            set_error_handler(static function () {}, \E_WARNING);
+            $dns = dns_get_record($host, \DNS_AAAA);
+            restore_error_handler();
+
+            if ($dns) {
+                foreach ($dns as $record) {
+                    if ($record['type'] == 'AAAA') {
+                        return $record['ipv6'];
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 }
