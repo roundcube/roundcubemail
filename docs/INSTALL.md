@@ -11,9 +11,9 @@ REQUIREMENTS
 * An IMAP, HTTP and SMTP server
 * .htaccess support allowing overrides for DirectoryIndex
 * PHP Version 8.1 or greater including:
-   - PCRE, DOM, JSON, Session, Sockets, OpenSSL, Mbstring, Filter, Ctype, Curl, Intl (required)
+   - PCRE, DOM, JSON, Session, Sockets, OpenSSL, Mbstring, Filter, Ctype, Curl, Iconv, Intl (required)
    - PHP PDO with driver for either MySQL, PostgreSQL or SQLite (required)
-   - Iconv, Zip, Fileinfo, Exif (recommended)
+   - Zip, Fileinfo, Exif (recommended)
    - LDAP for LDAP addressbook support (optional)
    - GD, Imagick, XMLWriter (optional: thumbnails generation, QR-code)
    - Sodium (optional: OAuth EdDSA (Ed25519) signatures support)

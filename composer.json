@@ -7,7 +7,7 @@
         "bacon/bacon-qr-code": "^3.0.0",
         "firebase/php-jwt": "^7.0",
         "guzzlehttp/guzzle": "^7.10.0",
-        "guzzlehttp/promises": "^2.0",
+        "guzzlehttp/promises": "^2.6",
         "league/commonmark": "^2.7",
         "masterminds/html5": "~2.9.0",
         "mlocati/ip-lib": "^1.22.0",
@@ -20,14 +20,15 @@
         "roundcube/plugin-installer": "~0.3.5",
         "roundcube/rtf-html-php": "^2.1",
         "symfony/polyfill-php84": "^1.33.0",
-        "symfony/polyfill-php85": "^1.33.0"
+        "symfony/polyfill-php85": "^1.33.0",
+        "wikimedia/css-sanitizer": "^6.2.2"
     },
     "require-dev": {
         "ergebnis/composer-normalize": "^2.13",
         "ergebnis/phpunit-slow-test-detector": "^2.11",
         "friendsofphp/php-cs-fixer": "^3.8",
         "phpstan/extension-installer": "^1.1",
-        "phpstan/phpstan": "~2.2.0",
+        "phpstan/phpstan": "2.3.7",
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
         "phpunit/phpunit": "^10.5.47 || ^11.0",
