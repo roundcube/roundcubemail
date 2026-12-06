@@ -7,6 +7,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Drop support for IMAP host input on logon (#10315)
 - Preserve the original message date on import of EML messages (#5559, #10251)
 - Support serving static files with Nginx X-Accel-Redirect (#10440)
+- Support skin css colors in the watermark page (#10457)
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
 - Resolve hostname and check local network in the CSS proxy (#10434)
