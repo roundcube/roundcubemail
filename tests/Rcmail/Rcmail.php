@@ -120,6 +120,35 @@ class Rcmail_Rcmail extends ActionTestCase
     }
 
     /**
+     * Test rcmail::get_address_sources() with an LDAP source that has no name
+     */
+    function test_get_address_sources_ldap_without_name()
+    {
+        $rcmail = rcmail::get_instance();
+        $ldap_public = $rcmail->config->get('ldap_public');
+
+        $rcmail->config->set('ldap_public', [
+            'named' => ['name' => 'Company <Directory>'],
+            'unnamed' => ['hosts' => ['ldap.example.org']],
+        ]);
+
+        // Turn PHP warnings into exceptions so a missing key fails the test
+        set_error_handler(static function ($errno, $errstr) {
+            throw new \ErrorException($errstr, 0, $errno);
+        });
+
+        try {
+            $result = $rcmail->get_address_sources();
+        } finally {
+            restore_error_handler();
+            $rcmail->config->set('ldap_public', $ldap_public);
+        }
+
+        $this->assertSame('Company &lt;Directory&gt;', $result['named']['name']);
+        $this->assertSame('', $result['unnamed']['name']);
+    }
+
+    /**
      * Test rcmail::url()
      */
     function test_url()
