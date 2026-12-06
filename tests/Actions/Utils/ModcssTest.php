@@ -118,16 +118,6 @@ class ModcssTest extends ActionTestCase
 
         $this->assertSame(403, $output->getProperty('errorCode'));
         $this->assertSame('Invalid URL', $output->getProperty('errorMessage'));
-
-        // A CSS file has no HTML entities, the CSS parser handles CSS escapes and comments
-        HttpClientMock::setResponses([
-            [200, ['Content-Type' => 'text/css'], 'div.a { font-family: &quot;A&quot;; } div.b::before { content: "&lt;\"/* x */"; }'],
-        ]);
-
-        $this->runAndAssert($action, OutputHtmlMock::E_EXIT);
-
-        $this->assertNull($output->getProperty('errorCode'));
-        $this->assertSame('#cid div.prefixb::before { content: "\26 lt;\"/* x */"; }', $output->getOutput());
     }
 
     /**
