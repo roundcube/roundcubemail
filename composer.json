@@ -19,7 +19,8 @@
         "roundcube/plugin-installer": "~0.3.5",
         "roundcube/rtf-html-php": "^2.1",
         "symfony/polyfill-php84": "^1.33.0",
-        "symfony/polyfill-php85": "^1.33.0"
+        "symfony/polyfill-php85": "^1.33.0",
+        "wikimedia/css-sanitizer": "^6.2.2"
     },
     "require-dev": {
         "ergebnis/composer-normalize": "^2.13",

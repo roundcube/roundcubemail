@@ -4,6 +4,8 @@ This file includes only changes we consider noteworthy for users, admins and plu
 
 ## Unreleased
 
+- Wash CSS of HTML messages with a CSS parser (wikimedia/css-sanitizer), the PHP Iconv extension is now required
+- Stop decoding HTML entities and CSS escapes before washing CSS, deprecate rcube_utils::xss_entity_decode() and rcube_utils::sanitize_css_block()
 - Fix display of base64/quoted-printable messages without a MIME-Version header when IMAP server reports 7bit encoding (#10417)
 - Fix a user ending up with two or no default identities when two requests set the default concurrently (#10330)
 - Fix use of Bootstrap's line height and paragraph and list margins inside a HTML message content
