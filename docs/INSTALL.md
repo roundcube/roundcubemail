@@ -20,7 +20,7 @@ REQUIREMENTS
   See composer.json for the list of required packages.
 * php.ini options:
    - memory_limit > 16MB
-   - file_uploads enabled (for uploading attachments and other files)
+   - file_uploads enabled (for uploading attachments, contact photos, etc.)
    - session.auto_start disabled
    - suhosin.session.encrypt disabled
    - pcre.backtrack_limit >= 100000
