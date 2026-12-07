@@ -54,6 +54,8 @@ class MimeTest extends TestCase
             28 => '=?utf-8?Q?Doe,_John?= <test@domain.tld>',
             29 => '=?utf-8?Q?Re:_John?= <test@domain.tld>',
             30 => '=?utf-8?Q?Doe;John?= <test@domain.tld>',
+            // no domain, e.g. a local system account (#10290)
+            31 => 'foo',
         ];
 
         $results = [
@@ -89,6 +91,7 @@ class MimeTest extends TestCase
             28 => [1, 'Doe, John', 'test@domain.tld'],
             29 => [1, 'Re: John', 'test@domain.tld'],
             30 => [1, 'Doe;John', 'test@domain.tld'],
+            31 => [1, '', 'foo'],
         ];
 
         foreach ($headers as $idx => $header) {
@@ -120,6 +123,8 @@ class MimeTest extends TestCase
             10 => '"Test Foo:" <attacker@example.org>:<admin@example.net>',
             11 => '<attacker@example.org>:<admin@example.net>',
             12 => 'attacker@example.org:<admin@example.net>',
+            13 => 'group: foo;',
+            14 => 'group: Test test1@email.com',
         ];
 
         $results = [
@@ -166,6 +171,8 @@ class MimeTest extends TestCase
             12 => [
                 1 => ['name' => 'attacker@example.org', 'mailto' => 'admin@example.net', 'string' => '"attacker@example.org" <admin@example.net>'],
             ],
+            13 => [1 => ['name' => 'group', 'mailto' => 'foo', 'string' => 'group <foo>']],
+            14 => [1 => ['name' => 'group', 'mailto' => 'test1@email.com', 'string' => 'group <test1@email.com>']],
         ];
 
         // Note: For now we expect group names ignored, and members handled as independent addresses
