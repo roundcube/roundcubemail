@@ -181,7 +181,7 @@ class GroupsTest extends TestCase
             });
 
             $browser->with('#directorylist', static function ($browser) {
-                $browser->assertMissing('.treetoggle.expanded')
+                $browser->waitUntilMissing('.treetoggle.expanded')
                     ->assertMissing('ul.groups');
             });
         });
