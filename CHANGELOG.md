@@ -49,6 +49,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix Elastic dialogs that hide content at fractional browser zoom (#10082)
 - Fix a fatal error on parsing LIST-STATUS responses, and warnings on a STATUS item without a value (#10517, #10518)
 - Fix parsing of IMAP responses with an invalid literal length (#10507)
+- Fix regression where an address without a domain part (e.g. `From: root`) was not displayed (#10290)
 
 ## Release 1.7.7
 
