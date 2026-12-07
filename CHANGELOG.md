@@ -21,6 +21,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix regression where LDAP attribute names in search_fields were ignored (#10256, #9420)
 - Fix draft autosave setting showing "never" when the configured value is not one of the predefined intervals (#10468)
 - Fix color of unread status icon on the messages list (#9862)
+- Fix regression where an address without a domain part (e.g. `From: root`) was not displayed (#10290)
 
 ## Release 1.7.7
 

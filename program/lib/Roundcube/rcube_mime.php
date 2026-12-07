@@ -382,16 +382,18 @@ class rcube_mime
                 }
             }
 
+            // Use a name without an address as the address (e.g. a local "root" account),
+            // unless it is the name of an empty group (e.g. "undisclosed-recipients:")
+            if (!$address && $name && !str_ends_with($name, ':')) {
+                $address = $name;
+                $name = '';
+            }
+
             // Add the previously stripped group name. This is not optimal handling, but the most appropriate one as
             // long as we don't actually support groups in addresss-lists. This way users can at least see the group's
             // display-name. And we don't strip text that might be relevant to spot abusive emails.
             if ($group_name) {
                 $name = "{$group_name} {$name}";
-            }
-
-            if (!$address && $name && str_contains($name, '@')) {
-                $address = $name;
-                $name = '';
             }
 
             if ($address) {
