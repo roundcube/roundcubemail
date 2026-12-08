@@ -600,6 +600,16 @@ html.ms .propform {
 }
 
 
+// Input with a floating password visibility toggle button
+.input-group > .form-control.with-passtoggle {
+    padding-right: 3rem;
+}
+
+.input-group-lg > .form-control.with-passtoggle {
+    border-top-right-radius: .3rem;
+    border-bottom-right-radius: .3rem;
+}
+
 /* Some common icons for "iconized inputs" */
 .input-group .icon {
     text-decoration: none;
@@ -620,6 +630,41 @@ html.ms .propform {
     }
     &.pass:before {
         content: @fa-var-lock;
+    }
+    &.passtoggle {
+        // Floating inside the input, on its right side
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 4; // above the focused input
+        padding: 0 .75rem;
+        border: 0;
+        border-radius: .3rem;
+        background: transparent;
+        color: @color-input;
+        opacity: .6;
+        cursor: pointer;
+
+        &:hover,
+        &:focus {
+            opacity: 1;
+        }
+
+        &:focus {
+            outline: 0;
+        }
+
+        &:focus-visible {
+            box-shadow: inset 0 0 0 2px @color-input-border-focus;
+        }
+
+        &:before {
+            content: @fa-var-eye;
+        }
+        &.active:before {
+            content: @fa-var-eye-slash;
+        }
     }
     &.host:before {
         content: @fa-var-home;

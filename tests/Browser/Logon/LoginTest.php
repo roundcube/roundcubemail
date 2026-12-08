@@ -38,6 +38,17 @@ class LoginTest extends TestCase
             $browser->assertVisible('#rcmloginsubmit');
             $browser->assertSee($this->app->config->get('product_name'));
 
+            // Password visibility toggle
+            $browser->assertVisible('#login-form button.passtoggle')
+                ->assertAttribute('#rcmloginpwd', 'type', 'password')
+                ->assertAttribute('#login-form button.passtoggle', 'aria-pressed', 'false')
+                ->click('#login-form button.passtoggle')
+                ->assertAttribute('#rcmloginpwd', 'type', 'text')
+                ->assertAttribute('#login-form button.passtoggle', 'aria-pressed', 'true')
+                ->click('#login-form button.passtoggle')
+                ->assertAttribute('#rcmloginpwd', 'type', 'password')
+                ->assertAttribute('#login-form button.passtoggle', 'aria-pressed', 'false');
+
             // Support link
             if ($url = $this->app->config->get('support_url')) {
                 $browser->assertSeeLink('Get support');
