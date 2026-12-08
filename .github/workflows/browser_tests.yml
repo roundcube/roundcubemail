@@ -22,7 +22,8 @@ jobs:
 
     services:
       mailhost:
-        image: docker.io/greenmail/standalone
+        # Keep in sync with .ci/compose.yaml
+        image: docker.io/greenmail/standalone:2.1.16
         ports:
           - '3143:3143'
           - '3025:3025'
