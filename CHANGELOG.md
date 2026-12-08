@@ -5,6 +5,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 ## Unreleased
 
 - Drop support for IMAP host input on logon (#10315)
+- Elastic: Add password visibility toggle on the login form
 - Preserve the original message date on import of EML messages (#5559, #10251)
 - Support serving static files with Nginx X-Accel-Redirect (#10440)
 - Support skin css colors in the watermark page (#10457)

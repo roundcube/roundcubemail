@@ -621,6 +621,23 @@ html.ms .propform {
     &.pass:before {
         content: @fa-var-lock;
     }
+    &.passtoggle {
+        cursor: pointer;
+
+        &:focus {
+            .style-input-focus();
+            outline: 0;
+            position: relative;
+            z-index: 3;
+        }
+
+        &:before {
+            content: @fa-var-eye;
+        }
+        &.active:before {
+            content: @fa-var-eye-slash;
+        }
+    }
     &.host:before {
         content: @fa-var-home;
     }
