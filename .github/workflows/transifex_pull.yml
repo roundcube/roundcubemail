@@ -1,0 +1,51 @@
+name: Update translations
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-translations:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install latest Transifex CLI
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/transifex"
+          cd "$RUNNER_TEMP/transifex"
+
+          curl -o- https://raw.githubusercontent.com/transifex/cli/master/install.sh | bash
+
+          echo "$RUNNER_TEMP/transifex" >> "$GITHUB_PATH"
+
+      - name: Verify Transifex CLI
+        run: tx --version
+
+      - name: Run translation script
+        env:
+          TX_TOKEN: ${{ secrets.TRANSIFEX_API_TOKEN }}
+        run: ./bin/transifexpull.sh
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automated/update-translations
+          delete-branch: true
+          commit-message: |
+            update translations
+            [skip ci]
+          title: "Update translations"
+          body: |
+            This PR contains updated translations
+            fetched from Transifex.
+
+            Generated automatically by GitHub Actions.
+          labels: translations
