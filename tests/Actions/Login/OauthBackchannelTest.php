@@ -4,7 +4,6 @@ namespace Roundcube\Tests\Actions\Login;
 
 use Roundcube\Tests\ActionTestCase;
 use Roundcube\Tests\OutputHtmlMock;
-use Roundcube\Tests\StderrMock;
 
 /**
  * Test class to test rcmail_action_login_oauth_backchannel
