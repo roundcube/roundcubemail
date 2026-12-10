@@ -23,6 +23,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix regression where LDAP attribute names in search_fields were ignored (#10256, #9420)
 - Fix draft autosave setting showing "never" when the configured value is not one of the predefined intervals (#10468)
 - Fix color of unread status icon on the messages list (#9862)
+- Fix bug where select option labels were HTML-escaped twice in Filters UI (#10484)
 
 ## Release 1.7.7
 
