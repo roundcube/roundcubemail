@@ -102,7 +102,8 @@ class GroupsTest extends TestCase
             $browser->go('addressbook');
 
             if (!$browser->isDesktop()) {
-                $browser->click('a.back-sidebar-button');
+                $browser->click('a.back-sidebar-button')
+                    ->waitFor('#directorylist ul.groups > li:first-child');
             }
 
             $browser->click('#directorylist ul.groups > li:first-child');
