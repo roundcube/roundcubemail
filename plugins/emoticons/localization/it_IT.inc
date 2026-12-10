@@ -13,4 +13,4 @@
 */
 
 $labels['emoticonsdisplay'] = 'Mostra emoticons nei messaggi di testo';
-$labels['emoticonscompose'] = 'Abilita emoticons';
+$labels['emoticonscompose'] = 'Abilita le emoticon';

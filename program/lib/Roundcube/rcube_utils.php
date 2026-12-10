@@ -419,67 +419,22 @@ class rcube_utils
     }
 
     /**
-     * Check if an URL point to a local network location.
-     *
-     * @param string $url
-     *
-     * @return bool
+     * Check if IPv4 or IPv6 address is a local network address.
      */
-    public static function is_local_url($url)
+    public static function is_local_ip(string $ip): ?bool
     {
-        $host = parse_url($url, \PHP_URL_HOST);
+        $options = ParseStringFlag::IPV4_MAYBE_NON_DECIMAL
+            | ParseStringFlag::IPV4SUBNET_MAYBE_COMPACT
+            | ParseStringFlag::IPV4ADDRESS_MAYBE_NON_QUAD_DOTTED
+            | ParseStringFlag::MAY_INCLUDE_ZONEID;
 
-        if (is_string($host)) {
-            $options = ParseStringFlag::IPV4_MAYBE_NON_DECIMAL
-                | ParseStringFlag::IPV4SUBNET_MAYBE_COMPACT
-                | ParseStringFlag::IPV4ADDRESS_MAYBE_NON_QUAD_DOTTED
-                | ParseStringFlag::MAY_INCLUDE_ZONEID;
+        $ip = trim($ip, '[].');
 
-            $host = trim($host, '[].');
-
-            if ($xip = self::xip_ip($host)) {
-                $host = $xip;
-            }
-
-            // TODO: This is pretty fast, but a single message can contain multiple links
-            // to the same target, maybe we should do some in-memory caching.
-            if ($address = Factory::parseAddressString($host, $options)) {
-                $nets = [
-                    '0.0.0.0',
-                    '127.0.0.0/8',    // loopback
-                    '10.0.0.0/8',     // RFC1918
-                    '172.16.0.0/12',  // RFC1918
-                    '192.168.0.0/16', // RFC1918
-                    '169.254.0.0/16', // link-local / cloud metadata
-                    '100.64.0.0/10',  // RFC6598: Shared Address Space (carrier-grade NAT)
-                    '::1/128',
-                    '::/128',
-                    'fc00::/7',
-                    'fe80::/10',      // IPv6 link-local
-                    '::ffff:0:0/96',  // RFC5156
-                    '64:ff9b::/96',   // RFC 6052 NAT64 (maps IPv4 incl. private ranges into IPv6)
-                    '64:ff9b:1::/48',  // (RFC 8215 local-use NAT64)
-                ];
-
-                // Extract embedded IPv4 address
-                if ($address instanceof \IPLib\Address\IPv6 && ($embedded = $address->toIPv4())) {
-                    $address = $embedded;
-                }
-
-                return self::is_ip_in_range($address, $nets);
-            }
-
-            // Note: We're aware that any hostname can be pointed to a local IP via DNS.
-            // For various reasons we decided to not resolve hostnames here. We may consider
-            // an optional feature to do that in the future. Reports about this vulnerability
-            // will be ignored.
-
-            // FIXME: Should we accept any non-fqdn hostnames?
-            $host = strtolower($host);
-            return $host == 'metadata.google.internal' || preg_match('/^localhost(\.localdomain)?\.?$/', $host);
+        if ($address = Factory::parseAddressString($ip, $options)) {
+            return $address->getRangeType() != \IPLib\Range\Type::T_PUBLIC;
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -515,68 +470,10 @@ class rcube_utils
     }
 
     /**
-     * Extract IP address from a nip.io/sslip.io-style fqdn
-     *
-     * @return ?string IP address if found
-     */
-    private static function xip_ip(string $host)
-    {
-        if (!preg_match('/\.(backname\.io|fdns\.uk|ipq\.co|nip\.io|sslip\.io|traefik\.me)$/i', $host)) {
-            return null;
-        }
-
-        // IPv4 dash-separated
-        $ipv4REDashes = '/(^|[.-])(((25[0-5]|(2[0-4]|1\d|[1-9])?\d)\-){3}(25[0-5]|(2[0-4]|1\d|[1-9])?\d))($|[.-])/';
-        if (preg_match($ipv4REDashes, $host, $m)) {
-            return str_replace('-', '.', $m[2]);
-        }
-
-        // IPv4 dot-separated
-        $ipv4REDots = '/(^|[.-])(((25[0-5]|(2[0-4]|1\d|[1-9])?\d)\.){3}(25[0-5]|(2[0-4]|1\d|[1-9])?\d))($|[.-])/';
-        if (preg_match($ipv4REDots, $host, $m)) {
-            return str_replace('-', '.', $m[2]);
-        }
-
-        // IPv4 hex
-        $ipv4REHex = '/(^|[.-])([[:xdigit:]]{8})($|[.-])/';
-        if (preg_match($ipv4REHex, $host, $m)) {
-            return long2ip(base_convert($m[2], 16, 10));
-        }
-
-        // IPv6 dash-separated
-        $ipv6RE = '/(^|[.-])(([[:xdigit:]]{1,4}-){7}[[:xdigit:]]{1,4}|([[:xdigit:]]{1,4}-){1,7}-'
-            . '|([[:xdigit:]]{1,4}-){1,6}-[[:xdigit:]]{1,4}|([[:xdigit:]]{1,4}-){1,5}(-[[:xdigit:]]{1,4}){1,2}'
-            . '|([[:xdigit:]]{1,4}-){1,4}(-[[:xdigit:]]{1,4}){1,3}|([[:xdigit:]]{1,4}-){1,3}(-[[:xdigit:]]{1,4}){1,4}'
-            . '|([[:xdigit:]]{1,4}-){1,2}(-[[:xdigit:]]{1,4}){1,5}|[[:xdigit:]]{1,4}-((-[[:xdigit:]]{1,4}){1,6})'
-            . '|-((-[[:xdigit:]]{1,4}){1,7}|-)|fe80-(-[[:xdigit:]]{0,4}){0,4}%[\da-zA-Z]+'
-            . '|--(ffff(-0{1,4})?-)?((25[0-5]|(2[0-4]|1?\d)?\d)\.){3}(25[0-5]|(2[0-4]|1?\d)?\d)'
-            . '|([[:xdigit:]]{1,4}-){1,4}-((25[0-5]|(2[0-4]|1?\d)?\d)\.){3}(25[0-5]|(2[0-4]|1?\d)?\d))($|[.-])/';
-        if (preg_match($ipv6RE, $host, $m)) {
-            return str_replace('-', ':', $m[2]);
-        }
-
-        // IPv6 dot-separated (backname.io)
-        $ipv6REDots = '/(^|\.)(([[:xdigit:]]{1,4}\.){7}[[:xdigit:]]{1,4})($|\.)/';
-        if (preg_match($ipv6REDots, $host, $m)) {
-            return str_replace('.', ':', $m[2]);
-        }
-
-        // IPv6 hex
-        $ipv6REHex = '/(^|\.)([[:xdigit:]]{32})($|\.)/';
-        if (preg_match($ipv6REHex, $host, $m)) {
-            $words = str_split($m[2], 2);
-            $words = array_map('hex2bin', $words);
-            return (string) \IPLib\Address\IPv6::fromWords($words);
-        }
-
-        return null;
-    }
-
-    /**
      * Replace all css definitions with #container [def]
      * and remove css-inlined scripting, make position style safe
      *
-     * @param string $source       CSS source code
+     * @param string $source       CSS source code (plain text, not HTML-encoded)
      * @param string $container_id Container ID to use as prefix
      * @param bool   $allow_remote Allow remote content
      * @param string $prefix       Prefix to be added to id/class identifier
@@ -585,34 +482,6 @@ class rcube_utils
      */
     public static function mod_css_styles($source, $container_id, $allow_remote = false, $prefix = '')
     {
-        $source = self::xss_entity_decode($source);
-
-        // No @import allowed
-        // TODO: We should just remove it, not invalidate the whole content
-        if (stripos($source, '@import') !== false) {
-            return '/* evil! */';
-        }
-
-        // Incomplete style expression
-        if (!str_contains($source, '{')) {
-            return '/* invalid! */';
-        }
-
-        // remove html and css comments
-        $source = preg_replace('/(^\s*<\!--)|(-->\s*$)/m', '', $source);
-
-        // To prevent from a double-escaping tricks we consider a script with
-        // any escape sequences (after de-escaping them above) an evil script.
-        // This probably catches many valid scripts, but we\'re on the safe side.
-        if (preg_match('/\\\[0-9a-fA-F]{2}/', $source)) {
-            return '/* evil! */';
-        }
-
-        // If after removing comments there are still comments it's most likely a hack
-        if (str_contains($source, '/*') || str_contains($source, '<!--') || str_contains($source, '-->')) {
-            return '/* evil! */';
-        }
-
         $url_callback = static function ($url) use ($allow_remote) {
             if (str_starts_with($url, 'data:image')) {
                 return $url;
@@ -622,73 +491,8 @@ class rcube_utils
             }
         };
 
-        $last_pos = 0;
-        $replacements = new rcube_string_replacer();
-
-        // cut out all contents between { and }
-        while (($pos = strpos($source, '{', $last_pos)) && ($pos2 = strpos($source, '}', $pos) ?: (strlen($source) - 1))) {
-            // In case there was no closing brace add one
-            if ($source[$pos2] != '}') {
-                $pos2++;
-                $source .= '}';
-            }
-
-            $nested = strpos($source, '{', $pos + 1);
-            if ($nested && $nested < $pos2) { // when dealing with nested blocks (e.g. @media), take the inner one
-                $pos = $nested;
-            }
-            $length = $pos2 - $pos - 1;
-            $styles = substr($source, $pos + 1, $length);
-
-            $styles = self::sanitize_css_block($styles, $url_callback);
-
-            $key = $replacements->add(strlen($styles) ? " {$styles} " : '');
-            $repl = $replacements->get_replacement($key);
-            $source = substr_replace($source, $repl, $pos + 1, $length);
-            $last_pos = $pos2 - ($length - strlen($repl));
-        }
-
-        // add #container to each tag selector and prefix to id/class identifiers
-        if ($container_id || $prefix) {
-            // Exclude rcube_string_replacer pattern matches, this is needed
-            // for cases like @media { body { position: fixed; } } (#5811)
-            $excl = '(?!' . substr($replacements->pattern, 1, -1) . ')';
-            $regexp = '/(^\s*|,\s*|\}\s*|\{\s*|@[^;{]*[;{]\s*)'
-                . '(' . $excl . ':?[a-z0-9\._#\*\[:][a-z0-9\._:\(\)#=~ \[\]"\|\>\+\$\^-]*)/im';
-            $callback = static function ($matches) use ($container_id, $prefix) {
-                $replace = $matches[2];
-
-                if (stripos($replace, ':root') === 0) {
-                    $replace = substr($replace, 5);
-                }
-
-                if ($prefix) {
-                    $replace = str_replace(['.', '#'], [".{$prefix}", "#{$prefix}"], $replace);
-                }
-
-                if ($container_id) {
-                    $replace = "#{$container_id} " . $replace;
-                }
-
-                // Remove redundant spaces (for simpler testing)
-                $replace = preg_replace('/\s+/', ' ', $replace);
-
-                return str_replace($matches[2], $replace, $matches[0]);
-            };
-
-            $source = preg_replace_callback($regexp, $callback, $source);
-        }
-
-        // replace body definition because we also stripped off the <body> tag
-        if ($container_id) {
-            $regexp = '/#' . preg_quote($container_id, '/') . '\s+body/i';
-            $source = preg_replace($regexp, "#{$container_id}", $source);
-        }
-
-        // put block contents back in
-        $source = $replacements->resolve($source);
-
-        return $source;
+        return rcube_css_sanitizer::get_instance()
+            ->sanitize_stylesheet((string) $source, (string) $container_id, (string) $prefix, $url_callback);
     }
 
     /**
@@ -698,64 +502,12 @@ class rcube_utils
      * @param ?callable $url_callback URL validator callback
      *
      * @return string
+     *
+     * @deprecated Use rcube_css_sanitizer::get_instance()->sanitize_declarations()
      */
     public static function sanitize_css_block($styles, $url_callback = null)
     {
-        $output = [];
-
-        // check every css rule in the style block...
-        foreach (self::parse_css_block($styles) as $rule) {
-            $property = $rule[0];
-            $value = $rule[1];
-
-            if ($property == 'page') {
-                // Remove 'page' attributes (#7604)
-                continue;
-            } elseif ($property == 'position' && stripos($value, 'fixed') !== false) {
-                // Convert position:fixed to position:absolute (#5264)
-                $value = 'absolute';
-            } elseif (preg_match('/expression|image-set/i', $value)) {
-                continue;
-            } else {
-                $value = '';
-                foreach (self::explode_css_property_block($rule[1]) as $val) {
-                    if ($url_callback && preg_match('/\burl\s*\(/i', $val)) {
-                        if (preg_match_all('/(\b)url\s*\(\s*[\'"]?([^\'"\)]*)[\'"]?\s*\)/iu', $val, $matches)) {
-                            foreach ($matches[2] as $idx => $url) {
-                                if ($url = $url_callback($url)) {
-                                    $val = str_replace($matches[0][$idx], $matches[1][$idx] . "url({$url})", $val);
-                                } else {
-                                    $val = '';
-                                }
-                            }
-                            if (strlen($val)) {
-                                $value .= ' ' . $val;
-                            }
-                        }
-                    } elseif (preg_match('/;.+/', $val)) {
-                        // Invalid or evil content, ignore
-                        continue;
-                    } else {
-                        // whitelist ?
-                        $value .= ' ' . $val;
-
-                        // #1488535: Fix size units, so width:800 would be changed to width:800px
-                        if ($val
-                            && preg_match('/^(left|right|top|bottom|width|height)/i', $property)
-                            && preg_match('/^[0-9]+$/', $val)
-                        ) {
-                            $value .= 'px';
-                        }
-                    }
-                }
-            }
-
-            if (strlen($value)) {
-                $output[] = $property . ': ' . trim($value);
-            }
-        }
-
-        return count($output) > 0 ? implode('; ', $output) . ';' : '';
+        return rcube_css_sanitizer::get_instance()->sanitize_declarations((string) $styles, $url_callback);
     }
 
     /**
@@ -914,6 +666,9 @@ class rcube_utils
      * @param string $content CSS content to decode
      *
      * @return string Decoded string
+     *
+     * @deprecated Not used anymore. The CSS parser handles CSS escapes and comments itself,
+     *             decoding beforehand makes the CSS differ from what the browser parses.
      */
     public static function xss_entity_decode(string $content): string
     {

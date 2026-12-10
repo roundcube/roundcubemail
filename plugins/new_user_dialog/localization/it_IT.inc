@@ -12,5 +12,5 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['identitydialogtitle'] = 'Per favore completa le informazioni riguardo la tua identità';
-$labels['identitydialoghint'] = 'Questa finestra comparirà una volta sola al primo accesso';
+$labels['identitydialogtitle'] = 'Completa la tua identità di mittente';
+$labels['identitydialoghint'] = 'Questa finestra compare una sola volta, al primo accesso.';

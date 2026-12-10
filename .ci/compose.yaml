@@ -1,6 +1,8 @@
 services:
   mailhost:
-    image: docker.io/greenmail/standalone
+    # Pinned: GreenMail 2.1.17 double-encodes 8-bit header values in
+    # BODY[HEADER.FIELDS] responses, which breaks the message rendering tests.
+    image: docker.io/greenmail/standalone:2.1.16
     environment:
       GREENMAIL_OPTS: '-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled -Dgreenmail.preload.dir=/emails'
     volumes:

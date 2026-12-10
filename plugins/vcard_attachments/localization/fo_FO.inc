@@ -14,7 +14,7 @@
 
 $labels['addvcardmsg'] = 'Legg vCard til búðstaðar savn';
 $labels['vcardsavefailed'] = 'Kann ikki goyma vCard';
-$labels['attachvcard'] = 'Viðlegg vCard';
-$labels['vcardattached'] = 'vCard fíla viðløgd';
+$labels['attachvcard'] = 'Viðfest vCard';
+$labels['vcardattached'] = 'vCard fíla er viðfest';
 $labels['vcard'] = 'vCard';
 $labels['forwardvcard'] = 'Send vCard víðari';

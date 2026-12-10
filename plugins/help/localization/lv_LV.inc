@@ -15,5 +15,5 @@
 $labels['help'] = 'Palīdzība';
 $labels['about'] = 'Par';
 $labels['license'] = 'Licence';
-$labels['csrfinfo'] = 'Lasīt papildus par "vairāku vietņu pieprasījuma viltošanu" (CSRF) un kā no tā sevi aizsargāt.';
+$labels['csrfinfo'] = 'Lasīt vairāk par CSRF un to, kā mēs jūs aizsargājam';
 $labels['arialabelhelpcontent'] = 'Palīdzības saturs';

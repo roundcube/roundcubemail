@@ -1823,7 +1823,7 @@ class rcube_sieve_engine
             ]);
 
             foreach ($date_parts as $part) {
-                $select_dp->add(rcube::Q($this->plugin->gettext($part)), $part);
+                $select_dp->add($this->plugin->gettext($part), $part);
             }
 
             $aout .= $select_dp->show($rule['test'] == 'currentdate' || $rule['test'] == 'date' ? $rule['part'] : '');
@@ -1838,8 +1838,8 @@ class rcube_sieve_engine
                 'class' => 'message_selector custom-select',
             ]);
 
-            $select_msg->add(rcube::Q($this->plugin->gettext('duplicate')), 'duplicate');
-            $select_msg->add(rcube::Q($this->plugin->gettext('notduplicate')), 'notduplicate');
+            $select_msg->add($this->plugin->gettext('duplicate'), 'duplicate');
+            $select_msg->add($this->plugin->gettext('notduplicate'), 'notduplicate');
 
             $tout .= $select_msg->show($test);
         }
@@ -1855,8 +1855,8 @@ class rcube_sieve_engine
             'id' => 'rule_size_op' . $id,
             'class' => 'input-group-prepend custom-select',
         ]);
-        $select_size_op->add(rcube::Q($this->plugin->gettext('filterover')), 'over');
-        $select_size_op->add(rcube::Q($this->plugin->gettext('filterunder')), 'under');
+        $select_size_op->add($this->plugin->gettext('filterover'), 'over');
+        $select_size_op->add($this->plugin->gettext('filterunder'), 'under');
 
         $select_size_item = new html_select([
             'name' => "_rule_size_item[{$id}]",
@@ -1888,29 +1888,29 @@ class rcube_sieve_engine
                 'class' => 'input-group-prepend custom-select',
                 'onchange' => 'rule_spamtest_select(' . $id . ')',
             ]);
-            $select_spamtest_op->add(rcube::Q($this->plugin->gettext('spamtestisunknown')), '');
-            $select_spamtest_op->add(rcube::Q($this->plugin->gettext('spamtestisgreaterthan')), 'value-gt');
-            $select_spamtest_op->add(rcube::Q($this->plugin->gettext('spamtestisgreaterthanequal')), 'value-ge');
-            $select_spamtest_op->add(rcube::Q($this->plugin->gettext('spamtestislessthan')), 'value-lt');
-            $select_spamtest_op->add(rcube::Q($this->plugin->gettext('spamtestislessthanequal')), 'value-le');
-            $select_spamtest_op->add(rcube::Q($this->plugin->gettext('spamtestequals')), 'value-eq');
-            $select_spamtest_op->add(rcube::Q($this->plugin->gettext('spamtestnotequals')), 'value-ne');
+            $select_spamtest_op->add($this->plugin->gettext('spamtestisunknown'), '');
+            $select_spamtest_op->add($this->plugin->gettext('spamtestisgreaterthan'), 'value-gt');
+            $select_spamtest_op->add($this->plugin->gettext('spamtestisgreaterthanequal'), 'value-ge');
+            $select_spamtest_op->add($this->plugin->gettext('spamtestislessthan'), 'value-lt');
+            $select_spamtest_op->add($this->plugin->gettext('spamtestislessthanequal'), 'value-le');
+            $select_spamtest_op->add($this->plugin->gettext('spamtestequals'), 'value-eq');
+            $select_spamtest_op->add($this->plugin->gettext('spamtestnotequals'), 'value-ne');
 
             $select_spamtest_target = new html_select([
                 'name' => "_rule_spamtest_target[{$id}]",
                 'id' => 'rule_spamtest_target' . $id,
                 'class' => 'input-group-append custom-select',
             ]);
-            $select_spamtest_target->add(rcube::Q('0%'), '1');
-            $select_spamtest_target->add(rcube::Q('20%'), '2');
-            $select_spamtest_target->add(rcube::Q('30%'), '3');
-            $select_spamtest_target->add(rcube::Q('40%'), '4');
-            $select_spamtest_target->add(rcube::Q('50%'), '5');
-            $select_spamtest_target->add(rcube::Q('60%'), '6');
-            $select_spamtest_target->add(rcube::Q('70%'), '7');
-            $select_spamtest_target->add(rcube::Q('80%'), '8');
-            $select_spamtest_target->add(rcube::Q('90%'), '9');
-            $select_spamtest_target->add(rcube::Q('100%'), '10');
+            $select_spamtest_target->add('0%', '1');
+            $select_spamtest_target->add('20%', '2');
+            $select_spamtest_target->add('30%', '3');
+            $select_spamtest_target->add('40%', '4');
+            $select_spamtest_target->add('50%', '5');
+            $select_spamtest_target->add('60%', '6');
+            $select_spamtest_target->add('70%', '7');
+            $select_spamtest_target->add('80%', '8');
+            $select_spamtest_target->add('90%', '9');
+            $select_spamtest_target->add('100%', '10');
 
             $tout .= '<div id="rule_spamtest' . $id . '" class="input-group" style="display:' . ($rule['test'] == 'spamtest' ? 'inline' : 'none') . '">';
             $tout .= $select_spamtest_op->show($rule['test'] == 'spamtest' && $target > 0 ? $rule['type'] : '');
@@ -1925,10 +1925,10 @@ class rcube_sieve_engine
             'class' => 'custom-select',
             'onchange' => 'rule_mod_select(' . $id . ')',
         ]);
-        $select_mod->add(rcube::Q($this->plugin->gettext('none')), '');
-        $select_mod->add(rcube::Q($this->plugin->gettext('address')), 'address');
+        $select_mod->add($this->plugin->gettext('none'), '');
+        $select_mod->add($this->plugin->gettext('address'), 'address');
         if (in_array('envelope', $this->exts)) {
-            $select_mod->add(rcube::Q($this->plugin->gettext('envelope')), 'envelope');
+            $select_mod->add($this->plugin->gettext('envelope'), 'envelope');
         }
 
         $select_type = new html_select([
@@ -1936,12 +1936,12 @@ class rcube_sieve_engine
             'id' => 'rule_mod_type' . $id,
             'class' => 'custom-select',
         ]);
-        $select_type->add(rcube::Q($this->plugin->gettext('allparts')), 'all');
-        $select_type->add(rcube::Q($this->plugin->gettext('domain')), 'domain');
-        $select_type->add(rcube::Q($this->plugin->gettext('localpart')), 'localpart');
+        $select_type->add($this->plugin->gettext('allparts'), 'all');
+        $select_type->add($this->plugin->gettext('domain'), 'domain');
+        $select_type->add($this->plugin->gettext('localpart'), 'localpart');
         if (in_array('subaddress', $this->exts)) {
-            $select_type->add(rcube::Q($this->plugin->gettext('user')), 'user');
-            $select_type->add(rcube::Q($this->plugin->gettext('detail')), 'detail');
+            $select_type->add($this->plugin->gettext('user'), 'user');
+            $select_type->add($this->plugin->gettext('detail'), 'detail');
         }
 
         $need_mod = !in_array($rule['test'], ['size', 'spamtest', 'body', 'date', 'currentdate', 'duplicate', 'string']);
@@ -1979,7 +1979,7 @@ class rcube_sieve_engine
                     $mime_type = $val;
                 }
 
-                $select_mime->add(rcube::Q($this->plugin->gettext('mime-' . $val)), $val);
+                $select_mime->add($this->plugin->gettext('mime-' . $val), $val);
             }
 
             $select_mime_part = new html_select([
@@ -1987,8 +1987,8 @@ class rcube_sieve_engine
                 'id' => 'rule_mime_part' . $id,
                 'class' => 'custom-select',
             ]);
-            $select_mime_part->add(rcube::Q($this->plugin->gettext('mime-message')), '');
-            $select_mime_part->add(rcube::Q($this->plugin->gettext('mime-anychild')), 'anychild');
+            $select_mime_part->add($this->plugin->gettext('mime-message'), '');
+            $select_mime_part->add($this->plugin->gettext('mime-anychild'), 'anychild');
 
             $mout .= '<div id="rule_mime_part' . $id . '" class="adv input-group"' . (!$need_mime ? ' style="display:none"' : '') . '>';
             $mout .= html::span('label input-group-prepend', html::span('input-group-text', rcube::Q($this->plugin->gettext('mimepart'))));
@@ -2010,9 +2010,9 @@ class rcube_sieve_engine
             'class' => 'custom-select',
             'onchange' => 'rule_trans_select(' . $id . ')',
         ]);
-        $select_mod->add(rcube::Q($this->plugin->gettext('text')), 'text');
-        $select_mod->add(rcube::Q($this->plugin->gettext('undecoded')), 'raw');
-        $select_mod->add(rcube::Q($this->plugin->gettext('contenttype')), 'content');
+        $select_mod->add($this->plugin->gettext('text'), 'text');
+        $select_mod->add($this->plugin->gettext('undecoded'), 'raw');
+        $select_mod->add($this->plugin->gettext('contenttype'), 'content');
 
         $rule_content = '';
         if (isset($rule['content'])) {
@@ -2524,7 +2524,7 @@ class rcube_sieve_engine
         ]);
 
         foreach ($notify_methods as $m_n) {
-            $select_method->add(rcube::Q($this->rc->text_exists('managesieve.notifymethod' . $m_n) ? $this->plugin->gettext('managesieve.notifymethod' . $m_n) : $m_n), $m_n);
+            $select_method->add($this->rc->text_exists('managesieve.notifymethod' . $m_n) ? $this->plugin->gettext('managesieve.notifymethod' . $m_n) : $m_n, $m_n);
         }
 
         $select_importance = new html_select([
@@ -2534,7 +2534,7 @@ class rcube_sieve_engine
         ]);
 
         foreach ($importance_options as $io_v => $io_n) {
-            $select_importance->add(rcube::Q($this->plugin->gettext($io_n)), $io_v);
+            $select_importance->add($this->plugin->gettext($io_n), $io_v);
         }
 
         // @TODO: nice UI for mailto: (other methods too) URI parameters
@@ -3272,39 +3272,39 @@ class rcube_sieve_engine
             'onchange' => "{$name}_select(this, '{$id}')",
         ]);
 
-        $select_op->add(rcube::Q($this->plugin->gettext('filtercontains')), 'contains');
+        $select_op->add($this->plugin->gettext('filtercontains'), 'contains');
         if ($mode == 'all') {
-            $select_op->add(rcube::Q($this->plugin->gettext('filternotcontains')), 'notcontains');
+            $select_op->add($this->plugin->gettext('filternotcontains'), 'notcontains');
         }
-        $select_op->add(rcube::Q($this->plugin->gettext('filteris')), 'is');
+        $select_op->add($this->plugin->gettext('filteris'), 'is');
         if ($mode == 'all') {
-            $select_op->add(rcube::Q($this->plugin->gettext('filterisnot')), 'notis');
-            $select_op->add(rcube::Q($this->plugin->gettext('filterexists')), 'exists');
-            $select_op->add(rcube::Q($this->plugin->gettext('filternotexists')), 'notexists');
+            $select_op->add($this->plugin->gettext('filterisnot'), 'notis');
+            $select_op->add($this->plugin->gettext('filterexists'), 'exists');
+            $select_op->add($this->plugin->gettext('filternotexists'), 'notexists');
         }
-        $select_op->add(rcube::Q($this->plugin->gettext('filtermatches')), 'matches');
+        $select_op->add($this->plugin->gettext('filtermatches'), 'matches');
         if ($mode == 'all') {
-            $select_op->add(rcube::Q($this->plugin->gettext('filternotmatches')), 'notmatches');
+            $select_op->add($this->plugin->gettext('filternotmatches'), 'notmatches');
         }
         if (in_array('regex', $this->exts)) {
-            $select_op->add(rcube::Q($this->plugin->gettext('filterregex')), 'regex');
+            $select_op->add($this->plugin->gettext('filterregex'), 'regex');
             if ($mode == 'all') {
-                $select_op->add(rcube::Q($this->plugin->gettext('filternotregex')), 'notregex');
+                $select_op->add($this->plugin->gettext('filternotregex'), 'notregex');
             }
         }
         if ($mode == 'all' && in_array('relational', $this->exts)) {
-            $select_op->add(rcube::Q($this->plugin->gettext('countisgreaterthan')), 'count-gt');
-            $select_op->add(rcube::Q($this->plugin->gettext('countisgreaterthanequal')), 'count-ge');
-            $select_op->add(rcube::Q($this->plugin->gettext('countislessthan')), 'count-lt');
-            $select_op->add(rcube::Q($this->plugin->gettext('countislessthanequal')), 'count-le');
-            $select_op->add(rcube::Q($this->plugin->gettext('countequals')), 'count-eq');
-            $select_op->add(rcube::Q($this->plugin->gettext('countnotequals')), 'count-ne');
-            $select_op->add(rcube::Q($this->plugin->gettext('valueisgreaterthan')), 'value-gt');
-            $select_op->add(rcube::Q($this->plugin->gettext('valueisgreaterthanequal')), 'value-ge');
-            $select_op->add(rcube::Q($this->plugin->gettext('valueislessthan')), 'value-lt');
-            $select_op->add(rcube::Q($this->plugin->gettext('valueislessthanequal')), 'value-le');
-            $select_op->add(rcube::Q($this->plugin->gettext('valueequals')), 'value-eq');
-            $select_op->add(rcube::Q($this->plugin->gettext('valuenotequals')), 'value-ne');
+            $select_op->add($this->plugin->gettext('countisgreaterthan'), 'count-gt');
+            $select_op->add($this->plugin->gettext('countisgreaterthanequal'), 'count-ge');
+            $select_op->add($this->plugin->gettext('countislessthan'), 'count-lt');
+            $select_op->add($this->plugin->gettext('countislessthanequal'), 'count-le');
+            $select_op->add($this->plugin->gettext('countequals'), 'count-eq');
+            $select_op->add($this->plugin->gettext('countnotequals'), 'count-ne');
+            $select_op->add($this->plugin->gettext('valueisgreaterthan'), 'value-gt');
+            $select_op->add($this->plugin->gettext('valueisgreaterthanequal'), 'value-ge');
+            $select_op->add($this->plugin->gettext('valueislessthan'), 'value-lt');
+            $select_op->add($this->plugin->gettext('valueislessthanequal'), 'value-le');
+            $select_op->add($this->plugin->gettext('valueequals'), 'value-eq');
+            $select_op->add($this->plugin->gettext('valuenotequals'), 'value-ne');
         }
 
         return $select_op->show($test);
@@ -3317,11 +3317,11 @@ class rcube_sieve_engine
             'id' => "{$name}_op{$id}",
             'class' => 'custom-select',
         ]);
-        $select_comp->add(rcube::Q($this->plugin->gettext('default')), '');
-        $select_comp->add(rcube::Q($this->plugin->gettext('octet')), 'i;octet');
-        $select_comp->add(rcube::Q($this->plugin->gettext('asciicasemap')), 'i;ascii-casemap');
+        $select_comp->add($this->plugin->gettext('default'), '');
+        $select_comp->add($this->plugin->gettext('octet'), 'i;octet');
+        $select_comp->add($this->plugin->gettext('asciicasemap'), 'i;ascii-casemap');
         if (in_array('comparator-i;ascii-numeric', $this->exts)) {
-            $select_comp->add(rcube::Q($this->plugin->gettext('asciinumeric')), 'i;ascii-numeric');
+            $select_comp->add($this->plugin->gettext('asciinumeric'), 'i;ascii-numeric');
         }
 
         return $select_comp->show($comparator);
