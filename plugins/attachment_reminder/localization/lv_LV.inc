@@ -11,7 +11,7 @@
  +-----------------------------------------------------------------------+
 */
 
-$messages['missingattachment'] = "Trūkst pielikums?";
-$messages['forgotattachment'] = "Vai Jūs nepiemirsāt pievienot failu?";
-$messages['reminderoption'] = "Atgādināt par nepievienotajiem pielikumiem";
-$messages['keywords'] = "pielikums,fails,pievienot,pielikt,pievienots,pielikts,ievietot,ievietots,CV";
+$messages['missingattachment'] = "Trūkst pielikuma?";
+$messages['forgotattachment'] = "Vai neaizmirsāt pievienot failu?";
+$messages['reminderoption'] = "Atgādināt par piemirstiem pielikumiem";
+$messages['keywords'] = "pielikums,pielikumā,fails,failā,pievienot,pievienoju,pievienots,pievienotajā,pielikts,CV,motivācijas vēstule";

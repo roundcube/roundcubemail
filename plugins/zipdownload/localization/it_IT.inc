@@ -13,8 +13,10 @@
 */
 
 $labels['downloadall'] = 'Scarica tutti gli allegati';
+$labels['export'] = 'Esporta...';
 $labels['downloadmbox'] = 'Formato mbox (.zip)';
 $labels['downloadmaildir'] = 'Formato maildir (.zip)';
 $labels['downloademl'] = 'Sorgente (.eml)';
 $labels['sizelimiterror'] = 'La dimensione totale dei messaggi selezionati supera il limite ($size)';
+$labels['exportmenu'] = 'Menu delle opzioni di esportazione dei messaggi';
 $labels['download'] = 'Scarica...';

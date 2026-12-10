@@ -112,6 +112,7 @@ $messages['notuploadedwarning'] = 'Henüz tüm ek dosyalar yüklenmedi. Lütfen 
 $messages['searchsuccessful'] = '$nr ileti bulundu';
 $messages['contactsearchsuccessful'] = '$nr kişi bulundu.';
 $messages['searchnomatch'] = 'Arama ifadenize uygun bir sonuç bulunamadı.';
+$messages['searchexpired'] = 'Arama sonucu artık kullanılamıyor. Lütfen yeniden arayın.';
 $messages['searching'] = 'Aranıyor...';
 $messages['checking'] = 'Denetleniyor...';
 $messages['stillsearching'] = 'Hala aranıyor...';

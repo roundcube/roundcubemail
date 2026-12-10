@@ -281,3 +281,4 @@ $messages['duplicate.conflict.err'] = 'Το μοναδικό αναγνωρισ�
 $messages['disabledaction'] = 'Μη επιτρεπόμενη ενέργεια.';
 $messages['lastindexempty'] = 'Ο δείκτης απαιτείται κατά την αρίθμηση από το τέλος';
 $messages['noflagset'] = 'Πρέπει να επιλεγεί τουλάχιστον μία «σημαία»!';
+$messages['saving.actionordererror'] = 'The \'$previous\' action must be after the \'$current\' action.';

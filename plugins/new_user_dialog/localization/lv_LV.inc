@@ -12,5 +12,5 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['identitydialogtitle'] = 'Lūdzu aizpildiet Jūsu, kā sūtītāja, identitātes informāciju';
-$labels['identitydialoghint'] = 'Šis logs parādīsies tikai pirmajā autorizācijas reizē.';
+$labels['identitydialogtitle'] = 'Lūdzu, aizpildiet savu sūtītāja identitāti';
+$labels['identitydialoghint'] = 'Šis logs parādās tikai vienreiz, pirmajā pieteikšanās reizē.';

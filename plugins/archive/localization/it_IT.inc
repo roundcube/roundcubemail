@@ -12,20 +12,20 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['buttontext'] = 'Archivio';
+$labels['buttontext'] = 'Archivia';
 $labels['buttontitle'] = 'Archivia questo messaggio';
 $labels['archived'] = 'Archiviato correttamente';
-$labels['archivedreload'] = 'Archiviata con successo. Ricarica la pagina per visualizzare le nuove cartelle.';
+$labels['archivedreload'] = 'Archiviato correttamente. Ricarica la pagina per visualizzare le nuove cartelle di archivio.';
 $labels['archiveerror'] = 'Alcuni messaggi non possono essere archiviati';
 $labels['archivefolder'] = 'Archivio';
 $labels['settingstitle'] = 'Archivio';
 $labels['archivetype'] = 'Dividi archivio per';
 $labels['archivetypeyear'] = 'Anno (es. Archivio/2012)';
 $labels['archivetypemonth'] = 'Mese (es. Archivio/2012/06)';
-$labels['archivetypetbmonth'] = 'Mese - compatibile con Thunderbird (es Archivio/2012/2012-06)';
+$labels['archivetypetbmonth'] = 'Mese - compatibile con Thunderbird (es. Archivio/2012/2012-06)';
 $labels['archivetypefolder'] = 'Cartella di origine';
-$labels['archivetypefolderyear'] = 'Anno e la cartella originale (p.e. Archivio/2012/...)';
-$labels['archivetypefoldermonth'] = 'Anno, mese e la cartella originale (p.e. Archivio/2012/06/...)';
-$labels['archivetypesender'] = 'Mittente email';
+$labels['archivetypefolderyear'] = 'Anno e cartella di origine (es. Archivio/2012/...)';
+$labels['archivetypefoldermonth'] = 'Anno, mese e cartella di origine (es. Archivio/2012/06/...)';
+$labels['archivetypesender'] = 'Indirizzo email del mittente';
 $labels['unkownsender'] = 'sconosciuto';
-$labels['readonarchive'] = 'Segna i messaggi in archivio come letti';
+$labels['readonarchive'] = 'Contrassegna il messaggio come letto quando viene archiviato';
