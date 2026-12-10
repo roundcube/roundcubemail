@@ -104,7 +104,6 @@ class rcube_image
     public function resize($size, $filename = null, $browser_compat = false)
     {
         $result = false;
-        $rcube = rcube::get_instance();
         $convert = self::getCommand('im_convert_path');
         $props = $this->props();
 
@@ -172,8 +171,16 @@ class rcube_image
                     // use PHP's Imagick class
                     else {
                         try {
+                            $image = new \Imagick();
+
+                            // libjpeg decodes at the smallest scale (1/8 to 8/8) that still covers
+                            // twice the thumbnail, not the whole photo
+                            if ($p['intype'] == 'jpg') {
+                                $image->setOption('jpeg:size', ($size * 2) . 'x' . ($size * 2));
+                            }
+
                             // read only the first frame/page
-                            $image = new \Imagick($this->image_file . '[0]');
+                            $image->readImage($this->image_file . '[0]');
                             $image->transformImageColorspace(\Imagick::COLORSPACE_SRGB);
 
                             try {
@@ -332,7 +339,6 @@ class rcube_image
      */
     public function convert($type, $filename = null)
     {
-        $rcube = rcube::get_instance();
         $convert = self::getCommand('im_convert_path');
 
         $props = $this->props();
@@ -446,7 +452,6 @@ class rcube_image
      */
     public static function is_convertable($mimetype)
     {
-        $rcube = rcube::get_instance();
         $mimetype = preg_replace('|^image/|i', '', $mimetype);
         $mimetype = strtoupper($mimetype);
         $mimetype = strtr($mimetype, ['PS' => 'EPS', 'EPT' => 'EPS']);
@@ -476,8 +481,6 @@ class rcube_image
      */
     private function identify()
     {
-        $rcube = rcube::get_instance();
-
         // use ImageMagick in command line
         if ($cmd = self::getCommand('im_identify_path')) {
             $args = ['in' => $this->image_file, 'format' => '%m %[fx:w] %[fx:h]'];

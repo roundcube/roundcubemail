@@ -4,6 +4,8 @@ namespace Roundcube\Tests\Framework;
 
 use Roundcube\Tests\ActionTestCase;
 
+use function Roundcube\Tests\setProperty;
+
 /**
  * Test class to test rcube_user class
  */
@@ -124,7 +126,7 @@ class UserTest extends ActionTestCase
 
         $this->assertCount(3, $idents);
 
-        $ident = $user->set_default($id);
+        $user->set_default($id);
 
         $idents = $user->list_identities();
 
@@ -136,11 +138,58 @@ class UserTest extends ActionTestCase
         $this->assertSame('test@example.org', $idents[2]['email']);
         $this->{'assertEquals'}(0, $idents[2]['standard']);
 
-        $ident = $user->delete_identity($default);
+        $user->delete_identity($default);
 
         $idents = $user->list_identities();
 
         $this->assertCount(2, $idents);
+    }
+
+    /**
+     * Test that set_default() changes the default identity with a single statement
+     */
+    public function test_set_default_is_one_statement()
+    {
+        self::initDB('init');
+
+        $user = new \rcube_user(1);
+
+        $first = $user->insert_identity(['name' => 'first', 'email' => 'first@ident.com']);
+        $second = $user->insert_identity(['name' => 'second', 'email' => 'second@ident.com']);
+
+        $rcmail = \rcmail::get_instance();
+        $spy = new class($rcmail->config->get('db_dsnw')) extends \rcube_db_sqlite {
+            public $queries = [];
+
+            #[\Override]
+            public function query($query, ...$params)
+            {
+                $this->queries[] = $query;
+
+                return parent::query($query, ...$params);
+            }
+        };
+
+        setProperty($user, 'db', $spy, \rcube_user::class);
+
+        $user->set_default($second);
+
+        $this->assertCount(1, $spy->queries);
+
+        $spy->queries = [];
+        $user->set_default($first);
+
+        $this->assertCount(1, $spy->queries);
+
+        $user = new \rcube_user(1);
+        $standard = [];
+        foreach ($user->list_identities() as $ident) {
+            $standard[$ident['email']] = (int) $ident['standard'];
+        }
+
+        $this->assertSame(1, $standard['first@ident.com']);
+        $this->assertSame(0, $standard['second@ident.com']);
+        $this->assertSame(1, array_sum($standard));
     }
 
     /**

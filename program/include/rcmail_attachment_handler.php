@@ -31,12 +31,13 @@ class rcmail_attachment_handler
     public $ident;
     public $charset = RCUBE_CHARSET;
 
-    private $message;
-    private $part;
-    private $upload;
-    private $body;
+    protected $download = false;
+    protected $message;
+    protected $part;
+    protected $upload;
+    protected $body;
+
     private $body_file;
-    private $download = false;
 
     /**
      * Class constructor.
@@ -287,7 +288,7 @@ class rcmail_attachment_handler
      */
     public function html()
     {
-        [$type, $subtype] = explode('/', $this->mimetype);
+        [, $subtype] = explode('/', $this->mimetype);
         $part = (object) [
             'charset' => $this->charset,
             'ctype_secondary' => $subtype,

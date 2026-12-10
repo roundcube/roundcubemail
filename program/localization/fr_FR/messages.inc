@@ -112,6 +112,7 @@ $messages['notuploadedwarning'] = 'Toutes les fichiers joints n’ont pas encore
 $messages['searchsuccessful'] = '$nr courriels trouvés.';
 $messages['contactsearchsuccessful'] = '$nr contacts trouvés.';
 $messages['searchnomatch'] = 'La recherche n’a retourné aucun résultat.';
+$messages['searchexpired'] = 'Le résultat de la recherche n’est plus accessible. Effectuez la recherche de nouveau.';
 $messages['searching'] = 'Recherche…';
 $messages['checking'] = 'Relève…';
 $messages['stillsearching'] = 'Recherche toujours en cours…';
