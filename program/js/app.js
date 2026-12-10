@@ -259,7 +259,8 @@ function rcube_webmail() {
         switch (this.task) {
             case 'mail':
                 // enable mail commands
-                this.enable_command('list', 'checkmail', 'add-contact', 'search', 'reset-search', 'collapse-folder', 'import-messages', true);
+                this.enable_command('list', 'checkmail', 'add-contact', 'search', 'reset-search', 'collapse-folder', 'import-messages',
+                    'nextunread', true);
 
                 if (this.gui_objects.messagelist) {
                     // setup message list cols
@@ -1285,6 +1286,10 @@ function rcube_webmail() {
                 if (this.env.first_uid) {
                     this.show_message(this.env.first_uid);
                 }
+
+                break;
+            case 'nextunread':
+                this.next_unread_message(props, obj);
 
                 break;
             case 'compose':
@@ -2702,6 +2707,82 @@ function rcube_webmail() {
 
         if (update) {
             this.list_mailbox('', '', sort_col + '_' + sort_order, post_data);
+        }
+    };
+
+    // open the next unread message, in the current folder or any other one
+    this.next_unread_message = function (props, obj) {
+        var ref = this, i, el, request, reset,
+            buttons = this.buttons.nextunread || [],
+            elements = [];
+
+        // ignore clicks while the previous request is still running
+        if (this.nextunread_pending) {
+            return;
+        }
+
+        // the same command can be displayed in more than one place, e.g. in the content frame footer
+        for (i = 0; i < buttons.length; i++) {
+            el = buttons[i].id ? document.getElementById(buttons[i].id) : null;
+
+            if (el) {
+                elements.push(el);
+            }
+        }
+
+        if (obj && $.inArray(obj, elements) < 0) {
+            elements.push(obj);
+        }
+
+        this.nextunread_pending = true;
+
+        $(elements).addClass('loading disabled').attr('aria-busy', 'true');
+
+        request = this.http_request('nextunread', { _mbox: this.env.mailbox, _uid: this.get_single_uid() });
+
+        reset = function () {
+            ref.nextunread_pending = false;
+
+            $(elements).removeClass('loading disabled').removeAttr('aria-busy');
+        };
+
+        if (request && request.always) {
+            request.always(reset);
+        } else {
+            reset();
+        }
+    };
+
+    // open the message found by the 'nextunread' action
+    this.nextunread_goto = function (mbox, uid) {
+        var list = this.message_list;
+
+        // In the mail view with the message preview frame we stay on the page and
+        // select the message row, exactly like a click on it does. This keeps the
+        // list, its selection and the content frame navigation in place.
+        if (this.env.contentframe && mbox == this.env.mailbox && list && list.rows && list.rows[uid]) {
+            list.select(uid);
+        } else if (this.env.contentframe && mbox == this.env.mailbox && this.get_frame_window(this.env.contentframe)) {
+            // the message is not on the current list page
+            this.show_message(uid, false, true);
+        } else if (this.env.contentframe && this.env.mailbox && list) {
+            // The message is in another folder. Switch the list to that folder and let the
+            // list response select the message, so the list and the navigation stay in place.
+            var ref = this,
+                handler = function (args) {
+                    ref.removeEventListener('listupdate', handler);
+
+                    // The message is not on the first page of the list, open it directly
+                    if (args.folder == mbox && !(ref.message_list && ref.message_list.rows[uid])) {
+                        ref.goto_url('show', { _mbox: mbox, _uid: uid });
+                    }
+                };
+
+            this.addEventListener('listupdate', handler);
+            this.env.list_uid = uid;
+            this.command('list', mbox);
+        } else {
+            this.goto_url('show', { _mbox: mbox, _uid: uid });
         }
     };
 

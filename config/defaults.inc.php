@@ -989,6 +989,10 @@ $config['create_default_folders'] = false;
 // protect the default folders from renames, deletes, and subscription changes
 $config['protect_default_folders'] = true;
 
+// additional folders to be skipped when looking for the next unread message
+// (drafts, sent, junk and trash folders are always skipped)
+$config['nextunread_skip_folders'] = [];
+
 // Disable localization of the default folder names listed above
 $config['show_real_foldernames'] = false;
 

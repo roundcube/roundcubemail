@@ -30,12 +30,18 @@
 		label="mark" title="markmessages" data-popup="markmessage-menu" innerclass="inner" />
 	<roundcube:button name="messagemenulink" id="messagemenulink" type="link" class="more"
 		label="more" title="moreactions" data-popup="message-menu" innerclass="inner" />
+	<roundcube:if condition="template:name != 'message'" />
+		<roundcube:button command="nextunread" type="link" class="nextunread" data-content-button="true"
+			label="nextunread" title="nextunreadmessage" innerclass="inner" />
+	<roundcube:endif />
 	<roundcube:if condition="template:name == 'message'" />
 		<span class="spacer"></span>
 		<roundcube:button command="previousmessage" type="link" class="prev disabled" classAct="prev"
 			innerclass="inner" label="previous" title="previousmessage" data-hidden="small" />
 		<roundcube:button command="nextmessage" type="link" class="next disabled" classAct="next"
 			innerclass="inner" label="next" title="nextmessage" data-hidden="small" />
+		<roundcube:button command="nextunread" type="link" class="nextunread" data-content-button="true"
+			label="nextunread" title="nextunreadmessage" innerclass="inner" data-hidden="small" />
 	<roundcube:endif />
 </div>
 
