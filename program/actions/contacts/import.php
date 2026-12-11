@@ -23,6 +23,7 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
     public const UPLOAD_ERR_CSV_FIELDS = 101;
 
     protected static $stats;
+    protected static $import_id;
 
     /**
      * Request handler.
@@ -41,9 +42,15 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
             $target = rcube_utils::get_input_string('_target', rcube_utils::INPUT_GPC);
             $with_groups = (int) rcube_utils::get_input_string('_groups', rcube_utils::INPUT_GPC);
 
+            // each import run keeps its state in its own session slot
+            $import_id = null;
+            if ($has_map) {
+                $import_id = (string) rcube_utils::get_input_string('_importid', rcube_utils::INPUT_GPC);
+            }
+
             // reload params for CSV field mapping screen
-            if ($has_map && !empty($_SESSION['contactcsvimport']['params'])) {
-                $params = $_SESSION['contactcsvimport']['params'];
+            if ($has_map && !empty($_SESSION['contactcsvimport'][$import_id]['params'])) {
+                $params = $_SESSION['contactcsvimport'][$import_id]['params'];
 
                 $replace = $params['replace'];
                 $target = $params['target'];
@@ -66,7 +73,7 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
             } else {
                 $filepaths = [];
                 if ($has_map) {
-                    $filepaths = $_SESSION['contactcsvimport']['files'];
+                    $filepaths = $_SESSION['contactcsvimport'][$import_id]['files'] ?? [];
                 } else {
                     foreach ((array) $_FILES['_file']['tmp_name'] as $i => $filepath) {
                         // Process uploaded file if there is no error
@@ -139,15 +146,21 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
                 // csv import, show field mapping options
                 $importstep = 'import_map';
 
-                $_SESSION['contactcsvimport']['files'] = $csvs;
-                $_SESSION['contactcsvimport']['params'] = [
+                if (!$has_map) {
+                    $import_id = bin2hex(random_bytes(8));
+                }
+
+                self::$import_id = $import_id;
+
+                $_SESSION['contactcsvimport'][$import_id]['files'] = $csvs;
+                $_SESSION['contactcsvimport'][$import_id]['params'] = [
                     'replace' => $replace,
                     'target' => $target,
                     'with_groups' => $with_groups,
                 ];
 
                 // Stored separately due to nested array limitations in session
-                $_SESSION['contactcsvimport']['map'] = $map;
+                $_SESSION['contactcsvimport'][$import_id]['map'] = $map;
 
                 // Re-enable the import button
                 $rcmail->output->command('parent.import_state_set', 'error');
@@ -257,7 +270,7 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
                 }
 
                 $importstep = 'import_confirm';
-                $_SESSION['contactcsvimport'] = null;
+                unset($_SESSION['contactcsvimport'][$import_id]);
 
                 $rcmail->output->command('parent.import_state_set', self::$stats->inserted ? 'reload' : 'ok');
             } else {
@@ -358,9 +371,6 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
 
         $form .= $table->show(['id' => null] + $attrib);
 
-        // remove any info left over info from previous import attempts
-        $_SESSION['contactcsvimport'] = null;
-
         $rcmail->output->set_env('writable_source', !empty($writable_books));
         $rcmail->output->add_label('selectimportfile', 'importwait');
         $rcmail->output->add_gui_object('importform', $attrib['id']);
@@ -381,7 +391,7 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
     public static function import_map($attrib)
     {
         $rcmail = rcmail::get_instance();
-        $params = $_SESSION['contactcsvimport']['params'];
+        $params = $_SESSION['contactcsvimport'][self::$import_id]['params'];
 
         $available_fields = self::list_fields(!empty($params['with_groups']));
 
@@ -398,7 +408,7 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
         $field_table->add_header($attrib['table-col-source-class'] ?: null, $rcmail->gettext('source'));
         $field_table->add_header($attrib['table-col-destination-class'] ?: null, $rcmail->gettext('destination'));
 
-        $map = $_SESSION['contactcsvimport']['map'];
+        $map = $_SESSION['contactcsvimport'][self::$import_id]['map'];
         foreach ($map['source'] as $i => $name) {
             $field_table->add('title', html::label('rcmimportmap' . $i, rcube::Q($name)));
             $field_table->add(null, $fieldlist->show(array_key_exists($i, $map['destination']) ? $map['destination'][$i] : '', ['id' => 'rcmimportmap' . $i]));
@@ -406,6 +416,7 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
 
         $form = '';
         $form .= html::tag('input', ['type' => 'hidden', 'name' => '_unlock', 'value' => '']);
+        $form .= html::tag('input', ['type' => 'hidden', 'name' => '_importid', 'value' => self::$import_id]);
 
         // show option to import data from first line of the file
         $check_header = new html_checkbox(['name' => '_skip_header', 'value' => 1, 'id' => 'rcmskipheader']);
