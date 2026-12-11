@@ -18,6 +18,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix display of base64/quoted-printable messages without a MIME-Version header when IMAP server reports 7bit encoding (#10417)
 - Fix a user ending up with two or no default identities when two requests set the default concurrently (#10330)
 - Fix use of Bootstrap's line height and paragraph and list margins inside a HTML message content
+- Fix sending a message twice when "Send" is clicked again after a lost response or a request timeout
 - Fix list focus indicator issue after adding a list entry (#10448)
 - Fix so identity ownership is checked before running the identity_update and identity_delete plugin hooks (#10433)
 - Fix regression where LDAP attribute names in search_fields were ignored (#10256, #9420)
