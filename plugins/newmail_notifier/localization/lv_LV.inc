@@ -12,13 +12,13 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['basic'] = 'Saņemot jaunu vēstuli, parādīt paziņojumu';
-$labels['desktop'] = 'Saņemot jaunu vēstuli, parādīt darbavirsmas paziņojumu';
+$labels['basic'] = 'Saņemot jaunu vēstuli, rādīt pārlūka paziņojumu';
+$labels['desktop'] = 'Saņemot jaunu vēstuli, rādīt darbvirsmas paziņojumu';
 $labels['sound'] = 'Saņemot jaunu vēstuli, atskaņot skaņas signālu';
 $labels['test'] = 'Pārbaudīt';
-$labels['title'] = 'Jauns e-pasts!';
-$labels['body'] = 'Jūs esat saņēmis jaunu vēstuli.';
-$labels['testbody'] = 'Šis ir testa paziņojums.';
-$labels['desktopdisabled'] = 'Darbavirsmas paziņojumi Jūsu pārlūkprogrammā ir atslēgti.';
-$labels['desktopunsupported'] = 'Jūsu pārlūkprogramma neatbalsta darbavirsmas paziņojumus.';
-$labels['desktoptimeout'] = 'Aizvērt darbavirsmas paziņojumu';
+$labels['title'] = 'Jauna vēstule!';
+$labels['body'] = 'Saņemta jauna vēstule.';
+$labels['testbody'] = 'Šis ir pārbaudes paziņojums.';
+$labels['desktopdisabled'] = 'Jūsu pārlūkā darbvirsmas paziņojumi ir atspējoti.';
+$labels['desktopunsupported'] = 'Jūsu pārlūks neatbalsta darbvirsmas paziņojumus.';
+$labels['desktoptimeout'] = 'Aizvērt darbvirsmas paziņojumu';

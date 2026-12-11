@@ -88,8 +88,11 @@ class Text2HtmlTest extends TestCase
         $data[] = [">aaaa\n>aaaa", '<blockquote>aaaa<br>aaaa</blockquote>', $options];
         $data[] = [">aaaa \n>bbbb\ncccc dddd", '<blockquote>aaaa bbbb</blockquote>cccc dddd', $options];
         $data[] = ["\x02\x03", "\x02\x03", $options];
+        $data[] = ['    aaaa', '_ _aaaa', $options];
+        $data[] = ['aaaa    aaaa', 'aaaa _ _aaaa', $options];
+        $data[] = ["aaaa\t\taaaa", 'aaaa _ _ _ _aaaa', $options];
+        $data[] = ['aaaa  bbbb   cccc', 'aaaa _bbbb _ cccc', $options];
 
-        $options['flowed'] = true;
         $options['delsp'] = true;
 
         $data[] = [' aaaa', 'aaaa', $options];
@@ -121,6 +124,24 @@ class Text2HtmlTest extends TestCase
             '<br><blockquote><blockquote>aaaa</blockquote></blockquote><br>dddd', $options];
         $data[] = ["aaaa\n>bbbb\n>cccc\n\ndddd\n>>test",
             'aaaa<blockquote>bbbb<br>cccc</blockquote><br>dddd<blockquote><blockquote>test</blockquote></blockquote>', $options];
+        $data[] = [' ', '_', $options];
+        $data[] = ['  ', '_ ', $options];
+        $data[] = ['   ', '_ _', $options];
+        $data[] = [' aaaa', '_aaaa', $options];
+        $data[] = ['  aaaa', '_ aaaa', $options];
+        $data[] = ['   aaaa', '_ _aaaa', $options];
+        $data[] = ['aaaa aaaa', 'aaaa aaaa', $options];
+        $data[] = ['aaaa  aaaa', 'aaaa _aaaa', $options];
+        $data[] = ['aaaa   aaaa', 'aaaa _ aaaa', $options];
+        $data[] = ['aaaa    aaaa', 'aaaa _ _aaaa', $options];
+        $data[] = ["aaaa\taaaa", 'aaaa _ _aaaa', $options];
+        $data[] = ["\taaaa", '_ _ aaaa', $options];
+        $data[] = ["aaaa \t aaaa", 'aaaa _ _ _aaaa', $options];
+        $data[] = ['aaaa  bbbb   cccc', 'aaaa _bbbb _ cccc', $options];
+        $data[] = ['aaaa  ', 'aaaa _', $options];
+        $data[] = ['-- ', '--_', $options];
+        $data[] = ["aaaa\r  bbbb", 'aaaa _bbbb', $options];
+        $data[] = ['<a>  &', '&lt;a&gt; _&amp;', $options];
 
         return $data;
     }
@@ -160,6 +181,65 @@ class Text2HtmlTest extends TestCase
     }
 
     /**
+     * Test XSS issue
+     */
+    public function test_text2html_xss53()
+    {
+        $input = 'a@a.co?]<img/src="x"/onerror=alert(document.domain)>';
+        $expected = '<div class="pre">'
+            . '<a href="mailto:a@a.co">a@a.co</a>'
+            . '?]&lt;img/src=&quot;x&quot;/onerror=alert(document.domain)&gt;'
+            . '</div>';
+
+        $t2h = new \rcube_text2html($input);
+        $html = $t2h->get_html();
+
+        $this->assertSame($expected, $html);
+
+        $input = 'mailto:' . $input;
+        $expected = '<div class="pre">'
+            . '<a href="mailto:a@a.co?">mailto:a@a.co?</a>'
+            . ']&lt;img/src=&quot;x&quot;/onerror=alert(document.domain)&gt;'
+            . '</div>';
+
+        $t2h = new \rcube_text2html($input);
+        $html = $t2h->get_html();
+
+        $this->assertSame($expected, $html);
+    }
+
+    /**
+     * Test e-mail addresses and mailto: URIs followed by a query with a link (#10428)
+     */
+    public function test_text2html_mailto_query()
+    {
+        $input = "user@example.com?body=http://example.com/x\n"
+            . 'mailto:user@example.com?body=http://example.com/x';
+        $expected = '<div class="pre">'
+            . '<a href="mailto:user@example.com">user@example.com</a>?body='
+            . '<a rel="noreferrer noopener" target="_blank" href="http://example.com/x">http://example.com/x</a>'
+            . "<br>\n"
+            . '<a href="mailto:user@example.com?body=http://example.com/x">mailto:user@example.com?body=http://example.com/x</a>'
+            . '</div>';
+
+        $t2h = new \rcube_text2html($input);
+        $html = $t2h->get_html();
+
+        $this->assertSame($expected, $html);
+
+        // the text after a closing bracket is escaped
+        $input = 'mailto:user@example.com?body=http://example.com/a)&lt;';
+        $expected = '<div class="pre">'
+            . '<a href="mailto:user@example.com?body=http://example.com/a">mailto:user@example.com?body=http://example.com/a</a>)&amp;lt;'
+            . '</div>';
+
+        $t2h = new \rcube_text2html($input);
+        $html = $t2h->get_html();
+
+        $this->assertSame($expected, $html);
+    }
+
+    /**
      * Test that HTML tag characters in plain text don't break URL detection
      */
     public function test_text2html_html_in_text()
@@ -192,6 +272,25 @@ class Text2HtmlTest extends TestCase
         $html = preg_replace('/ (rel|target)="(noreferrer noopener|_blank)"/', '', $html);
 
         $this->assertSame($expected, $html);
+    }
+
+    /**
+     * Test long runs of spaces and tabs in one line (#10423)
+     */
+    public function test_text2html_long_whitespace_runs()
+    {
+        $options = ['begin' => '', 'end' => '', 'links' => false, 'space' => '_'];
+
+        $t2h = new \rcube_text2html(str_repeat("\t", 1000), false, $options);
+        $this->assertSame(str_repeat('_ ', 2000), $t2h->get_html());
+
+        $t2h = new \rcube_text2html('a' . str_repeat(' ', 2001) . 'b', false, $options);
+        $this->assertSame('a' . str_repeat(' _', 1000) . ' b', $t2h->get_html());
+
+        $options['flowed'] = true;
+
+        $t2h = new \rcube_text2html('a' . str_repeat("\t", 1000) . 'b', false, $options);
+        $this->assertSame('a' . str_repeat(' _', 2000) . 'b', $t2h->get_html());
     }
 
     /**

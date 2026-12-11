@@ -80,7 +80,6 @@ if (!defined('RCUBE_LOCALIZATION_DIR')) {
 
 // set internal encoding for mbstring extension
 mb_internal_encoding(RCUBE_CHARSET);
-mb_regex_encoding(RCUBE_CHARSET);
 
 // make sure the Roundcube lib directory is in the include_path
 $rcube_path = realpath(RCUBE_LIB_DIR . '..');
@@ -382,7 +381,7 @@ function version_parse($version)
 function rcube_autoload(string $classname): bool
 {
     if (str_starts_with($classname, 'rcube')) {
-        $classname = preg_replace('/^rcube_(cache|db|session|spellchecker)_/', '\1/', $classname);
+        $classname = preg_replace('/^rcube_(cache|css_sanitizer|db|session|spellchecker)_/', '\1/', $classname);
         $classname = 'Roundcube/' . $classname;
     } elseif (str_starts_with($classname, 'html_') || $classname === 'html') {
         $classname = 'Roundcube/html';

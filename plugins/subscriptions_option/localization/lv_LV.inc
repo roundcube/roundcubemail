@@ -12,4 +12,4 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['useimapsubscriptions']  = 'Izmantot IMAP abonēšanas iestatījumus';
+$labels['useimapsubscriptions']  = 'Izmantot IMAP abonēšanu';

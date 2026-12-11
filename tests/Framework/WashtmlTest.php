@@ -10,6 +10,12 @@ use PHPUnit\Framework\TestCase;
  */
 class WashtmlTest extends TestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        \rcube_css_sanitizer::reset_budget();
+    }
+
     /**
      * A helper method to remove comments added by rcube_washtml
      */
@@ -308,27 +314,95 @@ class WashtmlTest extends TestCase
     public function test_style_wash_xss()
     {
         $html = "<img style=aaa:'\"/onerror=alert(1)//'>";
-        $exp = "<img style=\"aaa: '&quot;/onerror=alert(1)//'\" />";
+        $exp = '<img x-washed="style" />';
 
         $washer = new \rcube_washtml();
         $washed = $washer->wash($html);
 
-        $this->assertTrue(str_contains($washed, $exp), 'Style quotes XSS issue (#1490227)');
+        $this->assertStringContainsString($exp, $washed, 'Style quotes XSS issue (#1490227)');
 
         $html = "<img style=aaa:'&quot;/onerror=alert(1)//'>";
-        $exp = "<img style=\"aaa: '&quot;/onerror=alert(1)//'\" />";
 
         $washer = new \rcube_washtml();
         $washed = $washer->wash($html);
 
-        $this->assertTrue(str_contains($washed, $exp), 'Style quotes XSS issue (#1490227)');
+        $this->assertStringContainsString($exp, $washed, 'Style quotes XSS issue (#1490227)');
 
         $html = '<div style=\'content: "\0026quot;; background: url(//http.cat/418); content:""; width: 100%; height: 100%;\'>test</div>';
 
         $washer = new \rcube_washtml();
         $washed = $washer->wash($html);
 
-        $this->assertStringContainsString('<div x-washed="style">test</div>', $washed);
+        // The URL is a part of a string in the content property
+        $this->assertFalse($washer->extlinks);
+        $this->assertStringContainsString('<div style="content: &quot;\26 quot;; background: url(//http.cat/418); content:&quot;&quot;; width: 100%; height: 100%; &quot;">test</div>', $washed);
+    }
+
+    /**
+     * The HTML parser decodes the entities of a style attribute once, the CSS parser handles CSS escapes and comments
+     */
+    public function test_style_wash_decoding()
+    {
+        $cases = [
+            '<p style="font-family: &quot;Times New Roman&quot;, serif">' => ['<p style="font-family: &quot;Times New Roman&quot;, serif">', false],
+            '<p style="content: &quot;&amp;lt;b&amp;gt;&quot;">' => ['<p style="content: &quot;\26 lt;b\26 gt;&quot;">', false],
+            '<p style="font-family: &quot;A\&quot;B&quot;, serif">' => ['<p style="font-family: &quot;A\&quot;B&quot;, serif">', false],
+            '<p style="content: &quot;/* x */&quot;; color: red">' => ['<p style="content: &quot;/* x */&quot;; color: red">', false],
+            '<p style="background: url(&quot;http://example.com/a.png&quot;); color: red">' => ['<p style="color: red">', true],
+            '<p style="background: u\72l(http://example.com/a.png); color: red">' => ['<p style="color: red">', true],
+            '<p style="background: &amp;#x75;rl(http://example.com/a.png); color: red">' => ['<p style="color: red">', false],
+            '<p style="background: url(&amp;#x68;ttp://example.com/a.png); color: red">' => ['<p style="color: red">', false],
+        ];
+
+        foreach ($cases as $html => [$expected, $extlinks]) {
+            $washer = new \rcube_washtml();
+            $washed = $washer->wash($html . 'x</p>');
+
+            $this->assertStringContainsString($expected, $washed, $html);
+            $this->assertSame($extlinks, $washer->extlinks, $html);
+        }
+    }
+
+    /**
+     * New lines and tabs in a style attribute reach the CSS parser as they are, as in a browser
+     */
+    public function test_style_wash_newlines()
+    {
+        $cases = [
+            // white-space between tokens
+            "<p style=\"color:\tred;\tfont-size:\t12px\">" => ['<p style="color: red; font-size: 12px">', false],
+            "<p style=\"color: red;\r\nfont-size: 12px\">" => ['<p style="color: red; font-size: 12px">', false],
+            "<p style=\"font-family: Arial,\n\tsans-serif\">" => ['<p style="font-family: Arial, sans-serif">', false],
+            "<p style=\"background: url(\n&quot;http://example.com/a.png&quot;\n); color: red\">" => ['<p style="color: red">', true],
+            // a new line ends a string, a tab and an escaped new line do not
+            "<p style=\"content: &quot;a\nb&quot;; color: red\">" => ['<p x-washed="style">', false],
+            "<p style=\"font-family: &quot;Times\nNew Roman&quot;, serif; color: red\">" => ['<p x-washed="style">', false],
+            "<p style=\"font-family: &quot;x\n; background: url(http://example.com/a.png)\">" => ['<p x-washed="style">', true],
+            "<p style=\"font-family: &quot;x\r; background: url(http://example.com/a.png)\">" => ['<p x-washed="style">', true],
+            '<p style="font-family: &quot;x&#10;; background: url(http://example.com/a.png)">' => ['<p x-washed="style">', true],
+            "<p style=\"background: url(&quot;http://example.com/\na.png&quot;); color: red\">" => ['<p x-washed="style">', false],
+            "<p style=\"content: &quot;a\tb&quot;; color: red\">" => ['<p style="content: &quot;a\9 b&quot;; color: red">', false],
+            "<p style=\"content: &quot;a\\\nb&quot;; color: red\">" => ['<p style="content: &quot;ab&quot;; color: red">', false],
+            // cases of CVE-2024-42010 with new lines and tabs between the tokens
+            "<p style=\"background:\n\\0075\\0072\\00006c('//evil.com/test');\tcolor: red\">" => ['<p style="color: red">', null],
+            "<p style=\"background:\t\\75 \\72 \\6C ('/images/img.png'); color: red\">" => ['<p style="color: red">', false],
+            "<p style=\"background:\nu\\r\\l('/images/img2.png'); color: red\">" => ['<p style="color: red">', false],
+            "<p style=\"background:\turl(\n'//żą.ść?data:image&amp;leak'\n); color: red\">" => ['<p style="color: red">', null],
+            "<p style=\"background:\nurl('//data:image&amp;leak'); color: red\">" => ['<p style="color: red">', null],
+            "<p style=\"background:\n\timage-set('//evil.com/img.png' 1x); color: red\">" => ['<p style="color: red">', null],
+            "<p style=\"left:\nexpression(document.body.offsetWidth-20); color: red\">" => ['<p style="color: red">', false],
+            "<p style=\"background:\nnone\n!important\">" => ['<p style="background: none !important">', false],
+        ];
+
+        foreach ($cases as $html => [$expected, $extlinks]) {
+            $washer = new \rcube_washtml();
+            $washed = $washer->wash($html . 'x</p>');
+
+            $this->assertStringContainsString($expected, $washed, $html);
+            if ($extlinks !== null) {
+                $this->assertSame($extlinks, $washer->extlinks, $html);
+            }
+        }
     }
 
     /**
@@ -525,22 +599,34 @@ class WashtmlTest extends TestCase
                 '<svg><defs><filter><feimage x-washed="xlink:href"></feimage></filter></defs></svg>',
             ],
             [
+                '<svg><rect fill="url(http://attacker.com"/></svg>',
+                '<svg><rect x-washed="fill" /></svg>',
+            ],
+            [
+                '<svg><rect fill="u\72l(http://attacker.com"/></svg>',
+                '<svg><rect x-washed="fill" /></svg>',
+            ],
+            [
+                '<svg><rect fill="/**/url(http://attacker.com)"/></svg>',
+                '<svg><rect x-washed="fill" /></svg>',
+            ],
+            [
                 '<svg><animate attributeName="mask" values="url(https://external.site)" fill="freeze" dur="0.1s" /></svg>',
-                '<svg><!-- animate blocked --></svg>',
+                '<svg><animate attributeName="mask" fill="freeze" dur="0.1s" x-washed="values" /></svg>',
             ],
             [
                 '<svg><animate attributeName="mask" values="none;url(https://external.site);url(https://external.site)"'
                     . ' repeatCount="indefinite" dur="1s" /></svg>',
-                '<svg><!-- animate blocked --></svg>',
+                '<svg><animate attributeName="mask" repeatCount="indefinite" dur="1s" x-washed="values" /></svg>',
             ],
             [
                 '<svg><animate attributeName="cursor" attributeType="CSS" values="url(https://external.site),auto"'
                     . ' feel="freeze" dur="1s" /></svg>',
-                '<svg><!-- animate blocked --></svg>',
+                '<svg><animate attributeName="cursor" attributeType="CSS" dur="1s" x-washed="values feel" /></svg>',
             ],
             [
                 '<svg><animate attributeName="fill" values="url(http://external.site)" dur="1s" begin="0s" fill="freeze" /></svg>',
-                '<svg><!-- animate blocked --></svg>',
+                '<svg><animate attributeName="fill" dur="1s" begin="0s" fill="freeze" x-washed="values" /></svg>',
             ],
             [
                 '<svg><rect><animate attributeName="style" values="filter:url(http://attacker.com)" dur="0s" fill="freeze"/></rect></svg>',
@@ -553,6 +639,75 @@ class WashtmlTest extends TestCase
             [
                 '<svg><rect><animate attributeName="style" values="position:fixed;top:0;left:0" dur="0s" fill="freeze"/></rect></svg>',
                 '<svg><rect><animate attributeName="style" values="position: absolute; top: 0; left: 0" dur="0s" fill="freeze" /></rect></svg>',
+            ],
+            [
+                '<svg><rect><animate attributeName="style" by="filter:url(http://attacker.example/track)" dur="0s" fill="freeze"/></rect></svg>',
+                '<svg><rect><animate attributeName="style" dur="0s" fill="freeze" x-washed="by" /></rect></svg>',
+            ],
+            [
+                '<svg><image><animate attributeName="src" values="http://attacker.example/a" dur="1s"/></image></svg>',
+                '<svg><image><animate attributeName="src" dur="1s" x-washed="values" /></image></svg>',
+            ],
+            [
+                '<svg><image><animate attributeName="src" to="http://attacker.example/b" dur="1s"/></image></svg>',
+                '<svg><image><animate attributeName="src" dur="1s" x-washed="to" /></image></svg>',
+            ],
+            [
+                '<svg><image><animate attributeName="src" from="http://attacker.example/c1" to="http://attacker.example/c2" dur="1s"/></image></svg>',
+                '<svg><image><animate attributeName="src" dur="1s" x-washed="from to" /></image></svg>',
+            ],
+            [
+                '<svg><image><set attributeName="src" to="http://attacker.example/d"/></image></svg>',
+                '<svg><image><set attributeName="src" x-washed="to" /></image></svg>',
+            ],
+            [
+                '<svg><image><animate attributeName="src" by="http://attacker.example/a"/></image></svg>',
+                '<svg><image><animate attributeName="src" x-washed="by" /></image></svg>',
+            ],
+            [
+                '<svg><image><animate attributeName="fill" by="url(http://attacker.example/a)"/></image></svg>',
+                '<svg><image><animate attributeName="fill" x-washed="by" /></image></svg>',
+            ],
+            [
+                // FuncIRI smuggled through 'by' on a presentation attribute
+                '<svg><rect><animate attributeName="fill" by="url(http://attacker.example/f)" dur="1s"/></rect></svg>',
+                '<svg><rect><animate attributeName="fill" dur="1s" x-washed="by" /></rect></svg>',
+            ],
+
+            [
+                // FuncIRI smuggled through 'from'
+                '<svg><rect><animate attributeName="fill" from="url(http://attacker.example/g)" dur="1s"/></rect></svg>',
+                '<svg><rect><animate attributeName="fill" dur="1s" x-washed="from" /></rect></svg>',
+            ],
+            [
+                // Hex escape terminated by a space (CSS Syntax L3, 4.3.7)
+                '<svg><rect fill="u\72 l(http://attacker.example/h)"/></svg>',
+                '<svg><rect x-washed="fill" /></svg>',
+            ],
+            [
+                // Zero-padded hex escape
+                '<svg><rect fill="\000075rl(http://attacker.example/i)"/></svg>',
+                '<svg><rect x-washed="fill" /></svg>',
+            ],
+            [
+                // Literal escape: backslash before a non-hex character
+                '<svg><rect fill="u\rl(http://attacker.example/j)"/></svg>',
+                '<svg><rect x-washed="fill" /></svg>',
+            ],
+            [
+                // Several literal escapes combined
+                '<svg><rect fill="\u\r\l(http://attacker.example/k)"/></svg>',
+                '<svg><rect x-washed="fill" /></svg>',
+            ],
+            [
+                // Escaped url() smuggled through a SMIL 'by' attribute
+                '<svg><rect><animate attributeName="fill" by="u\rl(http://attacker.example/l)" dur="1s"/></rect></svg>',
+                '<svg><rect><animate attributeName="fill" dur="1s" x-washed="by" /></rect></svg>',
+            ],
+            [
+                // An escaped "#" starts an identifier, not a color, so this is not a valid paint
+                '<svg><rect fill="\23 ff0000"/></svg>',
+                '<svg><rect x-washed="fill" /></svg>',
             ],
         ];
     }
@@ -603,7 +758,7 @@ class WashtmlTest extends TestCase
             ],
             [
                 '<html><body><img fill=\'asd:url(#asd)" src="x" onerror="alert(1)\' />',
-                '<body><img fill="asd:url(#asd)&quot; src=&quot;x&quot; onerror=&quot;alert(1)" /></body>',
+                '<body><img x-washed="fill" /></body>',
             ],
             [
                 '<html><math href="javascript:alert(location);"><mi>clickme</mi></math>',
@@ -620,6 +775,27 @@ class WashtmlTest extends TestCase
             [
                 '<html><math><ms HREF="javascript:alert(location);">clickme</ms></math>',
                 '<body><math><ms x-washed="href">clickme</ms></math></body>',
+            ],
+            [
+                '<html><body><div style="color:red&amp;#59background:&amp;#117rl(http://ATTACKER/z.gif)"></div>',
+                '<body><div x-washed="style"></div></body>',
+            ],
+            // cases that should pass w/o changes
+            [
+                '<svg><image><animate attributeName="src" values="http://host/a" dur="1s" /></image></svg>',
+                '<svg><image><animate attributeName="src" values="http://host/a" dur="1s" /></image></svg>',
+            ],
+            [
+                '<svg><image><animate attributeName="src" to="http://host/b" dur="1s" /></image></svg>',
+                '<svg><image><animate attributeName="src" to="http://host/b" dur="1s" /></image></svg>',
+            ],
+            [
+                '<svg><image><animate attributeName="src" from="http://host/c1" to="http://host/c2" dur="1s" /></image></svg>',
+                '<svg><image><animate attributeName="src" from="http://host/c1" to="http://host/c2" dur="1s" /></image></svg>',
+            ],
+            [
+                '<svg><image><set attributeName="src" to="http://host/d" /></image></svg>',
+                '<svg><image><set attributeName="src" to="http://host/d" /></image></svg>',
             ],
         ];
     }
@@ -730,17 +906,106 @@ class WashtmlTest extends TestCase
 
         foreach ($html as $item) {
             $washer = new \rcube_washtml();
-            $washed = $washer->wash($item[0]);
+            $washer->wash($item[0]);
 
             $this->assertSame($item[1], $washer->extlinks, "Failed on: {$item[0]}");
         }
 
         foreach ($html as $item) {
             $washer = new \rcube_washtml(['allow_remote' => true]);
-            $washed = $washer->wash($item[0]);
+            $washer->wash($item[0]);
 
             $this->assertFalse($washer->extlinks);
         }
+    }
+
+    /**
+     * Test SVG presentation attributes with CSS values
+     */
+    public function test_svg_presentation_attributes()
+    {
+        $svg = '<svg><defs>'
+            . '<linearGradient id="grad"><stop offset="0" stop-color="#fff" /></linearGradient>'
+            . '<clipPath id="clip"><rect width="10" height="10" /></clipPath>'
+            . '<marker id="arrow"><path d="M0 0 L5 5" /></marker>'
+            . '</defs>'
+            . '<rect width="10" height="10" fill="url(#grad)" stroke="#004400" clip-path="url(#clip)" />'
+            . '<path d="M0 0 L10 10" fill="none" stroke="rgb(0, 0, 255)" marker-start="url(#arrow)" marker-end="url(#arrow)" />'
+            . '<circle r="5" fill="currentColor" stroke="transparent" />'
+            . '</svg>';
+
+        $expected = '<svg><defs>'
+            . '<lineargradient id="v1grad"><stop offset="0" stop-color="#fff" /></lineargradient>'
+            . '<clippath id="v1clip"><rect width="10" height="10" /></clippath>'
+            . '<marker id="v1arrow"><path d="M0 0 L5 5" /></marker>'
+            . '</defs>'
+            . '<rect width="10" height="10" fill="url(&quot;#v1grad&quot;)" stroke="#004400" clip-path="url(&quot;#v1clip&quot;)" />'
+            . '<path d="M0 0 L10 10" fill="none" stroke="rgb(0, 0, 255)" marker-start="url(&quot;#v1arrow&quot;)" marker-end="url(&quot;#v1arrow&quot;)" />'
+            . '<circle r="5" fill="currentColor" stroke="transparent" />'
+            . '</svg>';
+
+        $washer = new \rcube_washtml(['css_prefix' => 'v1']);
+        $washed = $washer->wash($svg);
+
+        $this->assertSame($expected, $washed);
+        $this->assertFalse($washer->extlinks);
+
+        // Values that are not valid for the attribute are dropped
+        $washed = $washer->wash('<svg><rect fill="red !important" stroke="12px" /></svg>');
+        $this->assertSame('<svg><rect x-washed="fill stroke" /></svg>', $washed);
+    }
+
+    /**
+     * Test remote URLs in SVG presentation attributes
+     */
+    public function test_svg_presentation_attributes_remote()
+    {
+        $svg = '<svg><rect fill="url(http://example.test/paint.svg#p)" mask="url(http://example.test/mask.svg#m)" stroke="red" /></svg>';
+
+        $washer = new \rcube_washtml();
+        $washed = $washer->wash($svg);
+
+        $this->assertSame('<svg><rect stroke="red" x-washed="fill mask" /></svg>', $washed);
+        $this->assertTrue($washer->extlinks);
+
+        $washer = new \rcube_washtml(['allow_remote' => true]);
+        $washed = $washer->wash($svg);
+
+        $this->assertSame('<svg><rect fill="url(&quot;http://example.test/paint.svg#p&quot;)"'
+            . ' mask="url(&quot;http://example.test/mask.svg#m&quot;)" stroke="red" /></svg>', $washed);
+        $this->assertFalse($washer->extlinks);
+    }
+
+    /**
+     * Test SVG animation values for the attributes with CSS values
+     */
+    public function test_svg_animation_values()
+    {
+        $svg = '<svg><rect>'
+            . '<animate attributeName="fill" values="red;url(#grad);blue" dur="2s" fill="freeze" />'
+            . '<set attributeName="stroke" to="#004400" begin="1s" />'
+            . '<set attributeName="mask" to="url(http://example.test/mask.svg#m)" />'
+            . '</rect></svg>';
+
+        $washer = new \rcube_washtml(['css_prefix' => 'v1']);
+        $washed = $washer->wash($svg);
+
+        $this->assertSame('<svg><rect>'
+            . '<animate attributeName="fill" values="red;url(&quot;#v1grad&quot;);blue" dur="2s" fill="freeze" />'
+            . '<set attributeName="stroke" to="#004400" begin="1s" />'
+            . '<set attributeName="mask" x-washed="to" />'
+            . '</rect></svg>', $washed);
+        $this->assertTrue($washer->extlinks);
+
+        $washer = new \rcube_washtml(['allow_remote' => true]);
+        $washed = $washer->wash($svg);
+
+        $this->assertStringContainsString('<set attributeName="mask" to="url(&quot;http://example.test/mask.svg#m&quot;)" />', $washed);
+        $this->assertFalse($washer->extlinks);
+
+        // On an animation element 'fill' is not a paint
+        $washed = $washer->wash('<svg><animate attributeName="opacity" from="0" to="1" dur="1s" fill="red" /></svg>');
+        $this->assertSame('<svg><animate attributeName="opacity" from="0" to="1" dur="1s" x-washed="fill" /></svg>', $washed);
     }
 
     public function test_textarea_content_escaping()

@@ -186,9 +186,6 @@ class rcmail_sendmail
             $message_id = $this->rcmail->gen_message_id($from);
         }
 
-        // Don't allow CRLF in subject (#8404)
-        $subject = trim(preg_replace('|\r?\n|', ' ', $subject));
-
         $this->options['dsn_enabled'] = $dsn_enabled;
         $this->options['keep_formatting_enabled'] = $keep_formatting_enabled;
         $this->options['from'] = $from;
@@ -263,6 +260,13 @@ class rcmail_sendmail
 
             if (!empty($draft_info)) {
                 $headers['X-Draft-Info'] = $this->draftinfo_encode($draft_info);
+            }
+        }
+
+        // For security reasons do not allow new-line characters in headers
+        foreach ($headers as $idx => $value) {
+            if (is_string($value)) {
+                $headers[$idx] = trim(preg_replace('/[\r\n\t\s]+/', ' ', $value));
             }
         }
 
@@ -538,7 +542,7 @@ class rcmail_sendmail
                     $msg_file = rcube_utils::temp_filename('msg');
                     $msg = $message->saveMessageBody($msg_file);
 
-                    if (!is_a($msg, 'PEAR_Error')) {
+                    if (!$msg instanceof \PEAR_Error) {
                         $this->temp_files[$msg_id] = $msg_file;
                         $this->rcmail->add_shutdown_function(static function () use ($msg_file) { @unlink($msg_file); });
                     }
@@ -551,7 +555,7 @@ class rcmail_sendmail
                     $msg = $message->getMessage();
                 }
 
-                if (is_a($msg, 'PEAR_Error')) {
+                if ($msg instanceof \PEAR_Error) {
                     rcube::raise_error([
                         'code' => 650,
                         'message' => 'Could not create message: ' . $msg->getMessage(),
@@ -587,25 +591,29 @@ class rcmail_sendmail
     public function header_received()
     {
         if ($this->rcmail->config->get('http_received_header')) {
-            $nldlm = "\r\n\t";
             $http_header = 'from ';
+            $host = rcube_utils::server_name('HTTP_HOST');
+
+            // Only trusted hosts
+            if (!$this->rcmail->config->get('trusted_host_patterns')) {
+                $host = 'localhost';
+            }
 
             // FROM/VIA
-            if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-                $hosts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'], 2);
-                $http_header .= $this->received_host($hosts[0]) . $nldlm . ' via ';
+            if (($addr = rcube_utils::remote_addr()) && $addr != $_SERVER['REMOTE_ADDR']) {
+                $http_header .= $this->received_host($addr) . ' via ';
             }
 
             $http_header .= $this->received_host($_SERVER['REMOTE_ADDR']);
 
             // BY
-            $http_header .= $nldlm . 'by ' . rcube_utils::server_name('HTTP_HOST');
+            $http_header .= ' by ' . $host;
 
             // WITH
-            $http_header .= $nldlm . 'with HTTP (' . $_SERVER['SERVER_PROTOCOL']
+            $http_header .= ' with HTTP (' . $_SERVER['SERVER_PROTOCOL']
                 . ' ' . $_SERVER['REQUEST_METHOD'] . '); ' . date('r');
 
-            return wordwrap($http_header, 69, $nldlm);
+            return wordwrap($http_header, 69, "\r\n\t");
         }
 
         return null;
@@ -700,7 +708,7 @@ class rcmail_sendmail
                 $hash = md5($data) . '@' . $domain;
                 $mime_type = $matches[2][$idx][0];
 
-                if (empty($mime_type)) {
+                if (empty($mime_type) || !rcube_mime::is_mimetype_valid($mime_type)) {
                     $mime_type = rcube_mime::image_content_type($data);
                 }
 
@@ -791,6 +799,7 @@ class rcmail_sendmail
                     $name = \Mail_mimePart::encodeMB($name, $charset, 'base64');
                 } else {
                     $name = stripcslashes($name);
+                    $name = preg_replace('/[\x00-\x1F]+/', ' ', $name);
                 }
 
                 $address = rcube_utils::idn_to_ascii(trim($address, '<>'));
@@ -1478,7 +1487,7 @@ class rcmail_sendmail
         }
 
         $out = $form_start ? "{$form_start}\n" : '';
-        $out .= $selector->show((int) $sel);
+        $out .= $selector->show($sel);
         $out .= $form_end ? "\n{$form_end}" : '';
 
         return $out;

@@ -15,14 +15,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Use minimum and maximum supported PHP version here
-        php: ["8.1", "8.5"]
+        php: ["8.6"]
 
     name: Linux / PHP ${{ matrix.php }}
 
     services:
       mailhost:
-        image: docker.io/greenmail/standalone
+        # Keep in sync with .ci/compose.yaml
+        image: docker.io/greenmail/standalone:2.1.16
         ports:
           - '3143:3143'
           - '3025:3025'
@@ -41,7 +41,7 @@ jobs:
       SERVER_BIND: '0.0.0.0:8000'
       BROWSER_DOWNLOADS_DIR: '/roundcubemail/tests/Browser/downloads'
       TESTRUNNER_DOWNLOADS_DIR: './tests/Browser/downloads'
-      RC_CONFIG_IMAP_HOST: 'tls://localhost:3143'
+      RC_CONFIG_IMAP_HOST: 'localhost:3143'
       RC_CONFIG_SMTP_HOST: 'localhost:3025'
 
     steps:

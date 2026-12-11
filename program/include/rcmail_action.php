@@ -821,7 +821,7 @@ abstract class rcmail_action
 
                 if ($uid == '*') {
                     $result[$mbox] = $uid;
-                } elseif (preg_match('/^[0-9:.]+$/', $uid)) {
+                } elseif (preg_match('/^[0-9:.]+\z/', $uid)) {
                     $result[$mbox][] = $uid;
                 }
             }
@@ -1093,7 +1093,7 @@ abstract class rcmail_action
         $pos = strpos($folder, $delm);
 
         if ($is_special) {
-            $name = $pos !== false ? substr($folder, $pos + 1) : $folder;
+            $name = rcube_charset::convert($pos !== false ? substr($folder, $pos + 1) : $folder, 'UTF7-IMAP');
         } elseif ($pos !== false) {
             $tokens = explode($delm, $folder);
             $subFolders = array_pop($tokens);
@@ -1115,7 +1115,7 @@ abstract class rcmail_action
 
             // sometimes folder has a delimiter as the last character
             if (!strlen($subFolders)) {
-                $virtual = false;
+                // $virtual = false;
             } elseif (!isset($arrFolders[$currentFolder])) {
                 $virtual = true;
             } else {
@@ -1150,7 +1150,6 @@ abstract class rcmail_action
         $storage = $rcmail->get_storage();
 
         $maxlength = intval($attrib['maxlength']);
-        $realnames = (bool) $attrib['realnames'];
         $msgcounts = $storage->get_cache('messagecount');
         $collapsed = (string) $rcmail->config->get('collapsed_folders');
         $realnames = (bool) $rcmail->config->get('show_real_foldernames');

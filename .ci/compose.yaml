@@ -1,6 +1,8 @@
 services:
   mailhost:
-    image: docker.io/greenmail/standalone
+    # Pinned: GreenMail 2.1.17 double-encodes 8-bit header values in
+    # BODY[HEADER.FIELDS] responses, which breaks the message rendering tests.
+    image: docker.io/greenmail/standalone:2.1.16
     environment:
       GREENMAIL_OPTS: '-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled -Dgreenmail.preload.dir=/emails'
     volumes:
@@ -31,7 +33,7 @@ services:
       SERVER_BIND: '0.0.0.0:8000'
       BROWSER_DOWNLOADS_DIR: '/downloads'
       TESTRUNNER_DOWNLOADS_DIR: './tests/Browser/downloads'
-      RC_CONFIG_IMAP_HOST: 'tls://mailhost:3143'
+      RC_CONFIG_IMAP_HOST: 'mailhost:3143'
       RC_CONFIG_SMTP_HOST: 'mailhost:3025'
       COMPOSER_ARGS: ${COMPOSER_ARGS:-}
     working_dir: /work
@@ -54,7 +56,7 @@ services:
     image: ${ROUNDCUBEMAIL_IMAGE_TESTRUNNER:-ghcr.io/roundcube/roundcubemail-testrunner:php8.3}
     environment:
       COMPOSER_ARGS: ${COMPOSER_ARGS:-}
-      RC_CONFIG_IMAP_HOST: 'tls://mailhost:3143'
+      RC_CONFIG_IMAP_HOST: 'mailhost:3143'
     volumes:
       - '..:/app'
     command:

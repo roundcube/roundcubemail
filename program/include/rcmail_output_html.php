@@ -912,8 +912,8 @@ class rcmail_output_html extends rcmail_output
     /**
      * Modify path by adding URL prefix if configured
      *
-     * @param string $path    Asset path
-     * @param bool   $abs_url Pass to self::abs_url() first
+     * @param ?string $path    Asset path
+     * @param bool    $abs_url Pass to self::abs_url() first
      *
      * @return string Asset path
      */
@@ -921,6 +921,10 @@ class rcmail_output_html extends rcmail_output
     {
         // iframe content can't be in a different domain
         // @TODO: check if assets are on a different domain
+
+        if ($path === '' || $path === null) {
+            return '';
+        }
 
         if ($abs_url) {
             $path = $this->abs_url($path, true);
@@ -1024,7 +1028,6 @@ class rcmail_output_html extends rcmail_output
      */
     protected function file_mod($file)
     {
-        $fs = false;
         $ext = substr($file, strrpos($file, '.') + 1);
 
         // use minified file if exists (not in development mode)
@@ -2286,7 +2289,6 @@ class rcmail_output_html extends rcmail_output
 
         // set autocomplete attribute
         $user_attrib = $autocomplete > 0 ? [] : ['autocomplete' => 'off'];
-        $host_attrib = $autocomplete > 0 ? [] : ['autocomplete' => 'off'];
         $pass_attrib = $autocomplete > 1 ? [] : ['autocomplete' => 'off'];
 
         if ($username_filter && strtolower($username_filter) == 'email') {
@@ -2301,7 +2303,6 @@ class rcmail_output_html extends rcmail_output
             + $attrib + $user_attrib);
         $input_pass = new html_passwordfield(['name' => '_pass', 'id' => 'rcmloginpwd', 'required' => 'required']
             + $attrib + $pass_attrib);
-        $input_host = null;
 
         $form_content = [
             'hidden' => [
@@ -2334,23 +2335,18 @@ class rcmail_output_html extends rcmail_output
                     break;
                 }
             }
+
+            if ($input_host) {
+                $form_content['inputs']['host'] = [
+                    'title' => html::label('rcmloginhost', html::quote($this->app->gettext('server'))),
+                    'content' => $input_host->show(rcube_utils::get_input_string('_host', rcube_utils::INPUT_GPC)),
+                ];
+            }
         } elseif (is_array($default_host) && ($host = key($default_host)) !== null) {
             $val = is_numeric($host) ? $default_host[$host] : $host;
             $input_host = new html_hiddenfield(['name' => '_host', 'id' => 'rcmloginhost', 'value' => $val] + $attrib);
 
             $form_content['hidden']['host'] = $input_host->show();
-            $input_host = null;
-        } elseif (empty($default_host)) {
-            $input_host = new html_inputfield(['name' => '_host', 'id' => 'rcmloginhost', 'class' => 'form-control']
-                + $attrib + $host_attrib);
-        }
-
-        // add host selection row
-        if (is_object($input_host)) {
-            $form_content['inputs']['host'] = [
-                'title' => html::label('rcmloginhost', html::quote($this->app->gettext('server'))),
-                'content' => $input_host->show(rcube_utils::get_input_string('_host', rcube_utils::INPUT_GPC)),
-            ];
         }
 
         if (isset($attrib['submit']) && rcube_utils::get_boolean($attrib['submit'])) {

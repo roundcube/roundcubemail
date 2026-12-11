@@ -84,6 +84,29 @@ class VCardTest extends TestCase
     }
 
     /**
+     * A single backslash at the end of a value has nothing to escape
+     */
+    public function test_parse_trailing_backslash()
+    {
+        $input = "BEGIN:VCARD\nVERSION:3.0\nN:last;first\\\nFN:test\\\nNOTE:a\\\\\\\nURL:http://domain.tld\\\nEND:VCARD\n";
+
+        $vcards = \rcube_vcard::import($input);
+
+        $this->assertCount(1, $vcards, 'Detected 1 vcard');
+
+        $vcard = $vcards[0]->get_assoc();
+
+        $this->assertSame('test', $vcard['name'], 'Drop trailing backslash');
+        $this->assertSame('first', $vcard['firstname'], 'Drop trailing backslash');
+        $this->assertSame('a\\', $vcard['notes'][0], 'Decode backslash character, drop trailing backslash');
+        $this->assertSame('http://domain.tld', $vcard['website:other'][0], 'Drop trailing backslash');
+
+        $vcard = new \rcube_vcard($input);
+
+        $this->assertSame($vcards[0]->get_assoc(), $vcard->get_assoc());
+    }
+
+    /**
      * Some Apple vCard quirks (#1489993)
      */
     public function test_parse_six()
@@ -100,6 +123,30 @@ class VCardTest extends TestCase
         $result = $vcard->get_assoc();
 
         $this->assertCount(1, $result['address:work'], 'ITEM1.-prefixed entry');
+    }
+
+    /**
+     * RFC 6350 allows any group name as a 'group.' prefix on properties
+     * (e.g. HOME.EMAIL or group1.TEL), not only the Apple-style 'item\d.'
+     * prefix. Such grouped properties must be parsed, not silently dropped.
+     */
+    public function test_parse_group_prefix()
+    {
+        $vcard = new \rcube_vcard("BEGIN:VCARD\n"
+            . "VERSION:3.0\n"
+            . "N:Doe;Jane;;;\n"
+            . "FN:Jane Doe\n"
+            . "HOME.EMAIL:jane@example.com\n"
+            . "group1.TEL:+1234567890\n"
+            . 'END:VCARD'
+        );
+
+        $this->assertSame('jane@example.com', $vcard->email[0], 'Parse group-prefixed EMAIL');
+
+        $result = $vcard->get_assoc();
+
+        $this->assertSame('jane@example.com', $result['email:other'][0], 'Group-prefixed EMAIL in assoc data');
+        $this->assertSame('+1234567890', $result['phone:other'][0], 'Group-prefixed TEL in assoc data');
     }
 
     /**
@@ -249,5 +296,128 @@ class VCardTest extends TestCase
         $result = $vcard->export();
 
         $this->assertSame($result, "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:\r\nN:;;;;\r\nEND:VCARD");
+    }
+
+    /**
+     * A folded continuation line whose content equals END:VCARD (or surrounding
+     * whitespace around the real boundary) must not break block detection (#9593)
+     */
+    public function test_import_continuation_endvcard()
+    {
+        // The NOTE value is folded (RFC 2426) so its continuation line starts
+        // with a space and reads " END:VCARD". It must not end the first card,
+        // and the following card must still be detected.
+        $input = "BEGIN:VCARD\r\n"
+            . "VERSION:3.0\r\n"
+            . "FN:First Card\r\n"
+            . "N:Card;First;;;\r\n"
+            . "NOTE:This note folds onto a line reading\r\n"
+            . " END:VCARD\r\n"
+            . "EMAIL:first@example.com\r\n"
+            . "END:VCARD\r\n"
+            . "BEGIN:VCARD\r\n"
+            . "VERSION:3.0\r\n"
+            . "FN:Second Card\r\n"
+            . "N:Card;Second;;;\r\n"
+            . "END:VCARD\r\n";
+
+        $vcards = \rcube_vcard::import($input);
+
+        $this->assertCount(2, $vcards, 'Both vcards detected despite folded END:VCARD');
+        $this->assertSame('First Card', $vcards[0]->displayname, 'First card parsed fully');
+        $this->assertSame('Second Card', $vcards[1]->displayname, 'Second card still detected');
+
+        $assoc = $vcards[0]->get_assoc();
+        // The folded line is unfolded (RFC 2426 strips the single leading space).
+        $this->assertSame('This note folds onto a line readingEND:VCARD', $assoc['notes'][0], 'Folded NOTE value preserved');
+        $this->assertSame('first@example.com', $assoc['email:other'][0], 'EMAIL after folded line preserved');
+    }
+
+    /**
+     * Apple item labels (itemN.X-ABLabel) become the type of the itemN property
+     * before them, X-ABRELATEDNAMES becomes an X-<label> property (#10423)
+     */
+    public function test_cleanup_item_labels()
+    {
+        $input = "BEGIN:VCARD\n"
+            . "VERSION:3.0\n"
+            . "N:Doe;Jane;;;\n"
+            . "FN:Jane Doe\n"
+            . "item1.TEL;type=pref:+49 1** 0000001\n"
+            . "item2.EMAIL;type=INTERNET:jane@example.com\n"
+            . "item1.X-ABLabel:_\$!<Mobile>!\$_\n"
+            . "item3.Url:http\\://example.com\n"
+            . "item4.TEL:+49 1** 0000004\n"
+            . "ITEM3.x-ablabel:blog\n"
+            . "item5.X-ABLabel:early\n"
+            . "item5.TEL:+49 1** 0000005\n"
+            . "item10.TEL:+49 1** 0000010\n"
+            . "item6.TEL:+49 1** 0000006\n"
+            . "item6.X-ABLabel:first\n"
+            . "item6.TEL:+49 1** 0000007\n"
+            . "item6.X-ABLabel:second\n"
+            . "item7.EMAIL:a@example.com\n"
+            . "item7.EMAIL:b@example.com\n"
+            . "item7.X-ABLabel:work\n"
+            . "item8.X-ABRELATEDNAMES;type=pref:Bob Doe\n"
+            . "item8.X-ABLabel:_\$!<Spouse>!\$_\n"
+            . "item9.X-ABRELATEDNAMES:Ann Doe\n"
+            . "END:VCARD\n";
+
+        $expected = "BEGIN:VCARD\n"
+            . "VERSION:3.0\n"
+            . "N:Doe;Jane;;;\n"
+            . "FN:Jane Doe\n"
+            . "TEL;type=Mobile;type=pref:+49 1** 0000001\n"
+            . "EMAIL;type=INTERNET:jane@example.com\n"
+            . "Url;type=blog:http\\://example.com\n"
+            . "TEL:+49 1** 0000004\n"
+            . "TEL:+49 1** 0000005\n"
+            . "TEL:+49 1** 0000010\n"
+            . "TEL;type=first:+49 1** 0000006\n"
+            . "TEL;type=second:+49 1** 0000007\n"
+            . "EMAIL;type=work:a@example.com\n"
+            . "EMAIL:b@example.com\n"
+            . "X-SPOUSE;type=pref:Bob Doe\n"
+            . "END:VCARD\n";
+
+        $this->assertSame($expected, \rcube_vcard::cleanup($input));
+        $this->assertSame(str_replace("\n", "\r\n", $expected), \rcube_vcard::cleanup(str_replace("\n", "\r\n", $input)));
+
+        $result = (new \rcube_vcard($input))->get_assoc();
+
+        $this->assertSame(['+49 1** 0000001'], $result['phone:mobile']);
+        $this->assertSame(['+49 1** 0000004', '+49 1** 0000005', '+49 1** 0000010'], $result['phone:other']);
+        $this->assertSame(['+49 1** 0000006'], $result['phone:first']);
+        $this->assertSame(['+49 1** 0000007'], $result['phone:second']);
+        $this->assertSame(['http://example.com'], $result['website:blog']);
+        $this->assertSame(['a@example.com'], $result['email:work']);
+        $this->assertSame(['b@example.com'], $result['email:other']);
+        $this->assertSame(['Bob Doe'], $result['spouse:pref']);
+    }
+
+    /**
+     * Many itemN properties without a label are kept as they are (#10423)
+     */
+    public function test_parse_unlabeled_items()
+    {
+        $phones = [];
+        $input = "BEGIN:VCARD\nVERSION:3.0\nN:Doe;Jane;;;\nFN:Jane Doe\n";
+
+        for ($i = 1; $i <= 50; $i++) {
+            $phones[] = sprintf('+49 1** %07d', $i);
+            $input .= 'item1.TEL:' . end($phones) . "\n";
+        }
+
+        $input .= "item1.X-ABRELATEDNAMES:Ann Doe\n"
+            . "item2.EMAIL:jane@example.com\n"
+            . "item2.X-ABLabel:_\$!<Work>!\$_\n"
+            . "END:VCARD\n";
+
+        $result = (new \rcube_vcard($input))->get_assoc();
+
+        $this->assertSame($phones, $result['phone:other']);
+        $this->assertSame(['jane@example.com'], $result['email:work']);
+        $this->assertSame(['name', 'firstname', 'surname', 'phone:other', 'email:work'], array_keys($result));
     }
 }

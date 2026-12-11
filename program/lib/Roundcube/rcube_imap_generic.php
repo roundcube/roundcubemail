@@ -133,50 +133,54 @@ class rcube_imap_generic
             return false;
         }
 
+        $res = 0;
+        $position = 0;
+        $len = 0;
+
+        while (preg_match('/\{([0-9]+)\}\r\n/m', $string, $matches, \PREG_OFFSET_CAPTURE, $position + $len) === 1) {
+            $match = $matches[0][0]; // the whole match
+            $match_position = $matches[0][1]; // position of the match
+            $match_len = strlen($match); // length of the whole match
+            $len = (int) $matches[1][0]; // length of the next literal
+
+            // LITERAL+/LITERAL- support
+            $literal_plus = !empty($this->prefs['literal+']) || (!empty($this->prefs['literal-']) && $len <= 4096);
+
+            if ($literal_plus) {
+                $match = str_replace('}', '+}', $match);
+            }
+
+            $line = substr($string, $position, $match_position - $position) . $match;
+
+            $bytes = $this->putLine($line, false, $anonymized);
+            if ($bytes === false) {
+                return false;
+            }
+
+            $res += $bytes;
+
+            if (!$literal_plus) {
+                $line = $this->readLine(1000);
+                // handle error in command
+                if (!isset($line[0]) || $line[0] != '+') {
+                    return false;
+                }
+            }
+
+            $position = $match_position + $match_len;
+        }
+
         if ($endln) {
             $string .= "\r\n";
         }
 
-        $res = 0;
-        if ($parts = preg_split('/(\{[0-9]+\}\r\n)/m', $string, -1, \PREG_SPLIT_DELIM_CAPTURE)) {
-            for ($i = 0, $cnt = count($parts); $i < $cnt; $i++) {
-                if ($i + 1 < $cnt && preg_match('/^\{([0-9]+)\}\r\n$/', $parts[$i + 1], $matches)) {
-                    // LITERAL+/LITERAL- support
-                    $literal_plus = false;
-                    if (
-                        !empty($this->prefs['literal+'])
-                        || (!empty($this->prefs['literal-']) && $matches[1] <= 4096)
-                    ) {
-                        $parts[$i + 1] = sprintf("{%d+}\r\n", $matches[1]);
-                        $literal_plus = true;
-                    }
-
-                    $bytes = $this->putLine($parts[$i] . $parts[$i + 1], false, $anonymized);
-                    if ($bytes === false) {
-                        return false;
-                    }
-
-                    $res += $bytes;
-
-                    // don't wait if server supports LITERAL+ capability
-                    if (!$literal_plus) {
-                        $line = $this->readLine(1000);
-                        // handle error in command
-                        if (!isset($line[0]) || $line[0] != '+') {
-                            return false;
-                        }
-                    }
-
-                    $i++;
-                } else {
-                    $bytes = $this->putLine($parts[$i], false, $anonymized);
-                    if ($bytes === false) {
-                        return false;
-                    }
-
-                    $res += $bytes;
-                }
+        if ($position < strlen($string)) {
+            $bytes = $this->putLine($position ? substr($string, $position) : $string, false, $anonymized);
+            if ($bytes === false) {
+                return false;
             }
+
+            $res += $bytes;
         }
 
         return $res;
@@ -320,19 +324,19 @@ class rcube_imap_generic
      */
     protected function readReply(&$untagged = null)
     {
-        $untagged = []; // @phpstan-ignore-line
+        $untagged_lines = [];
 
         while (true) {
             $line = trim($this->readLine(1024));
             // store untagged response lines
             if (isset($line[0]) && $line[0] == '*') {
-                $untagged[] = $line; // @phpstan-ignore-line
+                $untagged_lines[] = $line;
             } else {
                 break;
             }
         }
 
-        $untagged = count($untagged) > 0 ? implode("\n", $untagged) : null;
+        $untagged = count($untagged_lines) > 0 ? implode("\n", $untagged_lines) : null;
 
         return $line;
     }
@@ -347,6 +351,11 @@ class rcube_imap_generic
      */
     protected function parseResult($string, $err_prefix = '')
     {
+        if ($string === '' && $this->eof()) {
+            $this->error = ($err_prefix ?: '') . 'Connection error';
+            return $this->errornum = self::ERROR_UNKNOWN;
+        }
+
         if (preg_match('/^[a-z0-9*]+ (OK|NO|BAD|BYE)(.*)$/i', trim($string), $matches)) {
             $res = strtoupper($matches[1]);
             $str = trim($matches[2]);
@@ -391,6 +400,26 @@ class rcube_imap_generic
         }
 
         return self::ERROR_UNKNOWN;
+    }
+
+    /**
+     * Reads server reply expecting a command continuation response
+     *
+     * @param string $reply The reply line
+     *
+     * @return int Response status
+     */
+    protected function expectReadyResponse(&$reply = ''): int
+    {
+        $reply = $this->readReply();
+
+        if (!strlen($reply) || $reply[0] != '+') {
+            return $this->parseResult($reply);
+        }
+
+        $reply = substr($reply, 2);
+
+        return self::ERROR_OK;
     }
 
     /**
@@ -560,12 +589,8 @@ class rcube_imap_generic
             }
 
             $this->putLine($this->nextTag() . " AUTHENTICATE {$type}");
-            $line = trim($this->readReply());
-
-            if ($line[0] == '+') {
-                $challenge = substr($line, 2);
-            } else {
-                return $this->parseResult($line);
+            if ($err = $this->expectReadyResponse($challenge)) {
+                return $err;
             }
 
             if ($type == 'CRAM-MD5') {
@@ -616,14 +641,12 @@ class rcube_imap_generic
 
                 // send result
                 $this->putLine($reply, true, true);
-                $line = trim($this->readReply());
 
-                if ($line[0] != '+') {
-                    return $this->parseResult($line);
+                if ($err = $this->expectReadyResponse($challenge)) {
+                    return $err;
                 }
 
                 // check response
-                $challenge = substr($line, 2);
                 $challenge = base64_decode($challenge);
                 if (!str_contains($challenge, 'rspauth=')) {
                     return $this->setError(self::ERROR_BAD,
@@ -660,7 +683,7 @@ class rcube_imap_generic
                 $gssapicontext->acquireCredentials($ccache);
 
                 $token = '';
-                $success = $gssapicontext->initSecContext($this->prefs['gssapi_context'], '', 0, 0, $token);
+                $gssapicontext->initSecContext($this->prefs['gssapi_context'], '', 0, 0, $token);
                 $token = base64_encode($token);
             } catch (\Exception $e) {
                 trigger_error($e->getMessage(), \E_USER_WARNING);
@@ -668,13 +691,11 @@ class rcube_imap_generic
             }
 
             $this->putLine($this->nextTag() . ' AUTHENTICATE GSSAPI ' . $token);
-            $line = trim($this->readReply());
-
-            if ($line[0] != '+') {
-                return $this->parseResult($line);
+            if ($err = $this->expectReadyResponse($line)) {
+                return $err;
             }
 
-            $itoken = base64_decode(substr($line, 2));
+            $itoken = base64_decode($line);
             $otoken = null;
 
             try {
@@ -727,10 +748,8 @@ class rcube_imap_generic
                     self::COMMAND_LASTLINE | self::COMMAND_CAPABILITY | self::COMMAND_ANONYMIZED);
             } else {
                 $this->putLine($this->nextTag() . ' AUTHENTICATE PLAIN');
-                $line = trim($this->readReply());
-
-                if ($line[0] != '+') {
-                    return $this->parseResult($line);
+                if ($err = $this->expectReadyResponse()) {
+                    return $err;
                 }
 
                 // send result, get reply and process it
@@ -741,16 +760,14 @@ class rcube_imap_generic
         } elseif ($type == 'LOGIN') {
             $this->putLine($this->nextTag() . ' AUTHENTICATE LOGIN');
 
-            $line = trim($this->readReply());
-            if ($line[0] != '+') {
-                return $this->parseResult($line);
+            if ($err = $this->expectReadyResponse()) {
+                return $err;
             }
 
             $this->putLine(base64_encode($user), true, true);
 
-            $line = trim($this->readReply());
-            if ($line[0] != '+') {
-                return $this->parseResult($line);
+            if ($err = $this->expectReadyResponse()) {
+                return $err;
             }
 
             // send result, get reply and process it
@@ -766,7 +783,7 @@ class rcube_imap_generic
 
             $line = trim($this->readReply());
 
-            if ($line[0] == '+') {
+            if (strlen($line) && $line[0] == '+') {
                 // send empty line
                 $this->putLine('', true, true);
                 $line = $this->readReply();
@@ -1098,7 +1115,13 @@ class rcube_imap_generic
         }
 
         // TLS connection
-        if ($ssl_mode == 'tls' && $this->getCapability('STARTTLS')) {
+        if ($ssl_mode == 'tls') {
+            if (!$this->getCapability('STARTTLS')) {
+                $this->setError(self::ERROR_BAD, 'STARTTLS is not supported by the server');
+                $this->closeConnection();
+                return false;
+            }
+
             $res = $this->execute('STARTTLS');
 
             if (empty($res) || $res[0] != self::ERROR_OK) {
@@ -1334,7 +1357,7 @@ class rcube_imap_generic
             $result = [];
             $response = substr($response, 9); // remove prefix "* STATUS "
 
-            [$mbox, $items] = $this->tokenizeResponse($response, 2);
+            [/* mbox */, $items] = $this->tokenizeResponse($response, 2);
 
             // Fix for #1487859. Some buggy server returns not quoted
             // folder name with spaces. Let's try to handle this situation
@@ -1920,10 +1943,9 @@ class rcube_imap_generic
         }
 
         $encoding = $encoding ? trim($encoding) : 'US-ASCII';
-        $criteria = $criteria ? 'ALL ' . trim($criteria) : 'ALL';
 
         [$code, $response] = $this->execute($return_uid ? 'UID SORT' : 'SORT',
-            ["({$field})", $encoding, $criteria]);
+            ["({$field})", $encoding, $criteria ?: 'ALL']);
 
         if ($code != self::ERROR_OK) {
             $response = null;
@@ -1958,10 +1980,9 @@ class rcube_imap_generic
 
         $encoding = $encoding ? trim($encoding) : 'US-ASCII';
         $algorithm = $algorithm ? trim($algorithm) : 'REFERENCES';
-        $criteria = $criteria ? 'ALL ' . trim($criteria) : 'ALL';
 
         [$code, $response] = $this->execute($return_uid ? 'UID THREAD' : 'THREAD',
-            [$algorithm, $encoding, $criteria]);
+            [$algorithm, $encoding, $criteria ?: 'ALL']);
 
         if ($code != self::ERROR_OK) {
             $response = null;
@@ -2000,7 +2021,6 @@ class rcube_imap_generic
         }
 
         $esearch = empty($items) ? false : $this->getCapability('ESEARCH');
-        $criteria = trim($criteria);
         $params = '';
 
         // RFC4731: ESEARCH
@@ -2073,7 +2093,7 @@ class rcube_imap_generic
             if ($message_set === '' || $message_set === 'INVALID') {
                 return false;
             }
-        } elseif (empty($message_set)) {
+        } elseif (empty($message_set) || preg_match('/[^0-9:,*]/', (string) $message_set)) {
             return false;
         } elseif (strpos($message_set, ':')) {
             [$from_idx, $to_idx] = explode(':', $message_set);
@@ -2333,6 +2353,10 @@ class rcube_imap_generic
             $flag = $this->flags[strtoupper($flag)];
         }
 
+        if (preg_match('/[\x00-\x20\x7f(){"*%]/', $flag)) {
+            return false;
+        }
+
         // if PERMANENTFLAGS is not specified all flags are allowed
         if (!empty($this->data['PERMANENTFLAGS'])
             && !in_array($flag, (array) $this->data['PERMANENTFLAGS'])
@@ -2494,11 +2518,15 @@ class rcube_imap_generic
             if (preg_match('/^\* ([0-9]+) FETCH/', $line, $m)) {
                 $id = intval($m[1]);
 
-                $result[$id] = new rcube_message_header();
-                $result[$id]->id = $id;
-                $result[$id]->subject = '';
-                $result[$id]->messageID = 'mid:' . $id;
-                $result[$id]->folder = $mailbox;
+                // A later unsolicited FETCH may contain only updated flags.
+                // Keep the message data already received for this sequence number.
+                if (!isset($result[$id])) {
+                    $result[$id] = new rcube_message_header();
+                    $result[$id]->id = $id;
+                    $result[$id]->subject = '';
+                    $result[$id]->messageID = 'mid:' . $id;
+                    $result[$id]->folder = $mailbox;
+                }
 
                 $headers = null;
                 $line = substr($line, strlen($m[0]) + 2);
@@ -2516,6 +2544,8 @@ class rcube_imap_generic
                         $result[$id]->date = $value;
                         $result[$id]->timestamp = rcube_utils::strtotime($value);
                     } elseif ($name == 'FLAGS') {
+                        // FLAGS is a complete replacement, including an empty list.
+                        $result[$id]->flags = [];
                         if (!empty($value)) {
                             foreach ((array) $value as $flag) {
                                 $flag = str_replace(['$', '\\'], '', $flag);
@@ -2793,17 +2823,41 @@ class rcube_imap_generic
      */
     public function fetchMIMEHeaders($mailbox, $uid, $parts, $mime = true)
     {
+        if (preg_match('/[^0-9:,*]/', (string) $uid)) {
+            return false;
+        }
+
         if (!$this->select($mailbox)) {
             return false;
         }
 
         $parts = (array) $parts;
+
+        if (empty($parts)) {
+            return [];
+        }
+
+        // Split a long request: RFC 7162 (Section 4) recommends command lines of at most
+        // about 8192 octets, Exchange refuses a command over 10240 bytes by default.
+        // An item takes up to 20 bytes plus its part identifier.
+        $limit = max(1, intdiv(8000, 20 + max(array_map('strlen', $parts))));
+
+        if (count($parts) > $limit) {
+            $result = [];
+            foreach (array_chunk($parts, $limit) as $chunk) {
+                $result += $this->fetchMIMEHeaders($mailbox, $uid, $chunk, $mime) ?: [];
+            }
+
+            return $result;
+        }
+
         $key = $this->nextTag();
         $peeks = [];
         $type = $mime ? 'MIME' : 'HEADER';
 
         // format request
         foreach ($parts as $part) {
+            $part = preg_replace('/[\r\n]+/', ' ', (string) $part); // sanitize input
             $peeks[] = "BODY.PEEK[{$part}.{$type}]";
         }
 
@@ -2823,6 +2877,14 @@ class rcube_imap_generic
                 $line = ltrim(substr($line, strlen($m[0])));
                 while (preg_match('/^\s*BODY\[([0-9\.]+)\.' . $type . '\]/', $line, $matches)) {
                     $line = substr($line, strlen($matches[0]));
+
+                    // an empty (or missing) section can be NIL or "", followed by the next item
+                    if (preg_match('/^\s*(NIL|"")/i', $line, $empty)) {
+                        $result[$matches[1]] = '';
+                        $line = substr($line, strlen($empty[0]));
+                        continue;
+                    }
+
                     $result[$matches[1]] = trim($this->multLine($line));
                     $line = $this->readLine(1024);
                 }
@@ -2848,6 +2910,10 @@ class rcube_imap_generic
     public function handlePartBody($mailbox, $id, $is_uid = false, $part = '', $encoding = null, $print = null,
         $file = null, $formatted = false, $max_bytes = 0)
     {
+        if (preg_match('/[^0-9:,*]/', (string) $id)) {
+            return false;
+        }
+
         if (!$this->select($mailbox)) {
             return false;
         }
@@ -2857,6 +2923,7 @@ class rcube_imap_generic
         $result = false;
         $found = false;
         $mode = 0;
+        $part = preg_replace('/[\r\n]+/', ' ', (string) $part); // sanitize input
 
         do {
             if (!$initiated) {
@@ -2878,7 +2945,7 @@ class rcube_imap_generic
                 }
 
                 // Use BINARY extension when possible (and safe)
-                $binary = $binary && $mode && preg_match('/^[0-9.]+$/', (string) $part) && $this->hasCapability('BINARY');
+                $binary = $binary && $mode && preg_match('/^[0-9.]+$/', $part) && $this->hasCapability('BINARY');
                 $fetch_mode = $binary ? 'BINARY' : 'BODY';
                 $partial = $max_bytes ? sprintf('<0.%d>', $max_bytes) : '';
 
@@ -2909,7 +2976,6 @@ class rcube_imap_generic
             }
 
             // handle UNKNOWN-CTE response - RFC 3516, try again with standard BODY request
-            // @phpstan-ignore-next-line
             if ($binary && !$found && preg_match('/^' . $key . ' NO \[(UNKNOWN-CTE|PARSE)\]/i', $line)) {
                 $binary = $initiated = false;
                 continue;
@@ -2994,7 +3060,7 @@ class rcube_imap_generic
                     }
                 }
             }
-        } while (!$initiated || !$this->startsWith($line, $key, true)); // @phpstan-ignore-line
+        } while (!$initiated || !$this->startsWith($line, $key, true));
 
         if ($result !== false) {
             if ($file) {
@@ -3178,10 +3244,7 @@ class rcube_imap_generic
 
         // Do not wait when LITERAL+ is supported
         if (!$literal_plus) {
-            $line = $this->readReply();
-
-            if ($line[0] != '+') {
-                $this->parseResult($line, 'APPEND: ');
+            if ($this->expectReadyResponse()) {
                 return false;
             }
         }
@@ -3416,7 +3479,7 @@ class rcube_imap_generic
             // Parse server response (remove "* ACL ")
             $response = substr($response, 6);
             $ret = $this->tokenizeResponse($response);
-            $mbox = array_shift($ret);
+            array_shift($ret); // mbox
             $size = count($ret);
 
             // Create user-rights hash array
@@ -3456,8 +3519,8 @@ class rcube_imap_generic
             // Parse server response (remove "* LISTRIGHTS ")
             $response = substr($response, 13);
 
-            $ret_mbox = $this->tokenizeResponse($response, 1);
-            $ret_user = $this->tokenizeResponse($response, 1);
+            $this->tokenizeResponse($response, 1); // mbox
+            $this->tokenizeResponse($response, 1); // user
             $granted = $this->tokenizeResponse($response, 1);
             $optional = trim($response);
 
@@ -3485,7 +3548,7 @@ class rcube_imap_generic
             // Parse server response (remove "* MYRIGHTS ")
             $response = substr($response, 11);
 
-            $ret_mbox = $this->tokenizeResponse($response, 1);
+            $this->tokenizeResponse($response, 1); // mbox
             $rights = $this->tokenizeResponse($response, 1);
 
             return str_split($rights);
@@ -3598,8 +3661,8 @@ class rcube_imap_generic
             for ($i = 0, $size = count($data); $i < $size; $i++) {
                 if ($data[$i] === '*'
                     && $data[++$i] === 'METADATA'
-                    && is_string($mbox = $data[++$i]) // @phpstan-ignore-line
-                    && is_array($data[++$i]) // @phpstan-ignore-line
+                    && is_string($mbox = $data[++$i])
+                    && is_array($data[++$i])
                 ) {
                     for ($x = 0, $size2 = count($data[$i]); $x < $size2; $x += 2) {
                         if ($data[$i][$x + 1] !== null) {
@@ -4037,6 +4100,7 @@ class rcube_imap_generic
                     // we need to strip slashes for a quoted string
                     $result[] = stripslashes(substr($str, 1, $pos - 1));
                     $str = substr($str, $pos + 1);
+                    unset($pos);
                     break;
                     // Parenthesized list (<< reindent once https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/issues/7179 is fixed)
                 case '(':

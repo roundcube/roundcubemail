@@ -23,6 +23,11 @@
 
 class rcmail_action_login_oauth_backchannel extends rcmail_action
 {
+    private const HEADERS = [
+        'Content-Type: application/json; charset=UTF-8',
+        'Cache-Control: no-store',
+    ];
+
     /**
      * Request handler.
      *
@@ -56,21 +61,24 @@ class rcmail_action_login_oauth_backchannel extends rcmail_action
                 }
                 */
 
-                if ($event['typ'] !== 'Logout') {
-                    throw new \RuntimeException('handle only Logout events');
+                // Validation: https://openid.net/specs/openid-connect-backchannel-1_0.html#rfc.section.2.6
+
+                // Note: 'typ' is recommended, not required, so we allow untyped tokens
+                if (!empty($event['header']['typ']) && $event['header']['typ'] !== 'logout+jwt') {
+                    throw new \RuntimeException('OIDC: Handle only logout events');
                 }
                 if (!isset($event['sub'])) {
-                    throw new \RuntimeException('event has no "sub"');
+                    throw new \RuntimeException('OIDC: event has no "sub"');
+                }
+                if (isset($event['nonce'])) {
+                    throw new \RuntimeException('OIDC: event has non-empty "nonce"');
                 }
 
                 $rcmail->oauth->log_debug('backchannel: logout event received, schedule a revocation for token\'s sub: %s', $event['sub']);
                 $rcmail->oauth->schedule_token_revocation($event['sub']);
 
                 http_response_code(200); // 204 works also
-                header('Content-Type: application/json; charset=UTF-8');
-                header('Cache-Control: no-store');
-                echo '{}';
-                exit;
+                $rcmail->output->sendExit('{}', self::HEADERS);
             } catch (\Exception $e) {
                 rcube::raise_error($e, true);
                 $answer['error_description'] = 'Error decoding JWT';
@@ -80,9 +88,6 @@ class rcmail_action_login_oauth_backchannel extends rcmail_action
         }
 
         http_response_code(400);
-        header('Content-Type: application/json; charset=UTF-8');
-        header('Cache-Control: no-store');
-        echo json_encode($answer);
-        exit;
+        $rcmail->output->sendExit(json_encode($answer), self::HEADERS);
     }
 }

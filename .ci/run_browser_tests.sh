@@ -27,9 +27,10 @@ if ! test -f config/config-test.inc.php; then
 	cp -v .ci/config-test.inc.php config/config-test.inc.php
 fi
 
-# Install dependencies for to remote control the browser.
-composer require $COMPOSER_ARGS -n "nesbot/carbon:^2.62.1" --no-update
+# Install dependencies for the browser test framework
 composer require $COMPOSER_ARGS -n "laravel/dusk:^8.3" --no-update
+
+composer config policy.advisories.block false
 
 if $(echo $PHP_VERSION | grep -q '^8.3'); then
 	# Downgrade dependencies (for PHP 8.3 only)

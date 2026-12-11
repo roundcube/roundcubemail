@@ -11,6 +11,40 @@ use Roundcube\Tests\StderrMock;
  */
 class UtilsTest extends TestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        \rcube_css_sanitizer::reset_budget();
+    }
+
+    /**
+     * Test for rcube_utils::asort()
+     */
+    public function test_asort()
+    {
+        ini_set('intl.default_locale', 'pl_PL');
+
+        $array = explode(',', 'b,ą,a,ó,o');
+        $expected = [2 => 'a', 1 => 'ą', 0 => 'b', 4 => 'o', 3 => 'ó'];
+
+        \rcube_utils::asort($array);
+        $this->assertSame($expected, $array);
+    }
+
+    /**
+     * Test for rcube_utils::ksort()
+     */
+    public function test_ksort()
+    {
+        ini_set('intl.default_locale', 'pl_PL');
+
+        $array = ['b' => 0, 'ą' => 1, 'a' => 2, 'ó' => 3, 'o' => 4];
+        $expected = ['a' => 2, 'ą' => 1, 'b' => 0, 'o' => 4, 'ó' => 3];
+
+        \rcube_utils::ksort($array);
+        $this->assertSame($expected, $array);
+    }
+
     /**
      * Test for rcube_utils::date_format()
      */
@@ -324,49 +358,49 @@ class UtilsTest extends TestCase
     public function test_mod_css_styles_xss()
     {
         $mod = \rcube_utils::mod_css_styles('font-size: 1em;', 'rcmbody');
-        $this->assertSame('/* invalid! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@import url('http://localhost/somestuff/css/master.css');", 'rcmbody');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@\\69mport url('http://localhost/somestuff/css/master.css');", 'rcmbody');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@\\5C 69mport url('http://localhost/somestuff/css/master.css'); a { color: red; }", '');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('a { color: red; }', $mod);
 
         $mod = \rcube_utils::mod_css_styles("body.main2cols { background-image: url('../images/leftcol.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody.main2cols {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { left:expression(document.body.offsetWidth-20); }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { left:exp/*  */ression( alert(&#039;xss3&#039;) ); }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background:\\0075\\0072\\00006c('//evil.com/test'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: \\75 \\72 \\6C ('/images/img.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: u\\r\\l('/images/img2.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: url('//żą.ść?data:image&leak') }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: url('//data:image&leak'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { background-image: var(--x, url(http://evil.com/1.gif)) }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
         $mod = \rcube_utils::mod_css_styles('p { background-image: var(--x, url(http://evil.com/1.gif)) }', 'rcmbody', true);
-        $this->assertSame('#rcmbody p { background-image: var(--x, url(http://evil.com/1.gif)); }', $mod);
+        $this->assertSame('', $mod);
 
         // Note: This looks to me like a bug in browsers, for now we don't allow image-set at all
         $mod = \rcube_utils::mod_css_styles("p { background: image-set('//evil.com/img.png' 1x); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { background: none !important; }', 'rcmbody');
         $this->assertSame('#rcmbody p { background: none !important; }', $mod);
@@ -396,22 +430,22 @@ class UtilsTest extends TestCase
 
         // allow data URIs with images (#5580)
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(data:image/png;base64,123); }', 'rcmbody');
-        $this->assertStringContainsString('#rcmbody { background-image: url(data:image/png;base64,123);', $mod, 'Data URIs in url() allowed [1]');
+        $this->assertStringContainsString('#rcmbody { background-image: url("data:image/png;base64,123");', $mod, 'Data URIs in url() allowed [1]');
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(data:image/png;base64,123); }', 'rcmbody', true);
-        $this->assertStringContainsString('#rcmbody { background-image: url(data:image/png;base64,123);', $mod, 'Data URIs in url() allowed [2]');
+        $this->assertStringContainsString('#rcmbody { background-image: url("data:image/png;base64,123");', $mod, 'Data URIs in url() allowed [2]');
 
         // Allow strict url()
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(http://example.com); }', 'rcmbody', true);
-        $this->assertStringContainsString('#rcmbody { background-image: url(http://example.com);', $mod, 'Strict URIs in url() allowed with $allow_remote=true');
+        $this->assertStringContainsString('#rcmbody { background-image: url("http://example.com");', $mod, 'Strict URIs in url() allowed with $allow_remote=true');
 
-        // XSS issue, HTML in 'content' property
+        // XSS issue, HTML in 'content' property, "<" and ">" are written as CSS escapes
         $style = "body { content: '</style><img src onerror=\"alert(\\'hello\\');\">'; color: red; }";
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame("#rcmbody { content: ''; color: red; }", $mod);
+        $this->assertSame('#rcmbody { content: "\3c /style\3e \3c img src onerror=\"alert(\'hello\');\"\3e "; color: red; }', $mod);
 
         $style = "body { content: '< page: ;/style>< page: ;img src onerror=\"alert(\\'hello\\');\">'; color: red; }";
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('#rcmbody { color: red; }', $mod);
+        $this->assertSame('#rcmbody { content: "\3c  page: ;/style\3e \3c  page: ;img src onerror=\"alert(\'hello\');\"\3e "; color: red; }', $mod);
 
         // Removing page: property
         $style = 'body { page: test; color: red }';
@@ -420,13 +454,33 @@ class UtilsTest extends TestCase
 
         $style = 'body { background:url(alert(&#039;URL!&#039;)); }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('#rcmbody {}', $mod);
+        $this->assertSame('', $mod);
 
         // CSS comments and nesting
         $mod = \rcube_utils::mod_css_styles('/* b { content: "*/* {background-color: silver;}', 'rcmbody', true);
         $this->assertSame('#rcmbody * { background-color: silver; }', $mod);
         $mod = \rcube_utils::mod_css_styles('//* test */* {background-color: silver;}', 'rcmbody', true);
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
+
+        $mod = \rcube_utils::mod_css_styles('-->* { color:red; }-->p { color: blue; }', 'rcmbody', true);
+        $this->assertSame('#rcmbody * { color: red; } #rcmbody p { color: blue; }', $mod);
+
+        // CSS at-rules
+        $style = '@layer a; div { display: none; }';
+        $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
+        $this->assertSame('#rcmbody div { display: none; }', $mod);
+        $style = '@layer a, b; div { display: none; }';
+        $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
+        $this->assertSame('#rcmbody div { display: none; }', $mod);
+        $style = '@layer a { div { display: none; } }';
+        $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
+        $this->assertSame('', $mod);
+        $style = '@media screen { @layer a; div { display: none; } }';
+        $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
+        $this->assertSame('@media screen { #rcmbody div { display: none; } }', $mod);
+        $style = '::before { color: red; }';
+        $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
+        $this->assertSame('#rcmbody ::before { color: red; }', $mod);
     }
 
     /**
@@ -439,7 +493,7 @@ class UtilsTest extends TestCase
             .three.four { font-weight: bold; }
             #id1 { color: red; }
             #id2.class:focus { color: white; }
-            .five:not(.test), { background: transparent; }
+            .five:not(.test) { background: transparent; }
             div .six { position: absolute; }
             p > i { font-size: 120%; }
             div#some { color: yellow; }
@@ -467,18 +521,31 @@ class UtilsTest extends TestCase
 
     public function test_xss_entity_decode()
     {
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('&lt;img/src=x onerror=alert(1)// </b>');
         $this->assertStringNotContainsString('<img', $mod, 'Strip (encoded) tags from style node');
 
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('#foo:after{content:"\003Cimg/src=x onerror=alert(2)>";}');
         $this->assertStringNotContainsString('<img', $mod, 'Strip (encoded) tags from content property');
 
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode("background: u\\r\\00006c('/images/img.png')");
         $this->assertStringContainsString('url(', $mod, 'Escape sequences resolving');
 
         // #5747
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('<!-- #foo { content:css; } -->');
         $this->assertStringContainsString('#foo', $mod, 'Strip HTML comments from content, but not the content');
+    }
+
+    /**
+     * rcube_utils::sanitize_css_block(), deprecated
+     */
+    public function test_sanitize_css_block()
+    {
+        // @phpstan-ignore-next-line
+        $this->assertSame('color: red;', \rcube_utils::sanitize_css_block('color: red; background: url(a.png)'));
     }
 
     /**
@@ -659,6 +726,8 @@ class UtilsTest extends TestCase
     public function test_is_simple_string()
     {
         $this->assertTrue(\rcube_utils::is_simple_string('some-thing.123_'));
+        $this->assertTrue(\rcube_utils::is_simple_string('AAAA.BBBB-cccc_ddd'));
+        $this->assertFalse(\rcube_utils::is_simple_string("test\n"));
         $this->assertFalse(\rcube_utils::is_simple_string(''));
         $this->assertFalse(\rcube_utils::is_simple_string(' '));
         $this->assertFalse(\rcube_utils::is_simple_string('some–thing'));
@@ -690,46 +759,51 @@ class UtilsTest extends TestCase
     }
 
     /**
-     * Test is_local_url()
+     * Test is_local_ip()
      *
-     * @dataProvider provide_is_local_url_cases
+     * @dataProvider provide_is_local_ip_cases
      */
-    #[DataProvider('provide_is_local_url_cases')]
-    public function test_is_local_url($input, $output)
+    #[DataProvider('provide_is_local_ip_cases')]
+    public function test_is_local_ip($input, $output)
     {
-        $this->assertSame($output, \rcube_utils::is_local_url($input));
+        $this->assertSame($output, \rcube_utils::is_local_ip($input));
     }
 
     /**
-     * Test-Cases for is_local_url() test
+     * Test-Cases for is_local_ip() test
      */
-    public static function provide_is_local_url_cases(): iterable
+    public static function provide_is_local_ip_cases(): iterable
     {
         return [
             // Local hosts
-            ['https://127.0.0.1', true],
-            ['https://10.1.1.1', true],
-            ['https://172.16.0.1', true],
-            ['https://192.168.0.100', true],
-            ['https://169.254.0.200', true],
-            ['http://[fc00::1]', true],
-            ['ftp://[::1]:8080', true],
-            ['//127.0.0.1', true],
-            ['http://localhost', true],
-            ['http://localhost.localdomain', true],
-            ['http://localhost.:8080/', true],
-            ['http://2130706433:8080', true],
-            ['http://0x7f000001:8080', true],
-            ['http://0177.0.0.1:8080', true],
-            ['http://127.1:8080', true],
-            ['http://0.0.0.0:8080', true],
-            ['http://[::ffff:127.0.0.1]:8080', true],
-            ['http://127.0.0.1.nip.io', true],
-            ['http://metadata.google.internal', true],
+            ['127.0.0.1', true],
+            ['10.1.1.1', true],
+            ['172.16.0.1', true],
+            ['192.168.0.100', true],
+            ['169.254.0.200', true],
+            ['[fc00::1]', true],
+            ['[::1]', true],
+            ['0.0.0.0', true],
+            ['::ffff:127.0.0.1', true],
+            ['0:0:0:0:0:ffff:127.0.0.1', true],
+            ['100.64.0.1', true],
+            ['fe80::1', true],
+            ['::ffff:7f00:1', true],
+            ['0:0:0:0:0:ffff:7f00:1', true],
+            ['::ffff:a9fe:a9fe', true],
+            ['[::]', true],
+            ['64:ff9b::', true],
+            ['64:ff9b:1::', true],
+            ['64:ff9b::a9fe:a9fe', true],
+            ['64:ff9b::7f00:1', true],
+            ['2002:a9fe:a9fe::', true],
+            ['2002:7f00:1::', true],
+            // Invalid input
+            ['invalid', null],
             // Non-local hosts
-            ['http://[2001:470::76:0:0:0:2]', false],
-            ['http://domain.tld', false],
-            ['http://20.0.0.1.nip.io', false],
+            ['2001:470::76:0:0:0:2', false],
+            ['20.0.0.1', false],
+            ['8.8.8.8', false],
         ];
     }
 
@@ -738,8 +812,8 @@ class UtilsTest extends TestCase
      */
     public function test_strtotime()
     {
-        // this test depends on system timezone if not set
-        date_default_timezone_set('UTC');
+        // Make sure this does not depend on the system timezone being UTC
+        date_default_timezone_set('Europe/Warsaw');
 
         $test = [
             '1' => 1,
@@ -755,6 +829,8 @@ class UtilsTest extends TestCase
             '20130422' => 1366588800,
             '2013/06/21 12:00:00 UTC' => 1371816000,
             '2013/06/21 12:00:00 Europe/Berlin' => 1371808800,
+            '17-Jul-1996 02:44:25 -0700' => 837596665, // RFC-3501
+            'Wed, 02 Oct 2002 08:00:00 -0700' => 1033570800, // RFC-822
         ];
 
         foreach ($test as $datetime => $ts) {
@@ -1078,6 +1154,25 @@ class UtilsTest extends TestCase
             [['ldapi:///var/run/ldap.sock', 123, 123], ['ldapi:///var/run/ldap.sock', 'ldapi', -1]],
             [['ldapi://', 123, 123], ['ldapi://', 'ldapi', -1]],
         ];
+    }
+
+    /**
+     * Test temp_filename()
+     */
+    public function test_temp_filename()
+    {
+        if (\PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('File permissions are not supported on Windows');
+        }
+
+        $umask = umask(0022);
+        $file = \rcube_utils::temp_filename('tests');
+        umask($umask);
+
+        $perms = sprintf('%o', fileperms($file) & 0777);
+        @unlink($file);
+
+        $this->assertSame('600', $perms);
     }
 
     /**

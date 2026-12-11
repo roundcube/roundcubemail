@@ -4,6 +4,8 @@ namespace Roundcube\Tests\Actions\Mail;
 
 use PHPUnit\Framework\Attributes\Group;
 use Roundcube\Tests\ActionTestCase;
+use Roundcube\Tests\OutputHtmlMock;
+use Roundcube\Tests\OutputJsonMock;
 
 use function Roundcube\Tests\setProperty;
 
@@ -99,6 +101,103 @@ class IndexTest extends ActionTestCase
     }
 
     /**
+     * Test that a request bound to a search context that does not exist
+     * in the session anymore is aborted (#9671).
+     *
+     * Without this guard e.g. a "select all" (_uid=*) delete request would
+     * resolve '*' to the whole folder and delete all its messages instead of
+     * only the (no longer existing) search result.
+     */
+    public function test_run_aborts_request_on_lost_search_context()
+    {
+        foreach (['delete', 'move', 'refresh', 'check-recent'] as $act) {
+            $action = new \rcmail_action_mail_index();
+            $output = $this->initOutput(\rcmail_action::MODE_AJAX, 'mail', $act);
+
+            $_POST = ['_uid' => '*', '_mbox' => 'INBOX', '_search' => '1234567890'];
+            $_REQUEST = $_POST;
+
+            // The search context is not in the session (e.g. it has been
+            // overwritten by a search in another browser tab)
+            unset($_SESSION['search'], $_SESSION['search_request']);
+
+            self::mockStorage()
+                ->registerFunction('set_folder')
+                ->registerFunction('set_page')
+                ->registerFunction('set_threading');
+
+            $this->runAndAssert($action, OutputJsonMock::E_EXIT);
+
+            $result = $output->getOutput();
+
+            $this->assertIsArray($result, "Action '{$act}' was not aborted");
+            $this->assertStringContainsString('display_message', $result['exec']);
+            $this->assertStringContainsString('"error"', $result['exec']);
+        }
+
+        // Same with a search context in the session that does not match the request
+        $action = new \rcmail_action_mail_index();
+        $output = $this->initOutput(\rcmail_action::MODE_AJAX, 'mail', 'delete');
+
+        $_POST = ['_uid' => '*', '_mbox' => 'INBOX', '_search' => '1234567890'];
+        $_REQUEST = $_POST;
+        $_SESSION['search'] = 'fake-search-set';
+        $_SESSION['search_request'] = 'another-search-request';
+
+        self::mockStorage()
+            ->registerFunction('set_folder')
+            ->registerFunction('set_page')
+            ->registerFunction('set_threading');
+
+        $this->runAndAssert($action, OutputJsonMock::E_EXIT);
+
+        $result = $output->getOutput();
+
+        $this->assertIsArray($result);
+        $this->assertStringContainsString('display_message', $result['exec']);
+        $this->assertStringContainsString('"error"', $result['exec']);
+
+        unset($_SESSION['search'], $_SESSION['search_request']);
+
+        // An action is not required, a plain request is redirected to the folder
+        foreach (['', 'compose'] as $act) {
+            $action = new \rcmail_action_mail_index();
+            $this->initOutput(\rcmail_action::MODE_HTTP, 'mail', $act);
+
+            $_POST = [];
+            $_GET = ['_mbox' => 'INBOX', '_search' => '1234567890'];
+            $_REQUEST = $_GET;
+
+            self::mockStorage()
+                ->registerFunction('set_folder')
+                ->registerFunction('set_page')
+                ->registerFunction('set_threading')
+                ->registerFunction('get_folder', 'INBOX');
+
+            $this->runAndAssert($action, OutputHtmlMock::E_REDIRECT);
+        }
+
+        // In addressbook actions _search is not a message search, they are not affected
+        foreach (['autocomplete', 'list-contacts', 'search-contacts'] as $act) {
+            $action = new \rcmail_action_mail_index();
+            $output = $this->initOutput(\rcmail_action::MODE_AJAX, 'mail', $act);
+
+            $_GET = [];
+            $_POST = ['_mbox' => 'INBOX', '_search' => 'some search string'];
+            $_REQUEST = $_POST;
+
+            self::mockStorage()
+                ->registerFunction('set_folder')
+                ->registerFunction('set_page')
+                ->registerFunction('set_threading');
+
+            $this->runAndAssert($action, null);
+
+            $this->assertNull($output->getOutput(), "Action '{$act}' was aborted");
+        }
+    }
+
+    /**
      * Test message_list_smart_column_name() method
      */
     public function test_message_list_smart_column_name()
@@ -167,7 +266,7 @@ class IndexTest extends ActionTestCase
     public function test_options_menu_link()
     {
         $action = new \rcmail_action_mail_index();
-        $output = $this->initOutput(\rcmail_action::MODE_HTTP, 'mail', '');
+        $this->initOutput(\rcmail_action::MODE_HTTP, 'mail', '');
 
         $link = $action->options_menu_link(['icon' => 'ico.png']);
 
@@ -354,8 +453,8 @@ class IndexTest extends ActionTestCase
 
         $this->assertMatchesRegularExpression('/<style [^>]+>/', $html, 'Allow styles in safe mode');
         $this->assertMatchesRegularExpression('#src="http://evilsite.net/mailings/ex3.jpg"#', $html, 'Allow external images in HTML (safe mode)');
-        $this->assertMatchesRegularExpression("#url\\('?http://evilsite.net/newsletter/image/bg/bg-64.jpg'?\\)#", $html, 'Allow external images in CSS (safe mode)');
-        $css = '<link rel="stylesheet" .+_action=modcss.+_u=tmp-[a-z0-9]+\.css';
+        $this->assertMatchesRegularExpression("#url\\((&quot;|')?http://evilsite.net/newsletter/image/bg/bg-64.jpg(&quot;|')?\\)#", $html, 'Allow external images in CSS (safe mode)');
+        $css = '<link rel="stylesheet" .+_action=modcss.+_u=[a-z0-9]{16}';
         $this->assertMatchesRegularExpression('#' . $css . '#Ui', $html, 'Filter (anonymized) external stylesheets with utils/modcss.php');
     }
 
@@ -410,6 +509,30 @@ class IndexTest extends ActionTestCase
     }
 
     /**
+     * Test the elimination of some XSS vulnerabilities
+     */
+    public function test_html_xss4()
+    {
+        // Note: The issue reproducible using PHP < 8.4 and libxml2 <= 2.13
+
+        $this->initOutput(\rcmail_action::MODE_HTTP, 'mail', '');
+
+        $html = '<html><body>'
+            . '<a xmlns:é="urn:x" é:alt="A onclick=alert(document.domain) B" href="http://e.example/">link</a>'
+            . '</body></html>';
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => true], []);
+
+        $this->assertStringContainsString('<a href="http://e.example/" target="_blank" rel="noopener noreferrer">', $washed);
+
+        $html = '<body xmlns:é="u" é:alt="A onanimationstart=alert(document.domain) B" style="animation:spinner-grow 0.05s">'
+            . '<svg xmlns="http://www.w3.org/2000/svg"><text>X</text></svg></body>';
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => true], []);
+
+        $this->assertStringNotContainsString('onanimationstart', $washed);
+        $this->assertStringNotContainsString('alert', $washed);
+    }
+
+    /**
      * Test that HTML sanitization does not change attribute (evil) values
      */
     public function test_html_body_attributes()
@@ -426,6 +549,250 @@ class IndexTest extends ActionTestCase
         $washed = \rcmail_action_mail_index::print_body($part->body, $part, $params);
 
         $this->assertSame('<html><head></head>' . $part->body . '</html>', $washed);
+    }
+
+    /**
+     * Test evil/invalid code in body attributes
+     */
+    public function test_html_body_attributes_invalid()
+    {
+        $params = ['safe' => true, 'add_comments' => false];
+        $part = $this->get_html_part();
+
+        $part->body = '<body background="http://x.hi/a);position:fixed;background:red">Foo</body>';
+        $washed = \rcmail_action_mail_index::print_body($part->body, $part, $params);
+        $this->assertSame('<div>Foo</div>', $washed);
+
+        $part->body = '<body bgcolor="red;position:fixed">Foo</body>';
+        $washed = \rcmail_action_mail_index::print_body($part->body, $part, $params);
+        $this->assertSame('<div>Foo</div>', $washed);
+    }
+
+    /**
+     * All HTML parts of a message share one CSS budget, each message has its own
+     */
+    public function test_wash_html_css_budget()
+    {
+        \rcube_css_sanitizer::reset_budget();
+
+        // A normal message is far below the budget
+        $html = '<style>p { color: red; margin: 0 auto; } @media (max-width: 600px) { .c { width: 100% !important; } }</style>'
+            . '<p class="c" style="font-family: Arial, sans-serif; padding: 4px 8px">x</p>';
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false, 'css_prefix' => 'v1'], []);
+        $this->assertStringContainsString('p { color: red; margin: 0 auto; }', $washed);
+        $this->assertStringContainsString('style="font-family: Arial, sans-serif; padding: 4px 8px"', $washed);
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->assertSame($washed, \rcmail_action_mail_index::wash_html($html, ['safe' => false, 'css_prefix' => 'v1'], []));
+        }
+
+        // Parts with large style sheets use it up
+        $large = '<style>p { color: blue; x: ' . str_repeat('x', 100000) . '; }</style>';
+        $parts = [];
+        for ($i = 0; $i < 10; $i++) {
+            $parts[] = \rcmail_action_mail_index::wash_html($large, ['safe' => false, 'css_prefix' => 'v1'], []);
+        }
+
+        $this->assertStringContainsString('p { color: blue; }', $parts[0]);
+        $this->assertStringNotContainsString('color: blue', $parts[9]);
+
+        // The next message starts with a new budget
+        self::mockStorage()
+            ->registerFunction('get_folder', 'INBOX')
+            ->registerFunction('set_folder', true)
+            ->registerFunction('set_options', true)
+            ->registerFunction('get_message', false);
+
+        new \rcube_message('1');
+
+        $this->assertSame($parts[0], \rcmail_action_mail_index::wash_html($large, ['safe' => false, 'css_prefix' => 'v1'], []));
+    }
+
+    /**
+     * Remote content dropped from a style element counts as blocked remote content
+     */
+    public function test_wash_html_style_remote_content()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $html = '<style>p { background-image: src("http://example.com/a.png"); color: red; }</style><p>x</p>';
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<style type="text/css">p { color: red; }</style>', $washed);
+        $this->assertTrue($remote->getValue());
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => true], []);
+
+        $this->assertStringContainsString('p { background-image: url("http://example.com/a.png"); color: red; }', $washed);
+        $this->assertFalse($remote->getValue());
+
+        // Nothing blocked
+        \rcmail_action_mail_index::wash_html('<style>p { color: red; }</style><p>x</p>', ['safe' => false], []);
+        $this->assertFalse($remote->getValue());
+    }
+
+    /**
+     * A remote url() in a style element drops only its declaration, the other rules are kept
+     */
+    public function test_wash_html_style_remote_url()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $html = '<style>p { color: red; } div { background: url(http://example.com/bg.png) #fff; margin: 0; }</style><p>x</p>';
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<style type="text/css">p { color: red; } div { margin: 0; }</style>', $washed);
+        $this->assertStringNotContainsString('example.com', $washed);
+        $this->assertTrue($remote->getValue());
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => true], []);
+
+        $this->assertStringContainsString('div { background: url("http://example.com/bg.png") #fff; margin: 0; }', $washed);
+        $this->assertFalse($remote->getValue());
+    }
+
+    /**
+     * A style element left without rules is dropped, a remote URL in it counts as blocked remote content
+     */
+    public function test_wash_html_style_empty()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $html = '<style>body { background-image: url(http://example.com/bg.png); } @media print { p { x: y; } }</style><p>x</p>';
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringNotContainsString('<style', $washed);
+        $this->assertStringNotContainsString('example.com', $washed);
+        $this->assertTrue($remote->getValue());
+
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => true], []);
+
+        $this->assertStringContainsString('<style type="text/css">body { background-image: url("http://example.com/bg.png"); }</style>', $washed);
+        $this->assertFalse($remote->getValue());
+    }
+
+    /**
+     * Unsafe CSS in a style element is dropped by the CSS sanitizer, the other rules are kept
+     */
+    public function test_wash_html_style_unsafe_css()
+    {
+        $html = '<style>@import url(http://example.com/a.css); @import "http://example.com/b.css";'
+            . ' p { color: red; left: expression(alert(1)); behavior: url(a.htc); background: url(javascript:alert(1)); }'
+            . ' html { scroll-behavior: smooth; }</style><p>x</p>';
+
+        foreach ([false, true] as $safe) {
+            $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => $safe], []);
+
+            $this->assertStringContainsString('<style type="text/css">p { color: red; } html { scroll-behavior: smooth; }</style>', $washed);
+            $this->assertDoesNotMatchRegularExpression('/import|expression|alert|htc|example/', $washed);
+        }
+    }
+
+    /**
+     * Selectors of the html element are dropped in the message container, a remote URL in them counts as blocked remote content
+     */
+    public function test_wash_html_style_html_selectors()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $html = '<style>html { background: url(http://example.com/a.png); } html, body { margin: 0; } p { color: red; }</style><p>x</p>';
+
+        foreach ([false, true] as $safe) {
+            $washed = \rcmail_action_mail_index::wash_html($html, ['container_id' => 'foo', 'safe' => $safe], []);
+
+            $this->assertStringContainsString('<style type="text/css">#foo { margin: 0; } #foo p { color: red; }</style>', $washed);
+            $this->assertStringNotContainsString('example.com', $washed);
+            $this->assertSame(!$safe, $remote->getValue());
+        }
+    }
+
+    /**
+     * Rules dropped as a whole (@layer, media features of older browsers): a remote URL in them counts as blocked remote content
+     */
+    public function test_wash_html_style_dropped_rules()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $rules = [
+            '@layer a { p { background: url(http://example.com/a.png); } }',
+            '@media (-webkit-min-device-pixel-ratio: 2) { p { background: url(http://example.com/a.png); } }',
+        ];
+
+        foreach ($rules as $rule) {
+            foreach ([false, true] as $safe) {
+                $washed = \rcmail_action_mail_index::wash_html("<style>{$rule} p { color: red; }</style><p>x</p>", ['safe' => $safe], []);
+
+                $this->assertStringContainsString('<style type="text/css">p { color: red; }</style>', $washed);
+                $this->assertStringNotContainsString('example.com', $washed);
+                $this->assertSame(!$safe, $remote->getValue());
+            }
+        }
+    }
+
+    /**
+     * "<!--" and "-->" in a style element are ignored between rules, a rule in a block that starts with one is dropped
+     */
+    public function test_wash_html_style_html_comments()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+        $html = "<style><!--\np { color: red; }\n@media screen {\n<!--\ni { background: url(http://example.com/a.png); }\n}\n--></style>"
+            . '<p>x</p>';
+
+        foreach ([false, true] as $safe) {
+            $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => $safe], []);
+
+            $this->assertStringContainsString('<style type="text/css">p { color: red; }</style>', $washed);
+            $this->assertStringNotContainsString('example.com', $washed);
+            $this->assertSame(!$safe, $remote->getValue());
+        }
+    }
+
+    /**
+     * A browser does not decode entities in a style element, the CSS parser handles CSS escapes and comments
+     */
+    public function test_wash_html_style_decoding()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+
+        // Quotes, "<", ">" and "&" are text in a style element, rcube_washtml's HTML encoding is undone once
+        $html = '<style>p { font-family: "Times New Roman", serif; } p::before { content: "</b> & <i>"; }'
+            . ' i { font-family: &quot;Times New Roman&quot;, serif; } i::before { content: "&lt;b&gt;/* x */"; }</style><p>x</p>';
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<style type="text/css">p { font-family: "Times New Roman", serif; }'
+            . ' p::before { content: "\3c /b\3e  \26  \3c i\3e "; } i::before { content: "\26 lt;b\26 gt;/* x */"; }</style>', $washed);
+        $this->assertFalse($remote->getValue());
+
+        // An escaped url() is a URL, with an entity in its name it is not
+        $html = '<style>p { background: u\72l(http://example.com/a.png); color: red; }</style><p>x</p>';
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<style type="text/css">p { color: red; }</style>', $washed);
+        $this->assertTrue($remote->getValue());
+
+        $html = '<style>p { background: &#x75;rl(http://example.com/a.png); color: red; }</style><p>x</p>';
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<style type="text/css">p { color: red; }</style>', $washed);
+        $this->assertFalse($remote->getValue());
+    }
+
+    /**
+     * A new line ends a string in a style attribute, so a URL after it is a URL, as in a browser
+     */
+    public function test_wash_html_style_newlines()
+    {
+        $remote = new \ReflectionProperty(\rcmail_action_mail_index::class, 'REMOTE_OBJECTS');
+
+        $html = "<p style=\"font-family: &quot;x\n; background: url(http://example.com/a.png)\">x</p>";
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<p style="background: url(&quot;static.php/program/resources/blocked.gif&quot;)">x</p>', $washed);
+        $this->assertTrue($remote->getValue());
+
+        $html = "<p style=\"font-family: &quot;Times\nNew Roman&quot;, serif;\ncolor:\tred\">x</p>";
+        $washed = \rcmail_action_mail_index::wash_html($html, ['safe' => false], []);
+
+        $this->assertStringContainsString('<p>x</p>', $washed);
+        $this->assertFalse($remote->getValue());
     }
 
     /**
@@ -615,7 +982,7 @@ class IndexTest extends ActionTestCase
         $body = \rcmail_action_mail_index::print_body($html, $this->get_html_part(), ['safe' => false, 'plain' => false]);
 
         $this->assertStringNotContainsString('onerror=alert(1)//">test', $body);
-        $this->assertStringContainsString('<a style="x: &gt;"', $body);
+        $this->assertStringContainsString('<a>test</a>', $body);
     }
 
     /**

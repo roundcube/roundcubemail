@@ -11,6 +11,7 @@
 
 @color-main:                #37beff;
 @color-main-dark:           darken(@color-main, 35%);
+@color-background:          #fff;
 @color-black:               #161b1d;
 @color-font:                lighten(@color-black, 10%);
 @color-link:                #00acff;
@@ -28,11 +29,11 @@
 // Layout elements
 @color-layout-border:               @color-black-shade-border;
 @color-layout-header:               @color-font;
-@color-layout-sidebar-background:   #fff;
-@color-layout-list-background:      #fff;
-@color-layout-content-background:   #fff;
+@color-layout-sidebar-background:   @color-background;
+@color-layout-list-background:      @color-background;
+@color-layout-content-background:   @color-background;
 @color-layout-header-background:    #f4f4f4;
-@color-layout-footer-background:    #fff;
+@color-layout-footer-background:    @color-background;
 
 @color-layout-mobile-header-background: @color-layout-header-background;
 @color-layout-mobile-footer-background: @color-layout-header-background;
@@ -86,7 +87,7 @@
 
 @color-list-pagenav:                @color-black-shade-text;
 @color-list-icon:                   fadeout(@color-list-secondary, 25%);
-@color-list-unread-status:          @color-warning;
+@color-list-unread-status:          @color-main;
 
 @color-attachmentlist-border:       #f4f4f4;
 @color-attachmentlist-background:   #fcfcfc;
@@ -276,3 +277,11 @@
 @color-dark-blockquote-0-border:        @color-dark-blockquote-0;
 @color-dark-blockquote-1-border:        @color-dark-blockquote-1;
 @color-dark-blockquote-2-border:        @color-dark-blockquote-2;
+
+@color-dark-code-keyword:               #c792ea;
+@color-dark-code-atom:                  #82aaff;
+@color-dark-code-number:                #f78c6c;
+@color-dark-code-operator:              #89ddff;
+@color-dark-code-string:                #c3e88d;
+@color-dark-code-string-2:              #ffcb6b;
+@color-dark-code-comment:               #a0acb1;

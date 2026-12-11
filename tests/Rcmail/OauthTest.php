@@ -180,8 +180,6 @@ class OauthTest extends ActionTestCase
      */
     public function test_login_redirect()
     {
-        $output = $this->initOutput(\rcmail_action::MODE_HTTP, 'login', '');
-
         $oauth = new \rcmail_oauth($this->config);
         $oauth->init();
 
@@ -197,7 +195,7 @@ class OauthTest extends ActionTestCase
         $this->assertSame(OutputHtmlMock::E_REDIRECT, $ecode);
         $this->assertMatchesRegularExpression('|^Location: https://test/auth\?.*|', $result);
 
-        [$base, $query] = explode('?', substr($result, 10));
+        [, $query] = explode('?', substr($result, 10));
         parse_str($query, $map);
 
         $this->assertSame($this->config['scope'], $map['scope']);
@@ -299,6 +297,50 @@ class OauthTest extends ActionTestCase
         $this->assertSame($this->identity['email'], $login_phase['username']);
         $this->assertTrue(isset($login_phase['token']));
         $this->assertFalse(isset($login_phase['token']['access_token']));
+    }
+
+    /**
+     * Test request_access_token() with a short-lived token (expires_in <= refresh_interval).
+     *
+     * This is a normal case for short-lived tokens and must not emit an error-level log.
+     */
+    public function test_request_access_token_short_lived()
+    {
+        $payload = [
+            'token_type' => 'Bearer',
+            'access_token' => 'FAKE-ACCESS-TOKEN',
+            'expires_in' => 30, // below the default refresh_interval (60)
+            'refresh_token' => 'FAKE-REFRESH-TOKEN',
+            'refresh_expires_in' => 1800,
+            'id_token' => $this->generate_fake_id_token(), // inject a generated identity
+            'not-before-policy' => 0,
+            'session_state' => 'fake-session',
+            'scope' => 'openid profile email',
+        ];
+
+        HttpClientMock::setResponses([
+            [200, ['Content-Type' => 'application/json'], json_encode($payload)],
+        ]);
+
+        $oauth = new \rcmail_oauth((array) $this->config);
+        $oauth->init();
+
+        $_SESSION['oauth_state'] = 'random-state'; // ensure state identiquals
+        $_SESSION['oauth_nonce'] = 'fake-nonce';
+
+        StderrMock::start();
+        $response = $oauth->request_access_token('fake-code', 'random-state');
+        StderrMock::stop();
+
+        $this->assertTrue($response);
+
+        // A short-lived token is a normal case and must not raise an error
+        $this->assertSame('', trim(StderrMock::$output));
+
+        $login_phase = getProperty($oauth, 'login_phase');
+
+        $this->assertSame('Bearer FAKE-ACCESS-TOKEN', $login_phase['authorization']);
+        $this->assertTrue(isset($login_phase['token']['expires']));
     }
 
     /**
@@ -498,7 +540,7 @@ class OauthTest extends ActionTestCase
         // Initialize $_POST with known shape (value will be overwritten by authenticate)
         $_POST = ['_url' => null];
 
-        $result = $oauth->authenticate([]);
+        $oauth->authenticate([]);
 
         // Verify $_POST['_url'] was set
         $this->assertSame('_task=mail&_action=compose&_extwin=1', $_POST['_url']);
@@ -522,7 +564,7 @@ class OauthTest extends ActionTestCase
         // Initialize $_POST with known shape (value will be overwritten by authenticate)
         $_POST = ['_url' => null];
 
-        $result = $oauth->authenticate([]);
+        $oauth->authenticate([]);
 
         // Verify $_POST['_url'] was set with array params
         $this->assertSame('_task=mail&_action=compose&_extwin=1&_files[]=file1.txt&_files[]=file2.txt', $_POST['_url']);

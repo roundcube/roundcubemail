@@ -293,8 +293,7 @@ class rcube_tnef_decoder
                     case self::MAPI_NAMED_TYPE_STRING:
                         $attr_name = 0x9999;
                         $idlen = $this->_geti($data, 32);
-                        $name = $this->_getx($data, $idlen + ((4 - ($idlen % 4)) % 4));
-                        // $name      = $this->convertString(substr($name, 0, $idlen));
+                        $this->_getx($data, $idlen + ((4 - ($idlen % 4)) % 4));
                         break;
                     case self::MAPI_NAMED_TYPE_NONE:
                     default:
@@ -318,6 +317,9 @@ class rcube_tnef_decoder
                 case self::MAPI_BOOLEAN:
                     for ($i = 0; $i < $num_mval; $i++) {
                         $value = $this->_geti($data, 32);
+                        if ($value === null) {
+                            break;
+                        }
                     }
 
                     break;
@@ -380,10 +382,11 @@ class rcube_tnef_decoder
                     $result['name'] = trim(preg_replace('/.*[\/](.*)$/', '\1', $value));
                     break;
                 case self::MAPI_ATTACH_MIME_TAG:
-                    // Is this ever set, and what is format?
-                    $value = explode('/', trim($value));
-                    $result['type'] = $value[0];
-                    $result['subtype'] = $value[1];
+                    $value = trim($value);
+                    if (!rcube_mime::is_mimetype_valid($value)) {
+                        $value = 'application/octet-stream';
+                    }
+                    [$result['type'], $result['subtype']] = explode('/', $value);
                     break;
                 case self::MAPI_ATTACH_CONTENT_ID:
                     $result['content-id'] = $value;
@@ -416,7 +419,7 @@ class rcube_tnef_decoder
                 $this->codepage = $value[1];
                 break;
             case self::AMCLASS:
-                $value = trim(str_replace('Microsoft Mail v3.0 ', '', $value));
+                // $value = trim(str_replace('Microsoft Mail v3.0 ', '', $value));
                 // Normal message will be that with prefix 'IPM.Microsoft Mail.
                 break;
             case self::ASUBJECT:
@@ -491,10 +494,10 @@ class rcube_tnef_decoder
      */
     protected function _decodeRTF($data)
     {
-        $c_size = $this->_geti($data, 32);
+        $this->_geti($data, 32);
         $size = $this->_geti($data, 32);
         $magic = $this->_geti($data, 32);
-        $crc = $this->_geti($data, 32);
+        $this->_geti($data, 32); // crc
 
         if ($magic == self::RTF_COMPRESSED) {
             $data = $this->_decompressRTF($data, $size);
@@ -512,6 +515,7 @@ class rcube_tnef_decoder
         $uncomp = '';
         $preload = "{\\rtf1\\ansi\\mac\\deff0\\deftab720{\\fonttbl;}{\\f0\\fnil \\froman \\fswiss \\fmodern \\fscript \\fdecor MS Sans SerifSymbolArialTimes New RomanCourier{\\colortbl\\red0\\green0\\blue0\n\r\\par \\pard\\plain\\f0\\fs20\\b\\i\\u\\tab\\tx";
         $length_preload = strlen($preload);
+        $max_len = strlen($data);
 
         for ($cnt = 0; $cnt < $length_preload; $cnt++) {
             $uncomp .= $preload[$cnt];
@@ -519,6 +523,12 @@ class rcube_tnef_decoder
         }
 
         while ($out < ($size + $length_preload)) {
+            // Bail out if the input is exhausted to avoid out-of-bounds reads
+            // on truncated/malformed payloads.
+            if ($in >= $max_len) {
+                break;
+            }
+
             if (($flag_count++ % 8) == 0) {
                 $flags = ord($data[$in++]);
             } else {
@@ -526,6 +536,11 @@ class rcube_tnef_decoder
             }
 
             if (($flags & 1) != 0) {
+                // The back-reference branch reads two more bytes.
+                if ($in + 1 >= $max_len) {
+                    break;
+                }
+
                 $offset = ord($data[$in++]);
                 $length = ord($data[$in++]);
                 $offset = ($offset << 4) | ($length >> 4);
@@ -543,6 +558,11 @@ class rcube_tnef_decoder
                     $out++;
                 }
             } else {
+                // The literal branch reads one more byte.
+                if ($in >= $max_len) {
+                    break;
+                }
+
                 $uncomp .= $data[$in++];
                 $out++;
             }

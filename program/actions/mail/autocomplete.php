@@ -42,7 +42,6 @@ class rcmail_action_mail_autocomplete extends rcmail_action
 
         if (strlen($search) && ($book_types = self::autocomplete_addressbooks())) {
             $sort_keys = [];
-            $books_num = count($book_types);
             $search_lc = mb_strtolower($search);
             $mode |= rcube_addressbook::SEARCH_GROUPS;
             $fields = $rcmail->config->get('contactlist_fields');
@@ -161,7 +160,7 @@ class rcmail_action_mail_autocomplete extends rcmail_action
 
             if (count($contacts)) {
                 // sort contacts index
-                asort($sort_keys, \SORT_LOCALE_STRING);
+                rcube_utils::asort($sort_keys);
                 // re-sort contacts according to index
                 foreach ($sort_keys as $idx => $val) {
                     $sort_keys[$idx] = $contacts[$idx];
