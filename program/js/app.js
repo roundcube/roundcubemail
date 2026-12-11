@@ -5386,8 +5386,16 @@ function rcube_webmail() {
 
     // Create (attach) 'savetarget' iframe before use
     this.get_save_target = function (unlock) {
+        // Use a new name for every request. With one name, a request sent while the frame of an earlier one
+        // was still loading (e.g. "Send" again after "Request timed out") went into that old frame, and the
+        // new frame fired "load" with its initial empty document: a false "Connection Error" was shown and
+        // the form was unlocked while the request still ran. The old frame stays and shows a late response.
+        this.save_target_count = (this.save_target_count || 0) + 1;
+
+        var name = 'savetarget' + this.save_target_count;
+
         // Removing the frame on load/error to workaround issues with window history
-        this.dummy_iframe('savetarget', 'javascript:false;')
+        this.dummy_iframe(name, 'javascript:false;')
             .on('load error', function () {
                 // catch invalid/error response from server and unlock the UI (#7494, #7488, #7522)
                 if (unlock && $(this).contents().find('meta[name="generator"][content="Roundcube"]').length == 0) {
@@ -5398,7 +5406,7 @@ function rcube_webmail() {
                 $(this).remove();
             });
 
-        return 'savetarget';
+        return name;
     };
 
     this.auto_save_start = function () {
