@@ -76,8 +76,8 @@ class SearchTest extends ActionTestCase
             ->registerFunction('set_page')
             ->registerFunction('set_search_set')
             ->registerFunction('search')
-            ->registerFunction('get_search_set', ['SEARCH HEADER SUBJECT test', $index, 'UTF-8', '', false])
-            ->registerFunction('get_search_set', ['SEARCH HEADER SUBJECT test', $index, 'UTF-8', '', false])
+            ->registerFunction('get_search_set', ['SEARCH SUBJECT test', $index, 'UTF-8', '', false])
+            ->registerFunction('get_search_set', ['SEARCH SUBJECT test', $index, 'UTF-8', '', false])
             ->registerFunction('get_pagesize', 10)
             ->registerFunction('get_pagesize', 10)
             ->registerFunction('get_folder', 'INBOX')
@@ -148,7 +148,7 @@ class SearchTest extends ActionTestCase
             ],
             [
                 'from:test',
-                'HEADER FROM test',
+                'FROM test',
             ],
             [
                 'body:test',
@@ -160,11 +160,11 @@ class SearchTest extends ActionTestCase
             ],
             [
                 'test1 subject:test2',
-                'HEADER SUBJECT test1 HEADER SUBJECT test2',
+                'SUBJECT test1 SUBJECT test2',
             ],
             [
                 'cc:test1 bcc:test2',
-                'HEADER CC test1 HEADER BCC test2',
+                'CC test1 BCC test2',
             ],
             [
                 'replyto:test1',
@@ -200,27 +200,27 @@ class SearchTest extends ActionTestCase
             ],
             [
                 '"from:test1"',
-                'HEADER SUBJECT from:test1',
+                'SUBJECT from:test1',
             ],
             [
                 'text body from',
-                'HEADER SUBJECT text HEADER SUBJECT body HEADER SUBJECT from',
+                'SUBJECT text SUBJECT body SUBJECT from',
             ],
             [
                 '"text body from"',
-                'HEADER SUBJECT "text body from"',
+                'SUBJECT "text body from"',
             ],
             [
                 '"text body" from',
-                'HEADER SUBJECT "text body" HEADER SUBJECT from',
+                'SUBJECT "text body" SUBJECT from',
             ],
             [
                 ' to:"test1\" test2"    body:"test3  test4" "test5"',
-                'HEADER TO "test1\" test2" BODY "test3  test4" HEADER SUBJECT test5',
+                'TO "test1\" test2" BODY "test3  test4" SUBJECT test5',
             ],
             [
                 ['test', 'from,to', 'UNSEEN', '-1W'],
-                "UNSEEN BEFORE {$weekDate} OR HEADER FROM test HEADER TO test",
+                "UNSEEN BEFORE {$weekDate} OR FROM test TO test",
             ],
             // test Gmail option aliases
             [
@@ -230,35 +230,35 @@ class SearchTest extends ActionTestCase
             // test OR-operator and AND-operator
             [
                 '"OR"',
-                'HEADER SUBJECT OR',
+                'SUBJECT OR',
             ],
             [
                 '"or" "OR"',
-                'HEADER SUBJECT or HEADER SUBJECT OR',
+                'SUBJECT or SUBJECT OR',
             ],
             [
                 'test1 "OR" test2',
-                'HEADER SUBJECT test1 HEADER SUBJECT OR HEADER SUBJECT test2',
+                'SUBJECT test1 SUBJECT OR SUBJECT test2',
             ],
             [
                 'test1 OR test2',
-                'OR HEADER SUBJECT test1 HEADER SUBJECT test2',
+                'OR SUBJECT test1 SUBJECT test2',
             ],
             [
                 'test1 OR test2 OR test3',
-                'OR HEADER SUBJECT test1 OR HEADER SUBJECT test2 HEADER SUBJECT test3',
+                'OR SUBJECT test1 OR SUBJECT test2 SUBJECT test3',
             ],
             [
                 'from:test1 OR to:test2',
-                'OR HEADER FROM test1 HEADER TO test2',
+                'OR FROM test1 TO test2',
             ],
             [
                 'replyto:test1 or from:test2',
-                'OR OR HEADER REPLY-TO test1 HEADER MAIL-REPLY-TO test1 HEADER FROM test2',
+                'OR OR HEADER REPLY-TO test1 HEADER MAIL-REPLY-TO test1 FROM test2',
             ],
             [
                 'from:test1 body:test2 OR to:test3',
-                'HEADER FROM test1 OR BODY test2 HEADER TO test3',
+                'FROM test1 OR BODY test2 TO test3',
             ],
             [
                 'or or or',
@@ -266,28 +266,28 @@ class SearchTest extends ActionTestCase
             ],
             [
                 'or from:test1 body:test2 OR to:test3 or',
-                'HEADER FROM test1 OR BODY test2 HEADER TO test3',
+                'FROM test1 OR BODY test2 TO test3',
             ],
             [
                 'from:test1 or or body:test2 OR to:test3',
-                'OR HEADER FROM test1 OR BODY test2 HEADER TO test3',
+                'OR FROM test1 OR BODY test2 TO test3',
             ],
             [
                 'from:test1 and body:test2',
-                'HEADER FROM test1 BODY test2',
+                'FROM test1 BODY test2',
             ],
             [
                 'from:test1 and body:test2 or to:test3',
-                'HEADER FROM test1 OR BODY test2 HEADER TO test3',
+                'FROM test1 OR BODY test2 TO test3',
             ],
             // test negation
             [
                 '-from:test1 and -body:test2',
-                'NOT HEADER FROM test1 NOT BODY test2',
+                'NOT FROM test1 NOT BODY test2',
             ],
             [
                 'from:-test1 and body:test2 or -to:test3',
-                'HEADER FROM -test1 OR BODY test2 NOT HEADER TO test3',
+                'FROM -test1 OR BODY test2 NOT TO test3',
             ],
             [
                 '-since:1w -before:1w',
@@ -299,11 +299,11 @@ class SearchTest extends ActionTestCase
             ],
             [
                 '-"from:test1"',
-                'NOT HEADER SUBJECT from:test1',
+                'NOT SUBJECT from:test1',
             ],
             [
                 '"-from:test1"',
-                'HEADER SUBJECT -from:test1',
+                'SUBJECT -from:test1',
             ],
         ];
     }
