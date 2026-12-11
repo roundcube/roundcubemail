@@ -420,6 +420,57 @@ class ImapTest extends TestCase
     }
 
     /**
+     * Part disposition taken from the MIME headers when BODYSTRUCTURE has no extension data
+     * (e.g. GreenMail for parts of a message/rfc822 part)
+     */
+    public function test_structure_part_disposition_from_mime_headers()
+    {
+        $envelope = '(NIL "Lines" ((NIL NIL "a" "example.org")) ((NIL NIL "a" "example.org"))'
+            . ' ((NIL NIL "a" "example.org")) NIL NIL NIL NIL NIL)';
+        $str = '(("text" "plain" ("charset" "us-ascii") NIL NIL "7bit" 27 1 NIL NIL NIL)'
+            . '("MESSAGE" "RFC822" ("name" "Lines.eml") NIL NIL "8bit" 1533 ' . $envelope
+                . ' (("text" "plain" ("charset" "utf-8") NIL NIL "7bit" 197 8)'
+                . '("text" "plain" ("name" "lines.txt") NIL NIL "base64" 167 7)'
+                . '("text" "plain" ("name" "lines_lf.txt") NIL NIL "base64" 169 7)'
+                . '("text" "plain" ("name" "notes.txt") NIL NIL "7bit" 10 1 NIL ("inline" ("filename" "notes.txt")) NIL) "mixed")'
+                . ' 52 NIL ("attachment" ("filename" "Lines.eml")) NIL)'
+            . ' "mixed" ("boundary" "b") NIL NIL)';
+
+        $headers = [
+            '2.2' => "Content-Transfer-Encoding: base64\r\nContent-Type: text/plain;\r\n name=lines.txt\r\n"
+                . "Content-Disposition: attachment;\r\n filename=lines.txt;\r\n size=13",
+            '2.3' => "Content-Transfer-Encoding: base64\r\nContent-Type: text/plain; name=lines_lf.txt\r\n"
+                . 'Content-Disposition: ATTACHMENT; filename="lines lf.txt"',
+            // BODYSTRUCTURE disposition wins over the headers
+            '2.4' => "Content-Type: text/plain; name=notes.txt\r\nContent-Disposition: attachment",
+        ];
+
+        $conn = $this->createStub(\rcube_imap_generic::class);
+        $conn->method('fetchMIMEHeaders')->willReturnCallback(
+            static function ($mailbox, $uid, $parts) use ($headers) {
+                return array_intersect_key($headers, array_flip($parts));
+            }
+        );
+
+        $imap = new \rcube_imap();
+        $imap->conn = $conn;
+
+        $result = invokeMethod($imap, 'structure_part', [\rcube_imap_generic::tokenizeResponse($str, 1)]);
+
+        $parts = $result->parts[1]->parts;
+
+        $this->assertSame('2.1', $parts[0]->mime_id);
+        $this->assertSame('', $parts[0]->disposition);
+        $this->assertSame('attachment', $parts[1]->disposition);
+        $this->assertSame(['filename' => 'lines.txt', 'size' => '13'], $parts[1]->d_parameters);
+        $this->assertSame('lines.txt', $parts[1]->filename);
+        $this->assertSame('attachment', $parts[2]->disposition);
+        $this->assertSame(['filename' => 'lines lf.txt'], $parts[2]->d_parameters);
+        $this->assertSame('lines lf.txt', $parts[2]->filename);
+        $this->assertSame('inline', $parts[3]->disposition);
+    }
+
+    /**
      * Single-part message whose BODYSTRUCTURE lacks the Content-Transfer-Encoding
      * of the message headers (e.g. Courier-IMAP 6 without a MIME-Version header)
      *

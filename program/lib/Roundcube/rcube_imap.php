@@ -2205,6 +2205,11 @@ class rcube_imap extends rcube_storage
                 }
             }
         }
+        // BODYSTRUCTURE extension data is optional (e.g. GreenMail does not return it
+        // for parts of a message/rfc822 part), use the part's MIME headers if we have them
+        elseif (is_string($mime_headers) && $mime_headers !== '') {
+            $this->structure_part_disposition($struct, $mime_headers);
+        }
 
         // get message/rfc822's child-parts
         if (isset($part[8]) && is_array($part[8]) && $di != 8) {
@@ -2289,6 +2294,37 @@ class rcube_imap extends rcube_storage
         $struct->normalize($mime_headers);
 
         return $struct;
+    }
+
+    /**
+     * Set part disposition and its parameters from the Content-Disposition header
+     *
+     * @param rcube_message_part $struct  Message part
+     * @param string             $headers Part's MIME headers
+     */
+    protected function structure_part_disposition($struct, $headers)
+    {
+        $headers = rcube_mime::parse_headers($headers);
+
+        if (empty($headers['content-disposition'])) {
+            return;
+        }
+
+        $tokens = rcube_mime::explode_header_string(';', $headers['content-disposition']);
+        $disposition = strtolower(trim((string) array_shift($tokens)));
+
+        if (!preg_match('/^[a-z0-9!#$&.+^_-]+$/', $disposition)) {
+            return;
+        }
+
+        // RFC2183, Section 2.8 - unrecognized type should be treated as "attachment"
+        $struct->disposition = $disposition === 'inline' ? 'inline' : 'attachment';
+
+        foreach ($tokens as $token) {
+            if (preg_match('/^\s*([^\s=]+)\s*=\s*(.*)$/s', $token, $matches)) {
+                $struct->d_parameters[strtolower($matches[1])] = rcube_mime::unquote(trim($matches[2]));
+            }
+        }
     }
 
     /**
