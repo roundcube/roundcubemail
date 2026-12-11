@@ -319,15 +319,11 @@ class rcmail_action_mail_search extends rcmail_action_mail_index
             return null;
         }
 
-        $supported = ['subject', 'from', 'to', 'cc', 'bcc'];
+        $supported = ['subject', 'from', 'to', 'cc', 'bcc', 'body', 'text'];
         $option = strtolower($option);
         $escaped = rcube_imap_generic::escape($value);
 
         switch ($option) {
-            case 'body':
-                return "BODY {$escaped}";
-            case 'text':
-                return "TEXT {$escaped}";
             case 'replyto':
             case 'reply-to':
                 return "OR HEADER REPLY-TO {$escaped} HEADER MAIL-REPLY-TO {$escaped}";
@@ -389,7 +385,7 @@ class rcmail_action_mail_search extends rcmail_action_mail_index
             default:
                 if (in_array($option, $supported)) {
                     $header = strtoupper($option);
-                    return "HEADER {$header} {$escaped}";
+                    return "{$header} {$escaped}";
                 }
         }
 
