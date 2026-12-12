@@ -140,8 +140,8 @@ function rcube_treelist_widget(node, p) {
             e.stopPropagation();
         })
         .on('click', 'li', function (e) {
-            // do not select record on checkbox/input click
-            if ($(e.target).is('input')) {
+            // do not select record on checkbox/input or action link click
+            if ($(e.target).is('input') || $(e.target).closest('a[data-command],a[data-ui-action]').length) {
                 return true;
             }
 

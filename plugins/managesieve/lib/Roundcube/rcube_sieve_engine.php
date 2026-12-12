@@ -1334,7 +1334,7 @@ class rcube_sieve_engine
                 'name' => '_set',
                 'id' => $attrib['id'],
                 'class' => 'custom-select',
-                'onchange' => $this->rc->task != 'mail' ? 'rcmail.managesieve_set()' : '',
+                'data-sieve-action' => $this->rc->task != 'mail' ? 'set' : null,
             ]);
 
             if ($list) {
@@ -1580,7 +1580,7 @@ class rcube_sieve_engine
 
         if ($compact) {
             $select = new html_select(['name' => '_join', 'id' => '_join', 'class' => 'custom-select',
-                'onchange' => 'rule_join_radio(this.value)']);
+                'data-sieve-action' => 'join']);
 
             foreach (['allof', 'anyof', 'any'] as $val) {
                 $select->add($this->plugin->gettext('filter' . $val), $val);
@@ -1605,7 +1605,7 @@ class rcube_sieve_engine
             // any, allof, anyof radio buttons
             $field_id = '_allof';
             $input_join = new html_radiobutton(['name' => '_join', 'id' => $field_id, 'value' => 'allof',
-                'onclick' => 'rule_join_radio(\'allof\')', 'class' => 'radio']);
+                'data-sieve-action' => 'join', 'data-sieve-arg' => 'allof', 'class' => 'radio']);
 
             if (isset($scr) && !$any) {
                 $input_join = $input_join->show($scr['join'] ? 'allof' : '');
@@ -1617,7 +1617,7 @@ class rcube_sieve_engine
 
             $field_id = '_anyof';
             $input_join = new html_radiobutton(['name' => '_join', 'id' => $field_id, 'value' => 'anyof',
-                'onclick' => 'rule_join_radio(\'anyof\')', 'class' => 'radio']);
+                'data-sieve-action' => 'join', 'data-sieve-arg' => 'anyof', 'class' => 'radio']);
 
             if (isset($scr) && !$any) {
                 $input_join = $input_join->show($scr['join'] ? '' : 'anyof');
@@ -1629,7 +1629,7 @@ class rcube_sieve_engine
 
             $field_id = '_any';
             $input_join = new html_radiobutton(['name' => '_join', 'id' => $field_id, 'value' => 'any',
-                'onclick' => 'rule_join_radio(\'any\')', 'class' => 'radio']);
+                'data-sieve-action' => 'join', 'data-sieve-arg' => 'any', 'class' => 'radio']);
 
             $input_join = $input_join->show($any ? 'any' : '');
 
@@ -1701,7 +1701,7 @@ class rcube_sieve_engine
 
         // headers select
         $select_header = new html_select(['name' => "_header[{$id}]", 'id' => 'header' . $id,
-            'onchange' => 'rule_header_select(' . $id . ')', 'class' => 'custom-select']);
+            'data-sieve-action' => 'header', 'data-sieve-id' => $id, 'class' => 'custom-select']);
 
         foreach ($this->headers as $index => $header) {
             $header = $this->rc->text_exists($index) ? $this->plugin->gettext($index) : $header;
@@ -1886,7 +1886,7 @@ class rcube_sieve_engine
                 'name' => "_rule_spamtest_op[{$id}]",
                 'id' => 'rule_spamtest_op' . $id,
                 'class' => 'input-group-prepend custom-select',
-                'onchange' => 'rule_spamtest_select(' . $id . ')',
+                'data-sieve-action' => 'spamtest', 'data-sieve-id' => $id,
             ]);
             $select_spamtest_op->add($this->plugin->gettext('spamtestisunknown'), '');
             $select_spamtest_op->add($this->plugin->gettext('spamtestisgreaterthan'), 'value-gt');
@@ -1923,7 +1923,7 @@ class rcube_sieve_engine
             'name' => "_rule_mod[{$id}]",
             'id' => 'rule_mod_op' . $id,
             'class' => 'custom-select',
-            'onchange' => 'rule_mod_select(' . $id . ')',
+            'data-sieve-action' => 'mod', 'data-sieve-id' => $id,
         ]);
         $select_mod->add($this->plugin->gettext('none'), '');
         $select_mod->add($this->plugin->gettext('address'), 'address');
@@ -1969,7 +1969,7 @@ class rcube_sieve_engine
             $select_mime = new html_select([
                 'name' => "_rule_mime_type[{$id}]",
                 'id' => 'rule_mime_type' . $id,
-                'style' => 'min-width:8em', 'onchange' => 'rule_mime_select(' . $id . ')',
+                'style' => 'min-width:8em', 'data-sieve-action' => 'mime', 'data-sieve-id' => $id,
                 'class' => 'custom-select',
             ]);
             $select_mime->add('-', '');
@@ -2008,7 +2008,7 @@ class rcube_sieve_engine
             'name' => "_rule_trans[{$id}]",
             'id' => 'rule_trans_op' . $id,
             'class' => 'custom-select',
-            'onchange' => 'rule_trans_select(' . $id . ')',
+            'data-sieve-action' => 'trans', 'data-sieve-id' => $id,
         ]);
         $select_mod->add($this->plugin->gettext('text'), 'text');
         $select_mod->add($this->plugin->gettext('undecoded'), 'raw');
@@ -2123,7 +2123,7 @@ class rcube_sieve_engine
 
         if (!$compact) {
             $out .= '<td class="advbutton">';
-            $out .= sprintf('<a href="#" id="ruleadv%s" title="%s" onclick="rule_adv_switch(%s, this); return false" class="show">'
+            $out .= sprintf('<a href="#" id="ruleadv%s" title="%s" data-sieve-action="adv-switch" data-sieve-id="%s" class="show">'
                 . '<span class="inner">%s</span></a>', $id, $adv_title, $id, $adv_title);
             $out .= '</td>';
         }
@@ -2134,12 +2134,12 @@ class rcube_sieve_engine
         $out .= '</td>';
         $out .= '<td class="rowbuttons">';
         if ($compact) {
-            $out .= sprintf('<a href="#" id="ruleadv%s" title="%s" onclick="rule_adv_switch(%s, this); return false" class="advanced show">'
+            $out .= sprintf('<a href="#" id="ruleadv%s" title="%s" data-sieve-action="adv-switch" data-sieve-id="%s" class="advanced show">'
                 . '<span class="inner">%s</span></a>', $id, $adv_title, $id, $adv_title);
         }
-        $out .= sprintf('<a href="#" id="ruleadd%s" title="%s" onclick="rcmail.managesieve_ruleadd(\'%s\'); return false" class="button create add">'
+        $out .= sprintf('<a href="#" id="ruleadd%s" title="%s" data-sieve-action="rule-add" data-sieve-id="%s" class="button create add">'
             . '<span class="inner">%s</span></a>', $id, $add_title, $id, $add_title);
-        $out .= sprintf('<a href="#" id="ruledel%s" title="%s" onclick="rcmail.managesieve_ruledel(\'%s\'); return false" class="button delete del%s">'
+        $out .= sprintf('<a href="#" id="ruledel%s" title="%s" data-sieve-action="rule-del" data-sieve-id="%s" class="button delete del%s">'
             . '<span class="inner">%s</span></a>', $id, $del_title, $id, $rows_num < 2 ? ' disabled' : '', $del_title);
         $out .= '</td>';
 
@@ -2225,7 +2225,7 @@ class rcube_sieve_engine
             'name' => "_action_type[{$id}]",
             'id' => 'action_type' . $id,
             'class' => 'custom-select',
-            'onchange' => "action_type_select({$id})",
+            'data-sieve-action' => 'action-type', 'data-sieve-id' => $id,
         ]);
         if (in_array('fileinto', $this->exts)) {
             $select_action->add($this->plugin->gettext('messagemoveto'), 'fileinto');
@@ -2387,7 +2387,7 @@ class rcube_sieve_engine
         $out .= $this->list_input($id, 'action_addresses', $action['addresses'] ?? null,
             30, false, ['class' => $this->error_class($id, 'action', 'addresses', 'action_addresses')]
         )
-            . html::a(['href' => '#', 'onclick' => rcmail_output::JS_OBJECT_NAME . ".managesieve_vacation_addresses({$id}); return false"],
+            . html::a(['href' => '#', 'data-sieve-action' => 'vacation-addresses', 'data-sieve-id' => $id],
                 rcube::Q($this->plugin->gettext('filladdresses')));
         $out .= '<br><span class="label">' . rcube::Q($this->plugin->gettext('vacationinterval')) . '</span><br>';
         $out .= '<div class="input-group">' . html::tag('input', [
@@ -2686,9 +2686,9 @@ class rcube_sieve_engine
         $add_label = rcube::Q($this->plugin->gettext('add'));
         $del_label = rcube::Q($this->plugin->gettext('del'));
         $out .= '<td class="rowbuttons">';
-        $out .= sprintf('<a href="#" id="actionadd%s" title="%s" onclick="rcmail.managesieve_actionadd(%s); return false" class="button create add">'
+        $out .= sprintf('<a href="#" id="actionadd%s" title="%s" data-sieve-action="action-add" data-sieve-id="%s" class="button create add">'
             . '<span class="inner">%s</span></a>', $id, $add_label, $id, $add_label);
-        $out .= sprintf('<a href="#" id="actiondel%s" title="%s" onclick="rcmail.managesieve_actiondel(%s); return false" class="button delete del%s">'
+        $out .= sprintf('<a href="#" id="actiondel%s" title="%s" data-sieve-action="action-del" data-sieve-id="%s" class="button delete del%s">'
             . '<span class="inner">%s</span></a>', $id, $del_label, $id, $rows_num < 2 ? ' disabled' : '', $del_label);
         $out .= '</td>';
 
@@ -3269,7 +3269,7 @@ class rcube_sieve_engine
             'id' => "{$name}{$id}",
             'style' => 'display:' . (!in_array($rule, ['size', 'duplicate', 'spamtest']) ? 'inline' : 'none'),
             'class' => 'operator_selector col-6 custom-select',
-            'onchange' => "{$name}_select(this, '{$id}')",
+            'data-sieve-action' => 'op', 'data-sieve-id' => $id, 'data-sieve-fn' => $name,
         ]);
 
         $select_op->add($this->plugin->gettext('filtercontains'), 'contains');

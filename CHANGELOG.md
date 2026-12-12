@@ -4,6 +4,9 @@ This file includes only changes we consider noteworthy for users, admins and plu
 
 ## Unreleased
 
+- Add nonce-based Content-Security-Policy for scripts, no longer requiring `script-src 'unsafe-inline' 'unsafe-eval'` (`csp_nonce` option)
+- Support CSP violation reporting via `csp_report_uri`
+- Replace inline event handlers and `eval()` in core and bundled plugins with CSP-safe event delegation
 - Drop support for IMAP host input on logon (#10315)
 - Add password visibility toggle on the login form
 - Show the content of opaque signed S/MIME messages (smime-type=signed-data) instead of the encrypted message notice (#10398)

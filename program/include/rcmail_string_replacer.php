@@ -26,7 +26,7 @@ class rcmail_string_replacer extends rcube_string_replacer
     /**
      * Callback function used to build mailto: links around e-mail strings
      *
-     * This also adds an onclick-handler to open the Roundcube compose message screen on such links
+     * This also adds a compose-command handler to open the Roundcube compose message screen on such links
      *
      * @param array $matches Matches result from preg_replace_callback: $matches[1] is the e-mail
      *                       address with an optional query, $matches['mailto'] is set for mailto: URIs
@@ -53,10 +53,8 @@ class rcmail_string_replacer extends rcube_string_replacer
 
         $attribs = [
             'href' => 'mailto:' . $href,
-            'onclick' => sprintf("return %s.command('compose','%s',this)",
-                rcmail_output::JS_OBJECT_NAME,
-                rcube::JQ($href)
-            ),
+            'data-command' => 'compose',
+            'data-command-prop' => rcmail_output::json_serialize($href, false, false),
         ];
 
         $text = ($matches['mailto'] ?? '') . $href;

@@ -49,18 +49,18 @@ class StringReplacerTest extends TestCase
     {
         return [
             ['user@example.com?subject=Hi',
-                '<a href="mailto:user@example.com" onclick="return rcmail.command(\'compose\',\'user@example.com\',this)">user@example.com</a>?subject=Hi',
+                '<a href="mailto:user@example.com" data-command="compose" data-command-prop="&quot;user@example.com&quot;">user@example.com</a>?subject=Hi',
             ],
             ['mailto:user@example.com?body=http://example.com/x',
-                '<a href="mailto:user@example.com?body=http://example.com/x" onclick="return rcmail.command(\'compose\',\'user@example.com?body=http://example.com/x\',this)">'
+                '<a href="mailto:user@example.com?body=http://example.com/x" data-command="compose" data-command-prop="&quot;user@example.com?body=http://example.com/x&quot;">'
                 . 'mailto:user@example.com?body=http://example.com/x</a>',
             ],
             ['MAILTO:user@example.com?subject=a\b&cc=other@example.org',
-                '<a href="mailto:user@example.com?subject=a\b&amp;cc=other@example.org" onclick="return rcmail.command(\'compose\',\'user@example.com?subject=a\\\b&amp;cc=other@example.org\',this)">'
+                '<a href="mailto:user@example.com?subject=a\b&amp;cc=other@example.org" data-command="compose" data-command-prop="&quot;user@example.com?subject=a\\\b&amp;cc=other@example.org&quot;">'
                 . 'MAILTO:user@example.com?subject=a\b&amp;cc=other@example.org</a>',
             ],
             ['mailto:user@example.com?subject=x\'+alert(1)+\'',
-                '<a href="mailto:user@example.com?subject=x" onclick="return rcmail.command(\'compose\',\'user@example.com?subject=x\',this)">'
+                '<a href="mailto:user@example.com?subject=x" data-command="compose" data-command-prop="&quot;user@example.com?subject=x&quot;">'
                 . 'mailto:user@example.com?subject=x</a>\'+alert(1)+\'',
             ],
             // invalid address: no mailto: link, but the link in the query is still found

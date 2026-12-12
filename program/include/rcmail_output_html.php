@@ -46,6 +46,7 @@ class rcmail_output_html extends rcmail_output
     protected $base_path = '';
     protected $assets_path;
     protected $devel_mode = false;
+    protected $csp_nonce;
     protected $default_template = "<html>\n<head><meta name='generator' content='Roundcube'></head>\n<body></body>\n</html>";
 
     // deprecated names of templates used before 0.5
@@ -89,6 +90,12 @@ class rcmail_output_html extends rcmail_output
         $this->set_env('standard_windows', (bool) $this->config->get('standard_windows'));
         $this->set_env('locale', !empty($_SESSION['language']) ? $_SESSION['language'] : 'en_US');
         $this->set_env('devel_mode', $this->devel_mode);
+
+        // generate a per-request nonce for inline scripts (Content-Security-Policy)
+        if ($this->config->get('csp_nonce', true)) {
+            $this->csp_nonce = rcube_utils::random_bytes(24);
+            $this->set_env('csp_nonce', $this->csp_nonce);
+        }
 
         // Version number e.g. 1.4.2 will be 10402
         $version = explode('.', preg_replace('/[^0-9.].*/', '', RCMAIL_VERSION));
@@ -559,6 +566,7 @@ class rcmail_output_html extends rcmail_output
         $this->body = '';
         $this->css_files = [];
         $this->script_files = [];
+        $this->csp_nonce = null;
 
         // load defaults
         if (!$all) {
@@ -687,6 +695,43 @@ class rcmail_output_html extends rcmail_output
                 $this->header('X-Frame-Options: sameorigin', true);
             }
         }
+    }
+
+    /**
+     * Return the per-request Content-Security-Policy nonce.
+     *
+     * @return string|null Nonce value or null when CSP nonces are disabled
+     */
+    public function get_csp_nonce()
+    {
+        return $this->csp_nonce;
+    }
+
+    /**
+     * Build the Content-Security-Policy header value and optional report URI.
+     *
+     * @return array{0: string, 1: ?string} Policy and report URI
+     */
+    protected function csp_header()
+    {
+        $policy = sprintf(
+            "script-src 'nonce-%s' 'strict-dynamic'; object-src 'none'; base-uri 'self'",
+            $this->csp_nonce
+        );
+
+        $report_uri = $this->config->get('csp_report_uri');
+
+        if (!empty($report_uri) && is_string($report_uri)
+            && filter_var($report_uri, \FILTER_VALIDATE_URL)
+            && preg_match('!^https?://!i', $report_uri)
+            && !preg_match('/[\s;"]/', $report_uri)
+        ) {
+            $policy .= "; report-uri {$report_uri}; report-to csp-endpoint";
+
+            return [$policy, $report_uri];
+        }
+
+        return [$policy, null];
     }
 
     /**
@@ -1484,10 +1529,7 @@ class rcmail_output_html extends rcmail_output
                         $attrib['src'] = $this->asset_url($template_logo, true);
                     }
 
-                    if (($link = $this->get_template_logo('link')) !== null) {
-                        $attrib['onclick'] = "location.href='{$link}';";
-                        $attrib['style'] = 'cursor:pointer;';
-                    }
+                    $logo_link = $this->get_template_logo('link');
 
                     $additional_logos = [];
                     $logo_types = (array) $this->config->get('additional_logo_types');
@@ -1506,6 +1548,10 @@ class rcmail_output_html extends rcmail_output
 
                     if (!empty($attrib['src'])) {
                         $content = html::img($attrib);
+
+                        if ($logo_link !== null) {
+                            $content = html::a(['href' => $logo_link, 'class' => 'logo-link'], $content);
+                        }
                     }
                 } elseif ($object == 'productname') {
                     $name = $this->config->get('product_name', 'Roundcube Webmail');
@@ -1799,7 +1845,8 @@ class rcmail_output_html extends rcmail_output
             // make valid href to specific buttons
             if (in_array($attrib['command'], rcmail::$main_tasks)) {
                 $attrib['href'] = $this->app->url(['task' => $attrib['command']]);
-                $attrib['onclick'] = sprintf("return %s.command('switch-task','%s',this,event)", self::JS_OBJECT_NAME, $attrib['command']);
+                $attrib['data-command'] = 'switch-task';
+                $attrib['data-command-prop'] = self::json_serialize($attrib['command'], false, false);
             } elseif (!empty($attrib['task']) && in_array($attrib['task'], rcmail::$main_tasks)) {
                 $attrib['href'] = $this->app->url(['action' => $attrib['command'], 'task' => $attrib['task']]);
             } elseif (in_array($attrib['command'], $a_static_commands)) {
@@ -1818,13 +1865,12 @@ class rcmail_output_html extends rcmail_output
             if (!empty($attrib['classact'])) {
                 $attrib['class'] = $attrib['classact'];
             }
-        } elseif ($command && empty($attrib['onclick'])) {
-            $attrib['onclick'] = sprintf(
-                "return %s.command('%s','%s',this,event)",
-                self::JS_OBJECT_NAME,
-                $command,
-                !empty($attrib['prop']) ? $attrib['prop'] : ''
-            );
+        } elseif ($command && empty($attrib['data-command']) && empty($attrib['data-ui-action']) && empty($attrib['onclick'])) {
+            $attrib['data-command'] = $command;
+
+            if (!empty($attrib['prop'])) {
+                $attrib['data-command-prop'] = self::json_serialize($attrib['prop'], false, false);
+            }
         }
 
         $out = '';
@@ -1895,6 +1941,9 @@ class rcmail_output_html extends rcmail_output
     /**
      * Link an external script file
      *
+     * The CSP nonce is added to the script tag automatically when
+     * the csp_nonce option is enabled.
+     *
      * @param string $file           File URL
      * @param string $position       Target position [head|head_bottom|foot]
      * @param bool   $add_path       Whether to prepend `scripts_path` to the file path, and to append an mtime-based parameter to it, too
@@ -1921,6 +1970,9 @@ class rcmail_output_html extends rcmail_output
 
     /**
      * Add inline javascript code
+     *
+     * The CSP nonce is added to the script tag automatically when
+     * the csp_nonce option is enabled.
      *
      * @param string $script   JS code snippet
      * @param string $position Target position [head|head_top|foot|docready]
@@ -1972,6 +2024,20 @@ class rcmail_output_html extends rcmail_output
      */
     protected function _write($output = '')
     {
+        if (!$this->csp_nonce && $this->config->get('csp_nonce', true)) {
+            $this->csp_nonce = rcube_utils::random_bytes(24);
+        }
+
+        if ($this->csp_nonce && !headers_sent()) {
+            [$policy, $report_uri] = $this->csp_header();
+
+            $this->header('Content-Security-Policy: ' . $policy);
+
+            if ($report_uri) {
+                $this->header('Reporting-Endpoints: csp-endpoint="' . $report_uri . '"');
+            }
+        }
+
         $output = trim($output);
 
         if (empty($output)) {
@@ -1979,12 +2045,14 @@ class rcmail_output_html extends rcmail_output
             $is_empty = true;
         }
 
-        $merge_script_files = static function ($output, $attributes) {
-            return $output . html::script($attributes);
+        $nonce_attr = $this->csp_nonce ? ['nonce' => $this->csp_nonce] : [];
+
+        $merge_script_files = static function ($output, $attributes) use ($nonce_attr) {
+            return $output . html::script($attributes + $nonce_attr);
         };
 
-        $merge_scripts = static function ($output, $script) {
-            return $output . html::script([], $script);
+        $merge_scripts = static function ($output, $script) use ($nonce_attr) {
+            return $output . html::script($nonce_attr, $script);
         };
 
         // put docready commands into page footer
@@ -2145,7 +2213,7 @@ class rcmail_output_html extends rcmail_output
         }
 
         $attrib['name'] = $attrib['id'];
-        $attrib['src'] = !empty($attrib['src']) ? $this->abs_url($attrib['src'], true) : 'javascript:false;';
+        $attrib['src'] = !empty($attrib['src']) ? $this->abs_url($attrib['src'], true) : 'about:blank';
 
         // register as 'contentframe' object
         if ($is_contentframe || !empty($attrib['contentframe'])) {
@@ -2456,11 +2524,7 @@ class rcmail_output_html extends rcmail_output
         if (empty($attrib['form']) && empty($attrib['no-form'])) {
             $out = $this->form_tag([
                 'name' => !empty($attrib['form-name']) ? $attrib['form-name'] : 'rcmqsearchform',
-                'onsubmit' => sprintf(
-                    "%s.command('%s'); return false",
-                    self::JS_OBJECT_NAME,
-                    !empty($attrib['command']) ? $attrib['command'] : 'search'
-                ),
+                'data-submit-command' => !empty($attrib['command']) ? $attrib['command'] : 'search',
                 // 'style'    => "display:inline"
             ], $out);
         }

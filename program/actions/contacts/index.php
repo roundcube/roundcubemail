@@ -453,7 +453,8 @@ class rcmail_action_contacts_index extends rcmail_action
                 [
                     'href' => '%s',
                     'rel' => '%s',
-                    'onclick' => 'return ' . rcmail_output::JS_OBJECT_NAME . ".command('list','%s',this)",
+                    'data-command' => 'list',
+                    'data-command-prop' => '%s',
                 ],
                 '%s'
             )
@@ -467,7 +468,7 @@ class rcmail_action_contacts_index extends rcmail_action
 
         foreach ($sources as $j => $source) {
             $id = strval(strlen($source['id']) ? $source['id'] : $j);
-            $js_id = rcube::JQ($id);
+            $js_id = htmlspecialchars(rcmail_output::json_serialize($id, false, false), \ENT_QUOTES);
 
             // set class name(s)
             $class_name = 'addressbook';
@@ -527,7 +528,8 @@ class rcmail_action_contacts_index extends rcmail_action
             html::a([
                     'href' => '#',
                     'rel' => 'S%s',
-                    'onclick' => 'return ' . rcmail_output::JS_OBJECT_NAME . ".command('listsearch', '%s', this)",
+                    'data-command' => 'listsearch',
+                    'data-command-prop' => '%s',
                 ],
                 '%s'
             )
@@ -537,7 +539,7 @@ class rcmail_action_contacts_index extends rcmail_action
         $sources = $rcmail->user->list_searches(rcube_user::SEARCH_ADDRESSBOOK);
         foreach ($sources as $source) {
             $id = $source['id'];
-            $js_id = rcube::JQ($id);
+            $js_id = htmlspecialchars(rcmail_output::json_serialize($id, false, false), \ENT_QUOTES);
 
             // set class name(s)
             $classes = ['contactsearch'];
@@ -571,7 +573,8 @@ class rcmail_action_contacts_index extends rcmail_action
                 html::a([
                         'href' => '#',
                         'rel' => '%s:%s',
-                        'onclick' => 'return ' . rcmail_output::JS_OBJECT_NAME . ".command('listgroup',{'source':'%s','id':'%s'},this)",
+                        'data-command' => 'listgroup',
+                        'data-command-prop' => '%s',
                     ],
                     '%s'
                 )
@@ -586,8 +589,10 @@ class rcmail_action_contacts_index extends rcmail_action
                     rcube_utils::html_identifier('G' . $args['source'] . $group['ID'], true),
                     $args['source'],
                     $group['ID'],
-                    $args['source'],
-                    $group['ID'],
+                    htmlspecialchars(rcmail_output::json_serialize([
+                        'source' => $args['source'],
+                        'id' => $group['ID'],
+                    ], false, false), \ENT_QUOTES),
                     rcube::Q($group['name'])
                 );
 
@@ -673,12 +678,11 @@ class rcmail_action_contacts_index extends rcmail_action
                                     'href' => '#list',
                                     'rel' => $row['ID'],
                                     'title' => $rcmail->gettext('listgroup'),
-                                    'onclick' => sprintf(
-                                        "return %s.command('pushgroup',{'source':'%s','id':'%s'},this,event)",
-                                        rcmail_output::JS_OBJECT_NAME,
-                                        $source_id,
-                                        $row['CID']
-                                    ),
+                                    'data-command' => 'pushgroup',
+                                    'data-command-prop' => rcmail_output::json_serialize([
+                                        'source' => $source_id,
+                                        'id' => $row['CID'],
+                                    ], false, false),
                                     'class' => 'pushgroup',
                                     'data-action-link' => true,
                                 ],
@@ -1294,7 +1298,9 @@ class rcmail_action_contacts_index extends rcmail_action
             $photo_img = 'data:image/gif;base64,' . rcmail_output::BLANK_GIF;
         }
 
-        $rcmail->output->set_env('photo_placeholder', $photo_img);
+        $photo_placeholder = $photo_img;
+
+        $rcmail->output->set_env('photo_placeholder', $photo_placeholder);
 
         unset($attrib['placeholder']);
 
@@ -1333,7 +1339,7 @@ class rcmail_action_contacts_index extends rcmail_action
 
         $content = html::div($attrib, html::img([
             'src' => $photo_img,
-            'onerror' => 'this.onerror = null; this.src = rcmail.env.photo_placeholder;',
+            'data-photo-placeholder' => $photo_placeholder,
         ]));
 
         if (!empty(self::$CONTACT_COLTYPES['photo']) && ($rcmail->action == 'edit' || $rcmail->action == 'add')) {
@@ -1480,7 +1486,7 @@ class rcmail_action_contacts_index extends rcmail_action
 
         $attrib['name'] = '_source';
         $attrib['is_escaped'] = true;
-        $attrib['onchange'] = rcmail_output::JS_OBJECT_NAME . ".command('save', 'reload', this.form)";
+        $attrib['data-save-reload'] = true;
 
         $select = new html_select($attrib);
 

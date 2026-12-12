@@ -101,3 +101,30 @@ function setProperty($object, $name, $value, $class = null): void
 
     $property->setValue($object, $value);
 }
+
+/**
+ * Reconstruct the (legacy) executable JS string from a JSON response.
+ *
+ * @param array $result JSON response data
+ *
+ * @return string Executable JS code
+ */
+function getExec(array $result): string
+{
+    $out = '';
+
+    foreach ($result['commands'] ?? [] as $command) {
+        $args = [];
+        foreach ($command['args'] as $arg) {
+            $args[] = json_encode(
+                $arg,
+                \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_IGNORE
+            );
+        }
+
+        $out .= sprintf("this.%s(%s);\n", $command['method'], implode(',', $args));
+    }
+
+    return $out;
+}
+
