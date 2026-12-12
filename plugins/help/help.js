@@ -35,6 +35,11 @@ if (window.rcmail) {
         }
     });
 
+    rcmail.register_command('plugin.help-show', function (props, obj, event) {
+        show_help_content(props, event);
+        return false;
+    });
+
     rcmail.addEventListener('init', function (prop) {
         if (rcmail.env.contentframe && rcmail.task == 'help') {
             $('#' + rcmail.env.contentframe).on('load error', function (e) {
