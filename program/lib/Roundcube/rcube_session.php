@@ -43,6 +43,7 @@ abstract class rcube_session implements \SessionHandlerInterface
     protected $ip_check = false;
     protected $logging = false;
     protected $ignore_write = false;
+    protected $prefetch = [];
 
     /**
      * Blocks session data from being written to database.
@@ -142,10 +143,6 @@ abstract class rcube_session implements \SessionHandlerInterface
     #[\ReturnTypeWillChange]
     abstract public function destroy($key);
 
-    #[\Override]
-    #[\ReturnTypeWillChange]
-    abstract public function read($key);
-
     /**
      * Write data to the session store
      *
@@ -166,6 +163,62 @@ abstract class rcube_session implements \SessionHandlerInterface
      * @return bool True on success, False on failure
      */
     abstract protected function update($key, $newvars, $oldvars);
+
+    /**
+     * Session read handler. Uses the data prefetched by validateId(), if any.
+     *
+     * @param string $key Session identifier
+     *
+     * @return string Serialized data string
+     */
+    #[\Override]
+    #[\ReturnTypeWillChange]
+    public function read($key)
+    {
+        $data = $this->prefetch[$key] ?? $this->load($key);
+        $this->prefetch = [];
+
+        return $data;
+    }
+
+    /**
+     * Read data from the session store. Implemented by drivers,
+     * the default keeps drivers that implement read() working.
+     *
+     * @param string $key Session identifier
+     *
+     * @return string Serialized data string
+     */
+    protected function load($key)
+    {
+        return $this->read($key);
+    }
+
+    /**
+     * Session id validation handler (session.use_strict_mode).
+     * The data is kept for read(), so it's read from the store only once.
+     *
+     * @param string $key Session identifier
+     *
+     * @return bool True if the session exists, False otherwise
+     */
+    public function validateId($key): bool
+    {
+        $this->prefetch = [$key => $this->load($key)];
+
+        // load() sets $this->key if the session exists
+        return $this->key === $key;
+    }
+
+    /**
+     * Session id generation handler
+     *
+     * @return string Session identifier
+     */
+    public function create_sid(): string
+    {
+        return session_create_id();
+    }
 
     /**
      * Session write handler. This calls the implementation methods for write/update after some initial checks.

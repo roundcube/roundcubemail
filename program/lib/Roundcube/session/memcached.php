@@ -110,7 +110,7 @@ class rcube_session_memcached extends rcube_session
      * @return string Serialized data string
      */
     #[\Override]
-    public function read($key)
+    protected function load($key)
     {
         if ($arr = $this->memcache->get($key)) {
             // Use a fallback to avoid errors in case expires_at is unset
@@ -118,6 +118,12 @@ class rcube_session_memcached extends rcube_session
             $this->ip = $arr['ip'];
             $this->vars = $arr['vars'];
             $this->key = $key;
+        } elseif ($this->key !== $key && ($code = $this->memcache->getResultCode()) !== \Memcached::RES_NOTFOUND) {
+            rcube::raise_error([
+                'code' => 604,
+                'type' => 'memcache',
+                'message' => "Failed to read the session from memcached (code: {$code})",
+            ], true, true);
         }
 
         if ($this->debug) {

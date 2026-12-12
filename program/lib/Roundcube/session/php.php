@@ -48,7 +48,7 @@ class rcube_session_php extends rcube_session
     }
 
     #[\Override]
-    public function read($key)
+    protected function load($key)
     {
         return '';
     }
