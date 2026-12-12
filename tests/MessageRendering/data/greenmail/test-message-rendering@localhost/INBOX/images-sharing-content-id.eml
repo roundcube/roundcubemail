@@ -1,0 +1,58 @@
+From: <someone@example.net>
+To: <aaa@bbb.cc>
+Date: Wed, 30 Sep 2026 12:00:00 +0000
+Subject: Images sharing a Content-ID
+Message-Id: <shared-content-id@example.net>
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="_related_"
+
+--_related_
+Content-Type: multipart/alternative; boundary="_alternative_"
+
+--_alternative_
+Content-Type: text/plain; charset="us-ascii"
+
+Text
+
+--_alternative_
+Content-Type: text/html; charset="us-ascii"
+
+<p>Text</p><img src="cid:logo@example.net" width="48" height="48">
+
+--_alternative_--
+
+--_related_
+Content-Type: image/png; name="icon.png"
+Content-Disposition: inline; filename="icon.png"
+Content-ID: <logo@example.net>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAIAAADYYG7QAAAACXBIWXMAAAABAAAAAQBPJcTWAAAA
+ZUlEQVR4nM3OQREAIAzAsO6uusE6fwysUZC5HEokRmIkRmIkRmIkRmIkRmIkRmIkRmIkRmIkRmIk
+RmIkRmIkRmIkRmIkRmIkRmIkRmIkRmIkRmIkRmIkRmIkRmIkRmIkRmLcDvweEKIBu4Y5Df8AAAAA
+SUVORK5CYII=
+
+--_related_
+Content-Type: image/png; name="copy.png"
+Content-Disposition: inline; filename="copy.png"
+Content-ID: <logo@example.net>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAIAAADYYG7QAAAA
+CXBIWXMAAAABAAAAAQBPJcTWAAAAZUlEQVR4nM3OMQ0AMAzA
+sEwKf8jV/hJojMAPhhKJkRiJkRiJkRiJkRiJkRiJkRiJkRiJ
+kRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJ
+kRiJkRiJkRiJkRivA9sHKtEBvK84s9UAAAAASUVORK5CYII=
+
+--_related_
+Content-Type: image/png; name="logo.png"
+Content-Disposition: inline; filename="logo.png"
+Content-ID: <logo@example.net>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAIAAADYYG7QAAAACXBIWXMAAAABAAAAAQBPJcTWAAAA
+ZUlEQVR4nM3OMQ0AMAzAsEwKf8jV/hJojMAPhhKJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJ
+kRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRiJkRivA9sHKtEBvK84s9UAAAAA
+SUVORK5CYII=
+
+--_related_--
