@@ -157,3 +157,19 @@ function newmail_notifier_test_basic() {
 function newmail_notifier_test_sound() {
     newmail_notifier_sound();
 }
+
+$(document).on('click', '[data-notifier-test]', function (e) {
+    switch ($(this).attr('data-notifier-test')) {
+        case 'desktop':
+            newmail_notifier_test_desktop();
+            break;
+        case 'basic':
+            newmail_notifier_test_basic();
+            break;
+        case 'sound':
+            newmail_notifier_test_sound();
+            break;
+    }
+
+    e.preventDefault();
+});

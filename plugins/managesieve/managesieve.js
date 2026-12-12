@@ -1364,3 +1364,65 @@ rcube_webmail.prototype.managesieve_dialog_resize = function (o) {
 
     dialog.dialog('option', { height: Math.min(h - 20, height + 120), width: Math.min(w - 20, width + 65) });
 };
+
+// CSP-safe event handlers for dynamically generated content
+$(document).on('click change', '[data-sieve-action]', function (e) {
+    var action = $(this).attr('data-sieve-action'),
+        id = $(this).attr('data-sieve-id'),
+        arg = $(this).attr('data-sieve-arg');
+
+    switch (action) {
+        case 'set':
+            rcmail.managesieve_set();
+            break;
+        case 'join':
+            rule_join_radio(e.type == 'change' ? this.value : arg);
+            break;
+        case 'header':
+            rule_header_select(id);
+            break;
+        case 'spamtest':
+            rule_spamtest_select(id);
+            break;
+        case 'mod':
+            rule_mod_select(id);
+            break;
+        case 'mime':
+            rule_mime_select(id);
+            break;
+        case 'trans':
+            rule_trans_select(id);
+            break;
+        case 'op':
+            if ($(this).attr('data-sieve-fn') == 'rule_op') {
+                rule_op_select(this, id);
+            }
+            break;
+        case 'action-type':
+            action_type_select(id);
+            break;
+        case 'vacation-action':
+            vacation_action_select();
+            break;
+        case 'vacation-addresses':
+            rcmail.managesieve_vacation_addresses(id);
+            break;
+        case 'rule-add':
+            rcmail.managesieve_ruleadd(id);
+            break;
+        case 'rule-del':
+            rcmail.managesieve_ruledel(id);
+            break;
+        case 'action-add':
+            rcmail.managesieve_actionadd(id);
+            break;
+        case 'action-del':
+            rcmail.managesieve_actiondel(id);
+            break;
+        case 'adv-switch':
+            rule_adv_switch(id, this);
+            break;
+    }
+
+    return e.type == 'click' ? false : undefined;
+});

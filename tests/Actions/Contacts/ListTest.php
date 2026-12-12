@@ -31,7 +31,7 @@ class ListTest extends ActionTestCase
         $this->assertSame('list', $result['action']);
         $this->assertSame(1, $result['env']['pagecount']);
 
-        $commands = explode("\n", trim($result['exec']));
+        $commands = explode("\n", trim(\Roundcube\Tests\getExec($result)));
 
         $this->assertCount(9, $commands);
         $this->assertSame('this.set_group_prop(null);', $commands[0]);

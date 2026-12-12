@@ -393,7 +393,7 @@ rcube_event_engine.prototype = {
 
         if (e === undefined) {
             e = this;
-        } else if (typeof e === 'object') {
+        } else if (e && typeof e === 'object') {
             e.event = evt;
         }
 

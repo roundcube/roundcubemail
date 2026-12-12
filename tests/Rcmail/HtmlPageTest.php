@@ -24,7 +24,7 @@ class HtmlPageTest extends ActionTestCase
         ob_end_clean();
 
         $expected_body = '<body><div class="rcmail-inline-message rcmail-inline-warning"><span>Test</span>'
-            . '<p class="rcmail-inline-buttons"><button onclick="location.href = \'http://url\'">Button</button></p></div>';
+            . '<p class="rcmail-inline-buttons"><a href="http://url" class="button">Button</a></p></div>';
 
         $this->assertTrue(str_starts_with($output, '<html'));
         $this->assertTrue(str_contains($output, $expected_body));

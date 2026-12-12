@@ -280,7 +280,7 @@ class html
         }
 
         return self::tag('script', $attr + ['nl' => true], $cont,
-            array_merge(self::$common_attrib, ['src', 'type', 'charset']));
+            array_merge(self::$common_attrib, ['src', 'type', 'charset', 'nonce']));
     }
 
     /**

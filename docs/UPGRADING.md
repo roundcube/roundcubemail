@@ -89,6 +89,22 @@ Post-Upgrade Activities
 5. When upgrading from version older than *1.7.0* make sure your HTTP server
    points to the `public_html` directory as a document root.
 
+Version 1.8
+-----------
+Roundcube now sends a `Content-Security-Policy` header that uses a per-request
+nonce. Inline event handler attributes (e.g. `onclick`) and `eval()` are no
+longer supported in the client. The new `csp_nonce` option is enabled by
+default and can be disabled with `$config['csp_nonce'] = false`, e.g. when the
+web server already sets its own policy.
+
+Plugin authors should use `data-command` attributes for client commands
+(`data-command` plus an optional JSON-encoded `data-command-prop`) or bind
+event handlers from JavaScript. Inline scripts must be added with
+`rcmail_output_html::add_script()` and external scripts with
+`include_script()` so they receive the nonce. The `exec` field of JSON
+responses was replaced by the structured `commands` field. CSP violation
+reporting can be enabled with the `csp_report_uri` option.
+
 SQLite database upgrade
 -----------------------
 

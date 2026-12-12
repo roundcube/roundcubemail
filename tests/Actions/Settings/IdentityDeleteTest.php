@@ -36,8 +36,8 @@ class IdentityDeleteTest extends ActionTestCase
 
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('delete-identity', $result['action']);
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("Successfully deleted.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'this.remove_identity("' . $iid . '")'));
+        $this->assertTrue(str_contains(\Roundcube\Tests\getExec($result), 'this.display_message("Successfully deleted.","confirmation",0);'));
+        $this->assertTrue(str_contains(\Roundcube\Tests\getExec($result), 'this.remove_identity("' . $iid . '")'));
 
         $query = $db->query('SELECT * FROM `identities` WHERE `identity_id` = ?', $iid);
         $result = $db->fetch_assoc($query);
@@ -56,7 +56,7 @@ class IdentityDeleteTest extends ActionTestCase
 
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('delete-identity', $result['action']);
-        $this->assertStringContainsString('this.display_message("An error occurred while saving.","error",0);', $result['exec']);
+        $this->assertStringContainsString('this.display_message("An error occurred while saving.","error",0);', \Roundcube\Tests\getExec($result));
     }
 
     /**
@@ -95,7 +95,7 @@ class IdentityDeleteTest extends ActionTestCase
 
                 $result = $output->getOutput();
 
-                $this->assertStringContainsString('this.display_message("An error occurred while saving.","error",0);', $result['exec']);
+                $this->assertStringContainsString('this.display_message("An error occurred while saving.","error",0);', \Roundcube\Tests\getExec($result));
             }
         } finally {
             $rcmail->plugins->unregister_hook('identity_delete', $hook);

@@ -413,7 +413,7 @@ class archive extends rcube_plugin
                     'maxlength' => 30,
                     'folder_filter' => 'mail',
                     'folder_rights' => 'w',
-                    'onchange' => "if ($(this).val() == 'INBOX') $(this).val('')",
+                    'data-folder-select' => true,
                     'class' => 'custom-select',
                 ]);
             } else {

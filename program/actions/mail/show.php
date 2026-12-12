@@ -223,17 +223,17 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
             if (!self::$PRINT_MODE) {
                 $link_attrs = [
                     'href' => self::$MESSAGE->get_part_url($attach_prop->mime_id, false),
-                    'onclick' => sprintf('%s.command(\'load-attachment\',\'%s\',this); return false',
-                        rcmail_output::JS_OBJECT_NAME, $attach_prop->mime_id),
-                    'onmouseover' => $title ? '' : 'rcube_webmail.long_subject_title_ex(this, 0)',
+                    'data-command' => 'load-attachment',
+                    'data-command-prop' => rcmail_output::json_serialize($attach_prop->mime_id, false, false),
+                    'data-title-tooltip' => $title ? null : true,
                     'title' => $title,
                     'class' => 'filename',
                 ];
 
                 if ($mimetype != 'message/rfc822' && empty($attach_prop->size)) {
                     $li_class .= ' no-menu';
-                    $link_attrs['onclick'] = sprintf('%s.alert_dialog(%s.get_label(\'emptyattachment\')); return false',
-                        rcmail_output::JS_OBJECT_NAME, rcmail_output::JS_OBJECT_NAME);
+                    unset($link_attrs['data-command'], $link_attrs['data-command-prop']);
+                    $link_attrs['data-alert-label'] = 'emptyattachment';
                     $rcmail->output->add_label('emptyattachment');
                 }
 
@@ -261,17 +261,18 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
         $msg = html::span(null, rcube::Q($rcmail->gettext('blockedresources')));
 
         $buttons = html::a(
-            ['href' => '#loadremote', 'onclick' => rcmail_output::JS_OBJECT_NAME . ".command('load-remote')"],
+            ['href' => '#loadremote', 'data-command' => 'load-remote'],
             rcube::Q($rcmail->gettext('allow'))
         );
 
         // add link to save sender in addressbook and reload message
         $show_images = $rcmail->config->get('show_images');
         if (!empty(self::$MESSAGE->sender['mailto']) && ($show_images == 1 || $show_images == 3)) {
-            $arg = $show_images == 3 ? rcube_addressbook::TYPE_TRUSTED_SENDER : 'true';
+            $arg = $show_images == 3 ? rcube_addressbook::TYPE_TRUSTED_SENDER : true;
             $buttons .= ' ' . html::a([
                     'href' => '#loadremotealways',
-                    'onclick' => rcmail_output::JS_OBJECT_NAME . ".command('load-remote', {$arg})",
+                    'data-command' => 'load-remote',
+                    'data-command-prop' => rcmail_output::json_serialize($arg, false, false),
                     'style' => 'white-space:nowrap',
                 ],
                 rcube::Q($rcmail->gettext(['name' => 'alwaysallow', 'vars' => ['sender' => self::$MESSAGE->sender['mailto']]]))
@@ -304,7 +305,7 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
         $msg = html::span(null, rcube::Q($rcmail->gettext('isdraft')))
             . '&nbsp;'
             . html::a(
-                ['href' => '#edit', 'onclick' => rcmail_output::JS_OBJECT_NAME . ".command('edit')"],
+                ['href' => '#edit', 'data-command' => 'edit'],
                 rcube::Q($rcmail->gettext('edit'))
             );
 
@@ -358,7 +359,7 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
 
             // set error handler on <img>
             $error_handler = true;
-            $attrib['onerror'] = "this.onerror = null; this.src = '{$placeholder}';";
+            $attrib['data-photo-placeholder'] = $placeholder;
         }
 
         if (!empty(self::$MESSAGE->sender)) {
@@ -578,7 +579,10 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
 
         $html .= html::div([
             'class' => 'more-headers show-headers',
-            'onclick' => 'return ' . rcmail_output::JS_OBJECT_NAME . ".command('show-headers','',this)",
+            'data-command' => 'show-headers',
+            'data-command-prop' => '""',
+            'role' => 'button',
+            'tabindex' => '0',
             'title' => $rcmail->gettext('togglefullheaders'),
         ], '');
 
@@ -729,11 +733,8 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
                         $supported = in_array($mimetype, self::$CLIENT_MIMETYPES);
                         $show_link_attr = [
                             'href' => self::$MESSAGE->get_part_url($attach_prop->mime_id, false),
-                            'onclick' => sprintf(
-                                '%s.command(\'load-attachment\',\'%s\',this); return false',
-                                rcmail_output::JS_OBJECT_NAME,
-                                $attach_prop->mime_id
-                            ),
+                            'data-command' => 'load-attachment',
+                            'data-command-prop' => rcmail_output::json_serialize($attach_prop->mime_id, false, false),
                         ];
                         $download_link_attr = [
                             'href' => $show_link_attr['href'] . '&_download=1',
@@ -749,7 +750,7 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
                                     'title' => $attach_prop->filename,
                                     'alt' => $attach_prop->filename,
                                     'style' => sprintf('max-width:%dpx; max-height:%dpx', $thumbnail_size, $thumbnail_size),
-                                    'onload' => $supported ? '' : '$(this).parents(\'p.image-attachment\').show()',
+                                    'data-show-parent' => $supported ? null : 'p.image-attachment',
                                 ])
                             )
                             . html::span('image-filename', rcube::Q($attach_prop->filename))

@@ -62,3 +62,35 @@ function smtp_auth_switch(input)
         }
     }
 }
+
+// CSP-safe event handlers
+document.addEventListener('click', function (e) {
+    var elem = e.target.closest('[data-submit-form]');
+
+    if (elem) {
+        e.preventDefault();
+        document.getElementById(elem.getAttribute('data-submit-form')).submit();
+        return;
+    }
+
+    elem = e.target.closest('[data-href]');
+
+    if (elem) {
+        e.preventDefault();
+        location.href = elem.getAttribute('data-href');
+        return;
+    }
+
+    elem = e.target.closest('[data-remove-host-field]');
+
+    if (elem) {
+        e.preventDefault();
+        removehostfield(elem.parentNode);
+    }
+});
+
+document.addEventListener('change', function (e) {
+    if (e.target.matches('[data-smtp-auth-switch]')) {
+        smtp_auth_switch(e.target);
+    }
+});
