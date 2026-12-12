@@ -103,26 +103,46 @@ class rcube_session_db extends rcube_session
      * @return string Session vars (serialized string)
      */
     #[\Override]
-    public function read($key)
+    protected function load($key)
     {
         if ($this->lifetime) {
             $expire_time = $this->db->now();
             $expire_check = "CASE WHEN `expires_at` < {$expire_time} THEN 1 ELSE 0 END AS expired";
         }
 
-        $sql_result = $this->db->query(
-            'SELECT `vars`, `ip`, `expires_at`, ' . $this->db->now() . ' AS ts'
+        $sql = 'SELECT `vars`, `ip`, `expires_at`, ' . $this->db->now() . ' AS ts'
             . (isset($expire_check) ? ", {$expire_check}" : '')
-            . " FROM {$this->table_name} WHERE `sess_id` = ?", $key
-        );
+            . " FROM {$this->table_name} WHERE `sess_id` = ?";
+        if (!$this->db->query($sql, $key)) {
+            return '';
+        }
 
-        if ($sql_result && ($sql_arr = $this->db->fetch_assoc($sql_result))) {
-            // Remove expired sessions (we use gc, but it may not be precise enough or disabled)
-            if (!empty($sql_arr['expired'])) {
-                $this->destroy($key);
+        $sql_arr = $this->db->fetch_assoc();
+
+        // A replica may not have received a new session or its latest expiry yet.
+        if ((!$sql_arr || !empty($sql_arr['expired'])) && $this->db->can_retry_on_primary('session')) {
+            $this->db->db_connect('w', true);
+            if ($this->db->is_error()) {
+                $this->nowrite = true;
                 return '';
             }
 
+            $this->db->set_table_dsn('session', 'w');
+            $sql_arr = $this->db->fetch_assoc($this->db->query($sql, $key));
+        }
+
+        // A concurrent request may have extended the session since the SELECT.
+        if (!empty($sql_arr['expired'])) {
+            $result = $this->db->query("DELETE FROM {$this->table_name}"
+                . " WHERE `sess_id` = ? AND `expires_at` < {$expire_time}", $key);
+            if (!$result || $this->db->affected_rows($result)) {
+                return '';
+            }
+
+            $sql_arr = $this->db->fetch_assoc($this->db->query($sql, $key));
+        }
+
+        if ($sql_arr && empty($sql_arr['expired'])) {
             $time_diff = time() - strtotime($sql_arr['ts']);
 
             $this->expires_at = strtotime($sql_arr['expires_at']) + $time_diff; // local (PHP) time
@@ -136,6 +156,20 @@ class rcube_session_db extends rcube_session
         }
 
         return '';
+    }
+
+    /**
+     * Session id validation handler. Keeps the session id if the database
+     * can't be read (e.g. it's down), so the session isn't lost.
+     *
+     * @param string $key Session identifier
+     *
+     * @return bool True if the session exists or can't be checked, False otherwise
+     */
+    #[\Override]
+    public function validateId($key): bool
+    {
+        return parent::validateId($key) || $this->db->is_error();
     }
 
     /**

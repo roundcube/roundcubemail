@@ -4,8 +4,6 @@ namespace Roundcube\Tests\Actions\Settings;
 
 use Roundcube\Tests\ActionTestCase;
 
-use function Roundcube\Tests\getHTMLNodes;
-
 /**
  * Test class to test rcmail_action_settings_index
  */
@@ -60,7 +58,7 @@ class IndexTest extends ActionTestCase
     public function test_settings_tabs()
     {
         $result = \rcmail_action_settings_index::settings_tabs([]);
-        $nodes = getHTMLNodes($result, "//span[@id='settingstabpreferences']");
+        $nodes = self::getHTMLXPath($result)->query("//span[@id='settingstabpreferences']");
 
         $this->assertCount(1, $nodes);
         $this->assertSame('preferences selected', $nodes[0]->getAttribute('class'));
