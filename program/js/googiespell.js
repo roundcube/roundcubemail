@@ -976,7 +976,7 @@ function GoogieSpell(img_dir, server_url, has_dict) {
 
     this.createFocusLink = function (name) {
         var link = document.createElement('a');
-        $(link).attr({ href: 'javascript:;', name: name });
+        $(link).attr({ href: '#', name: name });
         return link;
     };
 

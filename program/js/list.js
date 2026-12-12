@@ -772,7 +772,7 @@ rcube_list_widget.prototype = {
         var target = rcube_event.get_target(e),
             tagname = target.tagName.toLowerCase();
 
-        return !(target && (tagname == 'input' || tagname == 'img' || (tagname != 'a' && target.onclick) || $(target).data('action-link')));
+        return !(target && (tagname == 'input' || tagname == 'img' || (tagname != 'a' && (target.onclick || target.hasAttribute('data-command') || target.hasAttribute('data-ui-action'))) || $(target).data('action-link')));
     },
 
 

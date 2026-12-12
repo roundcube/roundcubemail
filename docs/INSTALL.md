@@ -154,9 +154,28 @@ settings][phpconfig].
 CONTENT-SECURITY-POLICY
 -----------------------
 
-If you use a Content-Security-Policy, please note that Roundcube *requires* the
-`script-src` parameter to include `'unsafe-inline' 'unsafe-eval'`. No external
-sources are required (by default).
+Roundcube can send its own `Content-Security-Policy` header for scripts, based
+on a per-request nonce. This is enabled with the `csp_nonce` option (enabled by
+default) and allows running Roundcube without `'unsafe-inline'` or
+`'unsafe-eval'` in `script-src`:
+
+```
+Content-Security-Policy: script-src 'nonce-...' 'strict-dynamic'; object-src 'none'; base-uri 'self'
+```
+
+Inline styles in HTML mail content still require `'unsafe-inline'` in
+`style-src` (or a corresponding `style-src-attr` policy). No external sources are
+required by default.
+
+If your web server sets its own `Content-Security-Policy` header, both policies
+are enforced. In that case add the same (or a less restrictive) `script-src`
+directive to the web server configuration, or disable the application header
+with `$config['csp_nonce'] = false`.
+
+To collect CSP violation reports, set `$config['csp_report_uri']` to an
+absolute HTTP(S) URL. Roundcube will then add `report-uri` and `report-to`
+directives to the policy and expose the endpoint through the
+`Reporting-Endpoints` header.
 
 
 UPGRADING

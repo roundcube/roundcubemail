@@ -351,7 +351,7 @@ class rcmail_action_settings_index extends rcmail_action
                                     'alt' => $meta['name'],
                                     'width' => 64,
                                     'height' => 64,
-                                    'onerror' => "this.onerror = null; this.src = 'data:image/gif;base64," . rcmail_output::BLANK_GIF . "';",
+                                    'data-photo-placeholder' => 'data:image/gif;base64,' . rcmail_output::BLANK_GIF,
                                 ]);
 
                                 $blocks['skin']['options'][$skin]['content'] = html::label(['class' => 'skinselection'],
@@ -580,7 +580,7 @@ class rcmail_action_settings_index extends rcmail_action
                             'name' => '_prefer_html',
                             'id' => $field_id,
                             'value' => 1,
-                            'onchange' => "$('#rcmfd_show_images').prop('disabled', !this.checked).val(0)",
+                            'data-prefer-html' => true,
                         ]);
 
                         $blocks['main']['options']['prefer_html'] = [
@@ -1352,9 +1352,9 @@ class rcmail_action_settings_index extends rcmail_action
                         ]);
 
                         // #1486114, #1488279, #1489219
-                        $onchange = "if ($(this).val() == 'INBOX') $(this).val('')";
+                        $reset_inbox = true;
                     } else {
-                        $onchange = null;
+                        $reset_inbox = false;
                         $select = new html_select();
                     }
 
@@ -1363,7 +1363,7 @@ class rcmail_action_settings_index extends rcmail_action
                             continue 2;
                         }
 
-                        $attrs = ['id' => '_drafts_mbox', 'name' => '_drafts_mbox', 'onchange' => $onchange];
+                        $attrs = ['id' => '_drafts_mbox', 'name' => '_drafts_mbox', 'data-folder-select' => $reset_inbox];
                         $blocks['main']['options']['drafts_mbox'] = [
                             'title' => html::label($attrs['id'], rcube::Q($rcmail->gettext('drafts'))),
                             'content' => $select->show($config['drafts_mbox'], $attrs),
@@ -1375,7 +1375,7 @@ class rcmail_action_settings_index extends rcmail_action
                             continue 2;
                         }
 
-                        $attrs = ['id' => '_sent_mbox', 'name' => '_sent_mbox', 'onchange' => ''];
+                        $attrs = ['id' => '_sent_mbox', 'name' => '_sent_mbox'];
                         $blocks['main']['options']['sent_mbox'] = [
                             'title' => html::label($attrs['id'], rcube::Q($rcmail->gettext('sent'))),
                             'content' => $select->show($config['sent_mbox'], $attrs),
@@ -1387,7 +1387,7 @@ class rcmail_action_settings_index extends rcmail_action
                             continue 2;
                         }
 
-                        $attrs = ['id' => '_junk_mbox', 'name' => '_junk_mbox', 'onchange' => $onchange];
+                        $attrs = ['id' => '_junk_mbox', 'name' => '_junk_mbox', 'data-folder-select' => $reset_inbox];
                         $blocks['main']['options']['junk_mbox'] = [
                             'title' => html::label($attrs['id'], rcube::Q($rcmail->gettext('junk'))),
                             'content' => $select->show($config['junk_mbox'], $attrs),
@@ -1399,7 +1399,7 @@ class rcmail_action_settings_index extends rcmail_action
                             continue 2;
                         }
 
-                        $attrs = ['id' => '_trash_mbox', 'name' => '_trash_mbox', 'onchange' => $onchange];
+                        $attrs = ['id' => '_trash_mbox', 'name' => '_trash_mbox', 'data-folder-select' => $reset_inbox];
                         $blocks['main']['options']['trash_mbox'] = [
                             'title' => html::label($attrs['id'], rcube::Q($rcmail->gettext('trash'))),
                             'content' => $select->show($config['trash_mbox'], $attrs),
@@ -1534,7 +1534,7 @@ class rcmail_action_settings_index extends rcmail_action
 
                         $field_id = 'rcmfd_mailvelope_main_keyring';
                         $input = new html_checkbox(['name' => '_mailvelope_main_keyring', 'id' => $field_id, 'value' => 1]);
-                        $mailvelope_enable_button = new html_button(['type' => 'button', 'class' => 'btn btn-secondary', 'onclick' => rcmail_output::JS_OBJECT_NAME . '.mailvelope_enable()']);
+                        $mailvelope_enable_button = new html_button(['type' => 'button', 'class' => 'btn btn-secondary', 'data-mailvelope-enable' => true]);
 
                         $blocks['mailvelope']['options']['mailvelope_status'] = [
                             'content' => html::div(

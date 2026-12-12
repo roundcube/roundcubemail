@@ -106,6 +106,10 @@ function plugin_vcard_attach() {
 }
 
 window.rcmail && rcmail.addEventListener('init', function (evt) {
+    rcmail.register_command('plugin.vcard-import', function (props) {
+        plugin_vcard_import(props);
+    });
+
     if (rcmail.gui_objects.messagelist) {
         rcmail.addEventListener('insertrow', function (data, evt) {
             plugin_vcard_insertrow(data);

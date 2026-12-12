@@ -108,7 +108,8 @@ class help extends rcube_plugin
         // so button() will translate it correctly
         $attrib['title'] = $attrib['label'];
 
-        $attrib['onclick'] = sprintf("return show_help_content('%s', event)", $attrib['action']);
+        $attrib['data-command'] = 'plugin.help-show';
+        $attrib['data-command-prop'] = rcmail_output::json_serialize($attrib['action'], false, false);
 
         return $rcmail->output->button($attrib);
     }
