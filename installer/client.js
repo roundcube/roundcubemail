@@ -86,6 +86,14 @@ document.addEventListener('click', function (e) {
     if (elem) {
         e.preventDefault();
         removehostfield(elem.parentNode);
+        return;
+    }
+
+    elem = e.target.closest('[data-add-host-field]');
+
+    if (elem) {
+        e.preventDefault();
+        addhostfield();
     }
 });
 
