@@ -4,6 +4,9 @@ This file includes only changes we consider noteworthy for users, admins and plu
 
 ## Unreleased
 
+- Add nonce-based Content-Security-Policy for scripts, no longer requiring `script-src 'unsafe-inline' 'unsafe-eval'` (`csp_nonce` option)
+- Support CSP violation reporting via `csp_report_uri`
+- Replace inline event handlers and `eval()` in core and bundled plugins with CSP-safe event delegation
 - Drop support for IMAP host input on logon (#10315)
 - Preserve the original message date on import of EML messages (#5559, #10251)
 - Support serving static files with Nginx X-Accel-Redirect (#10440)

@@ -146,10 +146,10 @@ function rcube_webmail() {
         } else {
             var commands = [];
             $('#' + menu_id).find('a').each(function () {
-                var command, link = $(this), onclick = link.attr('onclick');
+                var command, link = $(this), data_command = link.attr('data-command');
 
-                if (onclick && String(onclick).match(/rcmail\.command\(\'([^']+)/)) {
-                    command = RegExp.$1;
+                if (data_command) {
+                    command = data_command;
                 } else {
                     command = function () {
                         return link.is('.active');
@@ -215,7 +215,7 @@ function rcube_webmail() {
         }
     };
 
-    // execute the given script on load
+    // execute the given function on load
     this.add_onload = function (f) {
         this.onloads.push(f);
     };
@@ -225,7 +225,7 @@ function rcube_webmail() {
         var n;
         this.task = this.env.task;
 
-        this.env.blankpage ||= 'javascript:false;';
+        this.env.blankpage ||= 'about:blank';
 
         // find all registered gui containers
         for (n in this.gui_containers) {
@@ -772,11 +772,9 @@ function rcube_webmail() {
         this.triggerEvent('init', { task: this.task, action: this.env.action });
 
         // execute all foreign onload scripts
-        // @deprecated
+        // @deprecated String callbacks are no longer supported (Content-Security-Policy)
         for (n in this.onloads) {
-            if (typeof this.onloads[n] === 'string') {
-                eval(this.onloads[n]);
-            } else if (typeof this.onloads[n] === 'function') {
+            if (typeof this.onloads[n] === 'function') {
                 this.onloads[n]();
             }
         }
@@ -784,6 +782,149 @@ function rcube_webmail() {
         // register menu buttons
         $('[data-popup]').each(function () {
             ref.register_menu_button(this, $(this).data('popup'));
+        });
+
+        // execute commands registered with data attributes (CSP-safe event handlers)
+        document.addEventListener('click', function (e) {
+            var elem = e.target && e.target.closest ? e.target.closest('[data-command]') : null;
+
+            if (!elem) {
+                return;
+            }
+
+            var prop = elem.getAttribute('data-command-prop');
+
+            if (prop === null) {
+                prop = '';
+            } else {
+                try {
+                    prop = JSON.parse(prop);
+                } catch (err) {
+                    // not JSON, use the plain string value
+                }
+            }
+
+            if (elem.hasAttribute('data-command-form')) {
+                prop = elem.form;
+            }
+
+            if (ref.command(elem.getAttribute('data-command'), prop, elem, e) === false) {
+                e.preventDefault();
+            }
+        }, true);
+
+        $(document).on('submit', 'form[data-submit-command]', function (e) {
+            e.preventDefault();
+            ref.command($(this).attr('data-submit-command'), undefined, this, e);
+        });
+
+        $(document).on('change', '[data-upload-command]', function () {
+            ref.command($(this).attr('data-upload-command'), this.form, this);
+            this.value = null;
+        });
+
+        $(document).on('click', '[data-hide]', function (e) {
+            $('#' + $(this).attr('data-hide')).hide();
+            e.preventDefault();
+        });
+
+        $(document).on('click', '[data-toggle-next]', function (e) {
+            $(this).hide().next().show();
+            e.preventDefault();
+        });
+
+        $(document).on('click', '[data-keyboard-only]', function (e) {
+            return rcube_event.keyboard_only(e);
+        });
+
+        $(document).on('click', '[data-cancel-upload]', function (e) {
+            ref.cancel_attachment_upload(decodeURIComponent($(this).attr('data-cancel-upload')));
+            e.preventDefault();
+        });
+
+        $(document).on('click', '[data-simple-dialog]', function (e) {
+            ref.simple_dialog($(this).attr('data-simple-dialog'), $(this).attr('data-simple-dialog-title'), null, {
+                cancel_button: 'close',
+            });
+            e.preventDefault();
+        });
+
+        $(document).on('change', '[data-identity-select]', function () {
+            ref.change_identity(this);
+        });
+
+        $(document).on('change', '[data-subscription-checkbox]', function () {
+            ref.command(this.checked ? 'subscribe' : 'unsubscribe', this.value);
+        });
+
+        $(document).on('change', '[data-folder-select]', function () {
+            if ($(this).val() == 'INBOX') {
+                $(this).val('');
+            }
+        });
+
+        $(document).on('change', '[data-prefer-html]', function () {
+            $('#rcmfd_show_images').prop('disabled', !this.checked).val(0);
+        });
+
+        $(document).on('change', '[data-filter-mailbox]', function () {
+            ref.filter_mailbox(this.value);
+        });
+
+        $(document).on('change', '[data-folder-filter]', function () {
+            ref.folder_filter(this.value);
+        });
+
+        $(document).on('change', '[data-save-reload]', function () {
+            ref.command('save', 'reload', this.form);
+        });
+
+        $(document).on('change', '[data-editor-toggle]', function (e) {
+            return ref.command('toggle-editor', {
+                id: $(this).attr('data-editor-toggle'),
+                html: this.value == 'html',
+            }, '', e);
+        });
+
+        $(document).on('click', '[data-mailvelope-enable]', function () {
+            ref.mailvelope_enable();
+        });
+
+        $(document).on('change', '[data-toggle-editor]', function (e) {
+            return ref.command('toggle-editor', {
+                id: $(this).attr('data-toggle-editor'),
+                html: this.checked,
+            }, '', e);
+        });
+
+        // Image error events do not bubble, use a capture listener
+        document.addEventListener('error', function (e) {
+            var elem = e.target;
+
+            if (elem && elem.nodeName === 'IMG' && elem.hasAttribute('data-photo-placeholder')) {
+                var placeholder = elem.getAttribute('data-photo-placeholder');
+                elem.removeAttribute('data-photo-placeholder');
+                elem.src = placeholder;
+            }
+        }, true);
+
+        // Image load events do not bubble, use a capture listener
+        document.addEventListener('load', function (e) {
+            var elem = e.target;
+
+            if (elem && elem.nodeName === 'IMG' && elem.hasAttribute('data-show-parent')) {
+                $(elem).parents(elem.getAttribute('data-show-parent')).show();
+                elem.removeAttribute('data-show-parent');
+            }
+        }, true);
+
+        $(document).on('mouseover', '[data-title-tooltip]', function () {
+            rcube_webmail.long_subject_title_ex(this);
+        });
+
+        $(document).on('click', '[data-alert-label]', function (e) {
+            ref.alert_dialog(ref.get_label($(this).attr('data-alert-label')));
+            e.preventDefault();
         });
 
         // start keep-alive and refresh intervals
@@ -1352,7 +1493,7 @@ function rcube_webmail() {
 
                 break;
             case 'send':
-                if (!props.nocheck && !this.env.is_sent && !this.check_compose_input(command)) {
+                if (!(props && props.nocheck) && !this.env.is_sent && !this.check_compose_input(command)) {
                     break;
                 }
 
@@ -2490,8 +2631,7 @@ function rcube_webmail() {
                 query = { _mbox: flags.mbox };
 
             query[uid_param] = uid;
-            cols.subject = '<a href="' + this.url(action, query) + '" onclick="return rcube_event.keyboard_only(event)"'
-                + ' onmouseover="rcube_webmail.long_subject_title(this)" tabindex="-1"><span>' + cols.subject + '</span></a>';
+            cols.subject = '<a href="' + this.url(action, query) + '" data-keyboard-only="1" data-title-tooltip="1" tabindex="-1"><span>' + cols.subject + '</span></a>';
         }
 
         // add each submitted col
@@ -2546,7 +2686,7 @@ function rcube_webmail() {
                     html = '&nbsp;';
                 }
             } else if (c == 'folder') {
-                html = '<span onmouseover="rcube_webmail.long_subject_title(this)">' + cols[c] + '<span>';
+                html = '<span data-title-tooltip="1">' + cols[c] + '<span>';
             } else {
                 html = cols[c];
             }
@@ -5387,7 +5527,7 @@ function rcube_webmail() {
     // Create (attach) 'savetarget' iframe before use
     this.get_save_target = function (unlock) {
         // Removing the frame on load/error to workaround issues with window history
-        this.dummy_iframe('savetarget', 'javascript:false;')
+        this.dummy_iframe('savetarget', 'about:blank')
             .on('load error', function () {
                 // catch invalid/error response from server and unlock the UI (#7494, #7488, #7522)
                 if (unlock && $(this).contents().find('meta[name="generator"][content="Roundcube"]').length == 0) {
@@ -5705,7 +5845,7 @@ function rcube_webmail() {
 
         if (!att.complete) {
             label = this.get_label('cancel');
-            att.html = '<a title="' + label + '" onclick="return rcmail.cancel_attachment_upload(\'' + name + '\');" href="#cancelupload" class="cancelupload">'
+            att.html = '<a title="' + label + '" data-cancel-upload="' + encodeURIComponent(name) + '" href="#cancelupload" class="cancelupload">'
                 + (this.env.cancelicon ? '<img src="' + this.env.cancelicon + '" />' : '<span class="inner">' + label + '</span>') + '</a>' + att.html;
         }
 
@@ -9441,7 +9581,12 @@ function rcube_webmail() {
         return url;
     };
 
-    this.redirect = function (url, lock) {
+    this.redirect = function (url, lock, delay) {
+        if (delay) {
+            window.setTimeout(function () { ref.redirect(url, lock); }, delay);
+            return;
+        }
+
         if (lock !== false) {
             this.set_busy(true, 'loading');
         }
@@ -9602,9 +9747,16 @@ function rcube_webmail() {
             }
         }
 
-        // if we get javascript code from server -> execute it
-        if (response.exec) {
-            eval(response.exec);
+        // if we get commands from the server -> execute them
+        if (response.commands) {
+            for (i = 0; i < response.commands.length; i++) {
+                var command = response.commands[i],
+                    target = command.parent && this.is_framed() ? parent.rcmail : this;
+
+                if (command && typeof target[command.method] === 'function') {
+                    target[command.method].apply(target, command.args || []);
+                }
+            }
         }
 
         // execute callback functions of plugins
@@ -10619,7 +10771,7 @@ function rcube_webmail() {
 
     this.print_dialog = function () {
         // setTimeout for Safari
-        setTimeout('window.print()', 10);
+        setTimeout(function () { window.print(); }, 10);
     };
 } // end object rcube_webmail
 

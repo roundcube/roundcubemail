@@ -131,8 +131,8 @@ class IndexTest extends ActionTestCase
             $result = $output->getOutput();
 
             $this->assertIsArray($result, "Action '{$act}' was not aborted");
-            $this->assertStringContainsString('display_message', $result['exec']);
-            $this->assertStringContainsString('"error"', $result['exec']);
+            $this->assertStringContainsString('display_message', \Roundcube\Tests\getExec($result));
+            $this->assertStringContainsString('"error"', \Roundcube\Tests\getExec($result));
         }
 
         // Same with a search context in the session that does not match the request
@@ -154,8 +154,8 @@ class IndexTest extends ActionTestCase
         $result = $output->getOutput();
 
         $this->assertIsArray($result);
-        $this->assertStringContainsString('display_message', $result['exec']);
-        $this->assertStringContainsString('"error"', $result['exec']);
+        $this->assertStringContainsString('display_message', \Roundcube\Tests\getExec($result));
+        $this->assertStringContainsString('"error"', \Roundcube\Tests\getExec($result));
 
         unset($_SESSION['search'], $_SESSION['search_request']);
 
@@ -270,7 +270,7 @@ class IndexTest extends ActionTestCase
 
         $link = $action->options_menu_link(['icon' => 'ico.png']);
 
-        $expected = '<a href="#list-options" onclick="return rcmail.command(\'menu-open\', \'messagelistmenu\', this, event)"'
+        $expected = '<a href="#list-options" data-command="menu-open" data-command-prop="&quot;messagelistmenu&quot;"'
             . ' class="listmenu" id="listmenulink" title="List options..." tabindex="0">'
             . '<img src="static.php/ico.png" alt="List options..."></a>';
 
@@ -333,9 +333,9 @@ class IndexTest extends ActionTestCase
 
         $result = $action->address_string('test@domain.com', null, true, true);
         $expected = '<span class="adr"><a href="mailto:test@domain.com" class="rcmContactAddress" '
-            . 'onclick="return rcmail.command(\'compose\',\'test@domain.com\',this)" title="test@domain.com">'
+            . 'data-command="compose" data-command-prop="&quot;test@domain.com&quot;" title="test@domain.com">'
             . 'test@domain.com</a><a href="#add" title="Add to address book" class="rcmaddcontact" '
-            . 'onclick="return rcmail.command(\'add-contact\',\'test@domain.com\',this)"></a></span>';
+            . 'data-command="add-contact" data-command-prop="&quot;test@domain.com&quot;"></a></span>';
 
         $this->assertSame($expected, $result);
 
@@ -897,9 +897,9 @@ class IndexTest extends ActionTestCase
         $html = \rcmail_action_mail_index::print_body($part->body, $part, ['safe' => true]);
 
         $this->assertMatchesRegularExpression(
-            '/<a href="mailto:nobody@roundcube.net" onclick="return rcmail.command\(\'compose\',\'nobody@roundcube.net\',this\)">nobody@roundcube.net<\/a>/',
+            '/<a href="mailto:nobody@roundcube.net" data-command="compose" data-command-prop="&quot;nobody@roundcube.net&quot;">nobody@roundcube.net<\/a>/',
             $html,
-            'Mailto links with onclick'
+            'Mailto links with data-command'
         );
         $this->assertMatchesRegularExpression(
             '#<a rel="noreferrer noopener" target="_blank" href="http://www.apple.com/legal/privacy">http://www.apple.com/legal/privacy</a>#',
@@ -927,7 +927,7 @@ class IndexTest extends ActionTestCase
         $html = \rcmail_action_mail_index::print_body($part->body, $part, $params);
 
         $mailto = '<a href="mailto:me@me.com"'
-            . ' onclick="return rcmail.command(\'compose\',\'me@me.com?subject=this is the subject&amp;body=this is the body\',this)" rel="noreferrer">e-mail</a>';
+            . ' data-command="compose" data-command-prop="&quot;me@me.com?subject=this is the subject&amp;body=this is the body&quot;" rel="noreferrer">e-mail</a>';
 
         $this->assertMatchesRegularExpression('|' . preg_quote($mailto, '|') . '|', $html, 'Extended mailto links');
     }

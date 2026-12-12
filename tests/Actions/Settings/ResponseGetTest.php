@@ -42,7 +42,7 @@ class ResponseGetTest extends ActionTestCase
 
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('response-get', $result['action']);
-        $this->assertTrue(preg_match('/this\.insert_response\(([^)]+)\);/', $result['exec'], $m) === 1);
+        $this->assertTrue(preg_match('/this\.insert_response\(([^)]+)\);/', \Roundcube\Tests\getExec($result), $m) === 1);
         $data = json_decode($m[1], true);
         $this->assertSame($responses[0]['id'], $data['id']);
         $this->assertSame('static 1', $data['name']);
@@ -59,7 +59,7 @@ class ResponseGetTest extends ActionTestCase
 
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('response-get', $result['action']);
-        $this->assertSame('', $result['exec']);
+        $this->assertSame('', \Roundcube\Tests\getExec($result));
 
         // Test a normal response (html converted to text)
 
@@ -71,7 +71,7 @@ class ResponseGetTest extends ActionTestCase
 
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('response-get', $result['action']);
-        $this->assertTrue(preg_match('/this\.insert_response\(([^)]+)\);/', $result['exec'], $m) === 1);
+        $this->assertTrue(preg_match('/this\.insert_response\(([^)]+)\);/', \Roundcube\Tests\getExec($result), $m) === 1);
         $data = json_decode($m[1], true);
         $this->assertSame($responses[2]['id'], $data['id']);
         $this->assertSame('response 2', $data['name']);
