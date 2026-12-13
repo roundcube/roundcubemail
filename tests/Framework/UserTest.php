@@ -69,6 +69,38 @@ class UserTest extends ActionTestCase
     }
 
     /**
+     * Test that save_prefs() keeps what another request saved in the meantime
+     */
+    public function test_save_prefs_concurrent()
+    {
+        self::initDB('init');
+
+        $user1 = new \rcube_user(1);
+        $user2 = new \rcube_user(1);
+
+        $this->assertSame([], $user1->get_prefs());
+        $this->assertSame([], $user2->get_prefs());
+
+        $user1->save_prefs(['first' => 'one', 'both' => 'one'], true);
+        $user2->save_prefs(['second' => 'two', 'both' => 'two'], true);
+
+        $expected = ['second' => 'two', 'both' => 'two', 'first' => 'one'];
+
+        $this->assertSame($expected, $user2->get_prefs());
+
+        $user = new \rcube_user(1);
+
+        $this->assertSame($expected, $user->get_prefs());
+
+        // Removing a preference does not bring back an old value of another one
+        $user1->save_prefs(['first' => null], true);
+
+        $user = new \rcube_user(1);
+
+        $this->assertSame(['second' => 'two', 'both' => 'two'], $user->get_prefs());
+    }
+
+    /**
      * Test identities related methods
      */
     public function test_list_emails_and_identities()
