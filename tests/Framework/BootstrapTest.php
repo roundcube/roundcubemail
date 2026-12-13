@@ -223,6 +223,8 @@ class BootstrapTest extends TestCase
             'TEST@TEST.TLD' => ['TEST@TEST.TLD'],
             'TEST <test@test.tld>' => ['test@test.tld', 'TEST'],
             '"TEST\"" <test@test.tld>' => ['test@test.tld', 'TEST"'],
+            '"DOMAIN\\\test" <test@test.tld>' => ['test@test.tld', 'DOMAIN\test'],
+            '"TEST\\\" <test@test.tld>' => ['test@test.tld', 'TEST\\'],
         ];
 
         foreach ($data as $expected => $value) {
