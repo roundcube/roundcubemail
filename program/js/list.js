@@ -333,9 +333,11 @@ rcube_list_widget.prototype = {
 
         this.rows = {};
         this.rowcount = 0;
-        this.last_selected = null;
 
+        // a kept selection keeps its focused row too: without it, the next focus()
+        // would select the first row and scroll the list to the top (#6551)
         if (sel) {
+            this.last_selected = null;
             this.clear_selection();
         }
 
