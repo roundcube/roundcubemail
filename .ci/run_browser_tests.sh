@@ -1,7 +1,9 @@
 #!/bin/bash -ex
 
 if test "$PWD" = '/work'; then
-    rm -r tests/Browser/screenshots
+    # The directory doesn't exist in a fresh checkout. Screenshots go to /app, the checkout outside the container.
+    rm -rf tests/Browser/screenshots
+    mkdir -p /app/tests/Browser/screenshots
     ln -s /app/tests/Browser/screenshots tests/Browser/screenshots
 fi
 
