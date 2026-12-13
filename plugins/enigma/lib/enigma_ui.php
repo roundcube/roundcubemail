@@ -783,7 +783,7 @@ class enigma_ui
                 'size' => $attrib['size'] ?? null,
                 'required' => true,
                 'autocomplete' => 'new-password',
-                'data-password-toggle' => true,
+                'data-enigma-password-toggle' => true,
             ], 'text')
         );
 
@@ -793,7 +793,7 @@ class enigma_ui
                 'size' => $attrib['size'] ?? null,
                 'required' => true,
                 'autocomplete' => 'new-password',
-                'data-password-toggle' => true,
+                'data-enigma-password-toggle' => true,
             ], 'text')
         );
 

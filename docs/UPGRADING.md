@@ -99,7 +99,8 @@ web server already sets its own policy.
 
 Plugin authors should use `data-command` attributes for client commands
 (`data-command` plus an optional JSON-encoded `data-command-prop`) or bind
-event handlers from JavaScript. Inline scripts must be added with
+event handlers from JavaScript. Plugin-specific data attributes should use a
+`data-<plugin_name>-` prefix. Inline scripts must be added with
 `rcmail_output_html::add_script()` and external scripts with
 `include_script()` so they receive the nonce. The `exec` field of JSON
 responses was replaced by the structured `commands` field. CSP violation
