@@ -1366,10 +1366,10 @@ rcube_webmail.prototype.managesieve_dialog_resize = function (o) {
 };
 
 // CSP-safe event handlers for dynamically generated content
-$(document).on('click change', '[data-sieve-action]', function (e) {
-    var action = $(this).attr('data-sieve-action'),
-        id = $(this).attr('data-sieve-id'),
-        arg = $(this).attr('data-sieve-arg');
+$(document).on('click change', '[data-managesieve-action]', function (e) {
+    var action = $(this).attr('data-managesieve-action'),
+        id = $(this).attr('data-managesieve-id'),
+        arg = $(this).attr('data-managesieve-arg');
 
     switch (action) {
         case 'set':
@@ -1394,7 +1394,7 @@ $(document).on('click change', '[data-sieve-action]', function (e) {
             rule_trans_select(id);
             break;
         case 'op':
-            if ($(this).attr('data-sieve-fn') == 'rule_op') {
+            if ($(this).attr('data-managesieve-fn') == 'rule_op') {
                 rule_op_select(this, id);
             }
             break;
