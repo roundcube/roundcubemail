@@ -5,6 +5,9 @@ This file includes only changes we consider noteworthy for users, admins and plu
 ## Unreleased
 
 - Drop support for IMAP host input on logon (#10315)
+- Add password visibility toggle on the login form
+- Show the content of opaque signed S/MIME messages (smime-type=signed-data) instead of the encrypted message notice (#10398)
+- Elastic: List signed messages (S/MIME and PGP) with the signature icon instead of the paperclip or the padlock (#10398)
 - Preserve the original message date on import of EML messages (#5559, #10251)
 - Support serving static files with Nginx X-Accel-Redirect (#10440)
 - Support skin css colors in the watermark page (#10457)
@@ -12,11 +15,14 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
 - Resolve hostname and check local network in the CSS proxy (#10434)
+- Fix local MIME parsing of nested boundaries, a missing last boundary and multipart/report (#10398)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)
 - Fix links next to e-mail addresses and in mailto: URIs in plain text messages (#10428)
 - Fix class and id prefix growing each time an HTML draft is opened (#10456)
 - Fix display of base64/quoted-printable messages without a MIME-Version header when IMAP server reports 7bit encoding (#10417)
+- Fix page break before a long quote, preformatted text or table in the print view (#10317)
+- Print the background colors of HTML messages, like on the screen
 - Fix a user ending up with two or no default identities when two requests set the default concurrently (#10330)
 - Fix use of Bootstrap's line height and paragraph and list margins inside a HTML message content
 - Fix list focus indicator issue after adding a list entry (#10448)
@@ -25,6 +31,8 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix draft autosave setting showing "never" when the configured value is not one of the predefined intervals (#10468)
 - Fix color of unread status icon on the messages list (#9862)
 - Fix bug where select option labels were HTML-escaped twice in Filters UI (#10484)
+- Fix escaping of lines that start with "From " in mbox files created by the zipdownload plugin (#10151)
+- Fix PHP 8.6 warnings and deprecations in sessions and tests (#10362)
 
 ## Release 1.7.7
 

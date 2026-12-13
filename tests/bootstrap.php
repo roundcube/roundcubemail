@@ -2,11 +2,6 @@
 
 namespace Roundcube\Tests;
 
-use Dom\HTMLDocument;
-use Dom\NodeList;
-use Dom\XPath;
-use Masterminds\HTML5;
-
 /*
  +-----------------------------------------------------------------------+
  | This file is part of the Roundcube Webmail client                     |
@@ -105,28 +100,4 @@ function setProperty($object, $name, $value, $class = null): void
     $property = $reflection->getProperty($name);
 
     $property->setValue($object, $value);
-}
-
-/**
- * Parse HTML content and extract nodes by XPath query
- *
- * @param string $html        HTML content
- * @param string $xpath_query XPath query
- *
- * @return \DOMNodeList|NodeList List of nodes found
- */
-function getHTMLNodes($html, $xpath_query)
-{
-    // Try HTML5 parser available in PHP >= 8.4
-    if (class_exists(HTMLDocument::class)) {
-        $options = constant('Dom\HTML_NO_DEFAULT_NS') | \LIBXML_COMPACT | \LIBXML_NOERROR;
-        $doc = HTMLDocument::createFromString($html, $options, RCUBE_CHARSET);
-        $xpath = new XPath($doc);
-    } else {
-        $html5 = new HTML5(['disable_html_ns' => true]);
-        $doc = $html5->loadHTML($html);
-        $xpath = new \DOMXPath($doc);
-    }
-
-    return $xpath->query($xpath_query);
 }

@@ -110,7 +110,7 @@ class rcube_session_memcache extends rcube_session
      * @return string Serialized data string
      */
     #[\Override]
-    public function read($key)
+    protected function load($key)
     {
         if ($value = $this->memcache->get($key)) {
             $arr = unserialize($value);
