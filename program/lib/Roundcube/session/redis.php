@@ -112,7 +112,7 @@ class rcube_session_redis extends rcube_session
      * @return string Serialized data string
      */
     #[\Override]
-    public function read($key)
+    protected function load($key)
     {
         $value = null;
 

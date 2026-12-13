@@ -2,7 +2,7 @@
 
 namespace Tests\MessageRendering;
 
-use Masterminds\HTML5;
+use Dom\XPath;
 use Roundcube\Tests\ActionTestCase;
 use Roundcube\Tests\ExitException;
 
@@ -14,7 +14,7 @@ class MessageRenderingTestCase extends ActionTestCase
     /**
      * Get the body from the document, trimmed from surrounding whitespace.
      */
-    protected function getBody(\DOMXPath $domxpath): string
+    protected function getBody(\DOMXPath|XPath $domxpath): string
     {
         $bodyElem = $domxpath->query('//div[@id="messagebody"]');
         $this->assertCount(1, $bodyElem, 'Message body');
@@ -25,7 +25,7 @@ class MessageRenderingTestCase extends ActionTestCase
      * Get the subject from the document, stripped by the prefix "Subject: ",
      * the suffix "Open in new window", and trimmed from surrounding whitespace.
      */
-    protected function getScrubbedSubject(\DOMXPath $domxpath): string
+    protected function getScrubbedSubject(\DOMXPath|XPath $domxpath): string
     {
         $subjectElem = $domxpath->query('//h2[@class="subject"][1]');
         $subject = preg_replace('/^\s*Subject:\s*(.*)\s*Open in new window$/', '$1', trim($subjectElem[0]->textContent));
@@ -40,7 +40,7 @@ class MessageRenderingTestCase extends ActionTestCase
      * to be placed as individual files in
      * `tests/src/emails/test@example/Mail/cur/`.
      */
-    protected function runAndGetHtmlOutputDomxpath(string $msgId): \DOMXPath
+    protected function runAndGetHtmlOutputDomxpath(string $msgId): \DOMXPath|XPath
     {
         $imap_host = getenv('RC_CONFIG_IMAP_HOST') ?: 'tls://localhost:143';
         $rcmail = \rcmail::get_instance();
@@ -87,9 +87,6 @@ class MessageRenderingTestCase extends ActionTestCase
         // Reset the storage to the mocked one most other tests expect.
         $rcmail->storage = $mockStorage;
 
-        // disabled_html_ns=true is a workaround for the performance issue
-        // https://github.com/Masterminds/html5-php/issues/181
-        $html5 = new HTML5(['disable_html_ns' => true]);
-        return new \DOMXPath($html5->loadHTML($html));
+        return self::getHTMLXPath($html);
     }
 }
