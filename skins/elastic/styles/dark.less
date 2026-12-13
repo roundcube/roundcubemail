@@ -492,6 +492,16 @@ html.dark-mode {
         color: @color-dark-input;
     }
 
+    // Browsers paint autofilled inputs with a light background regardless of dark mode,
+    // so the toggle icon needs the (dark) light-mode color there
+    .input-group > .form-control:-webkit-autofill + .icon.passtoggle {
+        color: @color-input;
+    }
+
+    .input-group > .form-control:autofill + .icon.passtoggle {
+        color: @color-input;
+    }
+
     .input-group a:focus {
         border-color: @color-dark-input-border-focus;
         box-shadow: 0 0 0 .2rem @color-input-border-focus-shadow;
