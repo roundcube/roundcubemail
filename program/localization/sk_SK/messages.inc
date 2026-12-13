@@ -112,6 +112,7 @@ $messages['notuploadedwarning'] = 'Ešte neboli nahrané všetky súbory. Prosí
 $messages['searchsuccessful'] = 'Nájdené správy: $nr.';
 $messages['contactsearchsuccessful'] = 'Nájdené kontakty: $nr.';
 $messages['searchnomatch'] = 'Hľadaný výraz sa nenašiel.';
+$messages['searchexpired'] = 'Výsledok vyhľadávania už nie je dostupný. Prosím zopakujte vyhľadávanie.';
 $messages['searching'] = 'Vyhľadáva sa...';
 $messages['checking'] = 'Kontroluje sa...';
 $messages['stillsearching'] = 'Vyhľadávanie stále prebieha...';

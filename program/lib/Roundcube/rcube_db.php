@@ -1198,6 +1198,19 @@ class rcube_db
     }
 
     /**
+     * Check if the current connection is the read-only one, and a read of
+     * the given table can be repeated on the write connection
+     *
+     * @param string $table Table name
+     *
+     * @return bool True if the read can be repeated, False otherwise
+     */
+    public function can_retry_on_primary($table): bool
+    {
+        return $this->db_mode === 'r' && empty($this->options['table_dsn_map'][$this->table_name($table)]);
+    }
+
+    /**
      * Set DSN connection to be used for the given table
      *
      * @param string $table Table name

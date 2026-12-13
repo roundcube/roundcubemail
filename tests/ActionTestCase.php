@@ -2,6 +2,9 @@
 
 namespace Roundcube\Tests;
 
+use Dom\HTMLDocument;
+use Dom\XPath;
+use Masterminds\HTML5;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -248,6 +251,24 @@ class ActionTestCase extends TestCase
         $this->assertTrue(is_array($upload));
 
         return $upload;
+    }
+
+    /**
+     * Parse HTML content and return an XPath object for it
+     */
+    protected static function getHTMLXPath(string $html): \DOMXPath|XPath
+    {
+        // Try HTML5 parser available in PHP >= 8.4
+        if (class_exists(HTMLDocument::class)) {
+            $options = constant('Dom\HTML_NO_DEFAULT_NS') | \LIBXML_COMPACT | \LIBXML_NOERROR;
+            $doc = HTMLDocument::createFromString($html, $options, RCUBE_CHARSET);
+
+            return new XPath($doc);
+        }
+
+        $html5 = new HTML5(['disable_html_ns' => true]);
+
+        return new \DOMXPath($html5->loadHTML($html));
     }
 
     /**

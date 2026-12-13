@@ -3661,8 +3661,8 @@ class rcube_imap_generic
             for ($i = 0, $size = count($data); $i < $size; $i++) {
                 if ($data[$i] === '*'
                     && $data[++$i] === 'METADATA'
-                    && is_string($mbox = $data[++$i]) // @phpstan-ignore-line
-                    && is_array($data[++$i]) // @phpstan-ignore-line
+                    && is_string($mbox = $data[++$i])
+                    && is_array($data[++$i])
                 ) {
                     for ($x = 0, $size2 = count($data[$i]); $x < $size2; $x += 2) {
                         if ($data[$i][$x + 1] !== null) {

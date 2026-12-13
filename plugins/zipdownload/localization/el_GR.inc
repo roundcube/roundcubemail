@@ -13,8 +13,10 @@
 */
 
 $labels['downloadall'] = 'Λήψη όλων των συνημμένων';
+$labels['export'] = 'Export...';
 $labels['downloadmbox'] = 'Μορφή mbox (.zip)';
 $labels['downloadmaildir'] = 'Μορφή maildir (.zip)';
 $labels['downloademl'] = 'Πηγή (.eml)';
 $labels['sizelimiterror'] = 'Το συνολικό μέγαθος των επιλεγμένων μηνυμάτων υπερβαίνει το όριο ($size)';
+$labels['exportmenu'] = 'Message Export Options Menu';
 $labels['download'] = 'Λήψη...';

@@ -12,7 +12,7 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['encryption'] = 'Criptare';
+$labels['encryption'] = 'Cifratura';
 $labels['enigmacerts'] = 'Certificati S/MIME';
 $labels['enigmakeys'] = 'Chiavi PGP';
 $labels['keysfromto'] = 'Chiavi da $from a $to di $count';
@@ -43,7 +43,7 @@ $labels['unknown'] = 'sconosciuto';
 $labels['uservalid'] = 'Valido';
 $labels['userid'] = 'ID';
 $labels['valid'] = 'valido';
-$labels['supportencryption'] = 'Abilita cifratura firma del messaggio';
+$labels['supportencryption'] = 'Abilita la cifratura e la firma dei messaggi';
 $labels['supportsignatures'] = 'Abilita la verifica delle firme dei messaggi';
 $labels['supportdecryption'] = 'Abilita la decifrazione del messaggio';
 $labels['signdefault'] = 'Firma tutti i messaggi in modo predefinito';
@@ -55,7 +55,7 @@ $labels['wholesession'] = 'l\'intera sessione';
 $labels['createkeys'] = 'Crea una nuova coppia di chiavi';
 $labels['importkeys'] = 'Importa chiave(i)';
 $labels['exportkeys'] = 'Esporta chiave(i)';
-$labels['keyactions'] = 'Azione chiave...';
+$labels['keyactions'] = 'Azioni chiave...';
 $labels['keyremove'] = 'Rimuovi';
 $labels['keydisable'] = 'Disabilita';
 $labels['keyrevoke'] = 'Revoca';
@@ -101,7 +101,7 @@ $messages['decryptnokey'] = 'Decifrazione non riuscita. Chiave privata non trova
 $messages['decryptnomdc'] = 'Decrittazione esclusa. L\'integrità del messaggio non è protetta.';
 $messages['decryptbadpass'] = 'Decifrazione non riuscita. Password non valida.';
 $messages['decryptnopass'] = 'Decifrazione non riuscita. Password della chiave richiesta.';
-$messages['decryptpartial'] = 'Messaggio decifrato, ma parte del corpo del messaggio non è firmata.';
+$messages['decryptpartial'] = 'Messaggio decifrato, ma parte del corpo del messaggio non era cifrata.';
 $messages['signerror'] = 'Firma non riuscita.';
 $messages['signnokey'] = 'Firma non riuscita. Chiave privata non trovata.';
 $messages['signbadpass'] = 'Firma non riuscita. Password non valida.';

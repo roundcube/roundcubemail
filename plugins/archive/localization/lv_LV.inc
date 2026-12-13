@@ -12,20 +12,20 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['buttontext'] = 'Arhīvs';
+$labels['buttontext'] = 'Arhivēt';
 $labels['buttontitle'] = 'Arhivēt šo vēstuli';
-$labels['archived'] = 'Vēstule veiksmīgi arhivēta';
-$labels['archivedreload'] = 'Arhīvs veiksmīgi izveidots. Lai redzētu jaunās arhīva mapes, pārlādējiet lapu.';
+$labels['archived'] = 'Veiksmīgi arhivēts';
+$labels['archivedreload'] = 'Veiksmīgi arhivēts. Lai redzētu jaunās arhīva mapes, pārlādējiet lapu.';
 $labels['archiveerror'] = 'Dažas vēstules nebija iespējams arhivēt';
 $labels['archivefolder'] = 'Arhīvs';
 $labels['settingstitle'] = 'Arhīvs';
-$labels['archivetype'] = 'Sadalīt arhīvu pa';
-$labels['archivetypeyear'] = 'Gadiem (piem. Arhīvs/2012)';
-$labels['archivetypemonth'] = 'Mēnešiem (piem. Arhīvs/2012/06)';
-$labels['archivetypetbmonth'] = 'Mēnesis - Savietojams ar Thunderbird (piem. Arhīvs/2012/2012-06)';
+$labels['archivetype'] = 'Sadalīt arhīvu pēc';
+$labels['archivetypeyear'] = 'Gada (piem., Arhīvs/2012)';
+$labels['archivetypemonth'] = 'Mēneša (piem., Arhīvs/2012/06)';
+$labels['archivetypetbmonth'] = 'Mēneša, saderīgi ar Thunderbird (piem., Arhīvs/2012/2012-06)';
 $labels['archivetypefolder'] = 'Sākotnējā mape';
-$labels['archivetypefolderyear'] = 'Gads un oriģinālā mapīte (oiem. Archive/2012/...)';
-$labels['archivetypefoldermonth'] = 'Gads, mēnesis un oriģinālā mapīte (piem. Archive/2012/06/...)';
-$labels['archivetypesender'] = 'Sūtītāja e-pasts';
+$labels['archivetypefolderyear'] = 'Gada un sākotnējā mape (piem., Arhīvs/2012/...)';
+$labels['archivetypefoldermonth'] = 'Gada, mēneša un sākotnējā mape (piem., Arhīvs/2012/06/...)';
+$labels['archivetypesender'] = 'Sūtītāja e-pasta adrese';
 $labels['unkownsender'] = 'nezināms';
-$labels['readonarchive'] = 'Arhivējot, atzīmēt vēstuli kā izlasītu';
+$labels['readonarchive'] = 'Arhivējot atzīmēt vēstuli kā lasītu';

@@ -734,15 +734,28 @@ class rcmail_action_settings_index extends rcmail_action
                             'disabled' => empty($config['drafts_mbox']),
                         ]);
 
-                        $select->add($rcmail->gettext('never'), 0);
+                        $intervals = [];
                         foreach ([1, 3, 5, 10] as $min) {
+                            $intervals[$min * 60] = $min;
+                        }
+
+                        // Make sure the current value is on the list, even if it is not one
+                        // of the predefined intervals, e.g. a custom value set in config (#10468)
+                        $current_autosave = (int) $config['draft_autosave'];
+                        if ($current_autosave > 0 && !isset($intervals[$current_autosave])) {
+                            $intervals[$current_autosave] = round($current_autosave / 60, 2);
+                            ksort($intervals);
+                        }
+
+                        $select->add($rcmail->gettext('never'), 0);
+                        foreach ($intervals as $seconds => $min) {
                             $label = $rcmail->gettext(['name' => 'everynminutes', 'vars' => ['n' => $min]]);
-                            $select->add($label, $min * 60);
+                            $select->add($label, $seconds);
                         }
 
                         $blocks['main']['options']['draft_autosave'] = [
                             'title' => html::label($field_id, rcube::Q($rcmail->gettext('autosavedraft'))),
-                            'content' => $select->show($config['draft_autosave']),
+                            'content' => $select->show($current_autosave > 0 ? $current_autosave : 0),
                         ];
                     }
 

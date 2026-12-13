@@ -12,5 +12,5 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['emoticonsdisplay'] = 'Vís "emoticons" í reinum tekst boðum';
+$labels['emoticonsdisplay'] = 'Vís "emoticons" í reiðum tekstboðum';
 $labels['emoticonscompose'] = 'Tendra "emoticons"';
