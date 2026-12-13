@@ -752,7 +752,7 @@ rcube_webmail.prototype.enigma_find_publickey = function (email) {
 };
 
 // CSP-safe event handlers for generated content
-$(document).on('input', '[data-password-toggle]', function () {
+$(document).on('input', '[data-enigma-password-toggle]', function () {
     this.type = this.value.length ? 'password' : 'text';
 });
 

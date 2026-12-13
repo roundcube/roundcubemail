@@ -158,8 +158,8 @@ function newmail_notifier_test_sound() {
     newmail_notifier_sound();
 }
 
-$(document).on('click', '[data-notifier-test]', function (e) {
-    switch ($(this).attr('data-notifier-test')) {
+$(document).on('click', '[data-newmail-notifier-test]', function (e) {
+    switch ($(this).attr('data-newmail-notifier-test')) {
         case 'desktop':
             newmail_notifier_test_desktop();
             break;
