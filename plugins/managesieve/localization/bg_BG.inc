@@ -281,3 +281,4 @@ $messages['duplicate.conflict.err'] = 'Не е позволено едновре
 $messages['disabledaction'] = 'Непозволенo действие.';
 $messages['lastindexempty'] = 'Необходим е индекс, когато се брои от края';
 $messages['noflagset'] = 'Поне един флаг трябва да е избран.';
+$messages['saving.actionordererror'] = 'Действието „$previous“ трябва да е след действието „$current“.';

@@ -14,14 +14,14 @@ tasks:
 - General caching utilities using the local database
 - Database abstraction using PDO
 - VCard parsing and writing
-
+- HTML/CSS sanitization
 
 REQUIREMENTS
 ------------
 PHP Version 8.1 or greater including:
-   - PCRE, DOM, JSON, Session, Sockets, OpenSSL, Mbstring, Filter, Ctype, Intl (required)
+   - PCRE, DOM, JSON, Session, Sockets, OpenSSL, Mbstring, Filter, Ctype, Intl, Iconv (required)
    - PHP PDO with driver for either MySQL, PostgreSQL, or SQLite (required)
-   - Iconv, Zip, Fileinfo, Exif (recommended)
+   - Zip, Fileinfo, Exif (recommended)
    - LDAP for LDAP addressbook support (optional)
 
 

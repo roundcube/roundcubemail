@@ -14,4 +14,4 @@
 
 $labels['hide'] = 'Slēpt';
 $labels['show'] = 'Rādīt';
-$labels['quotelimit'] = 'Slēpt citātu kad līniju skaits ir lielāks kā';
+$labels['quotelimit'] = 'Slēpt citātu, ja rindu skaits pārsniedz';

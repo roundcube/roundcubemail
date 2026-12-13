@@ -13,8 +13,8 @@
 */
 
 $labels['userinfo'] = 'Informācija par lietotāju';
-$labels['infoforuser'] = 'Info par $user';
+$labels['infoforuser'] = 'Informācija par $user';
 $labels['created'] = 'Izveidots';
 $labels['lastlogin'] = 'Pēdējā pieteikšanās';
-$labels['defaultidentity'] = 'Noklusētā identitāte';
+$labels['defaultidentity'] = 'Noklusējuma identitāte';
 $labels['userid'] = 'ID';

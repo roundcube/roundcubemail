@@ -4,24 +4,38 @@
 <meta charset="UTF-8">
 <title></title>
 <style type="text/css">
+:root {
+  --rc-watermark-background-light: #fff;
+  --rc-watermark-background-dark: #21292c;
+  --rc-watermark-background-size: 30%;
+  --rc-watermark-background-opacity-light: .85;
+  --rc-watermark-background-opacity-dark: 0;
+  --rc-watermark-background-blend-light: luminosity;
+  --rc-watermark-background-blend-dark: soft-light;
+}
 html, body { height: 100%; overflow: hidden; }
 body {
-  background: url(images/logo.svg) center no-repeat #fff;
-  background-size: 30%;
-  background-blend-mode: luminosity;
+  background: url(images/logo.svg) center no-repeat var(--rc-watermark-background-light);
+  background-size: var(--rc-watermark-background-size);
+  background-blend-mode: var(--rc-watermark-background-blend-light);
 }
-html:not(.dark-mode) body:before {
+body:before {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(255, 255, 255, .85);
+  background-color: var(--rc-watermark-background-light);
+  opacity: var(--rc-watermark-background-opacity-light);
 }
 html.dark-mode > body {
-  background-color: #21292c;
-  background-blend-mode: soft-light;
+  background-color: var(--rc-watermark-background-dark);
+  background-blend-mode: var(--rc-watermark-background-blend-dark);
+}
+html.dark-mode > body:before {
+  background-color: var(--rc-watermark-background-dark);
+  opacity: var(--rc-watermark-background-opacity-dark);
 }
 </style>
 <script>
@@ -30,6 +44,27 @@ html.dark-mode > body {
       || (document.cookie.indexOf('colorMode=light') === -1 && window.matchMedia('(prefers-color-scheme: dark)').matches)
     ) {
       document.documentElement.className += ' dark-mode';
+    }
+
+    function import_css_vars() {
+      const currentStyles = getComputedStyle(document.documentElement);
+      const parentStyles = getComputedStyle(window.parent.document.documentElement);
+      for (let i = 0; i < currentStyles.length; i++) {
+        const property = currentStyles[i];
+
+        if (property.startsWith('--rc-watermark-')) {
+          const value = parentStyles.getPropertyValue(property);
+          document.documentElement.style.setProperty(property, value);
+        }
+      }
+    }
+
+    if (window.parent.less) {
+      window.parent.less.pageLoadFinished.then(() => {
+        import_css_vars()
+      });
+    } else {
+      import_css_vars();
     }
   } catch (e) { }
 </script>

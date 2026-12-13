@@ -29,6 +29,43 @@ class SessionTest extends TestCase
     }
 
     /**
+     * Test create_sid(), validateId() and read() of the prefetched session data
+     */
+    public function test_validate_id()
+    {
+        $session = new class(\rcube::get_instance()->config) extends \rcube_session_php {
+            public $loads = 0;
+
+            #[\Override]
+            protected function load($key)
+            {
+                $this->loads++;
+
+                if ($key === 'exists') {
+                    $this->key = $key;
+                    $this->vars = 'data';
+                }
+
+                return $this->vars ?: '';
+            }
+        };
+
+        $this->assertFalse($session->validateId('unknown'));
+        $this->assertTrue($session->validateId('exists'));
+        $this->assertSame('data', $session->read('exists'));
+        $this->assertSame(2, $session->loads);
+
+        // Without validateId() the data is read from the store
+        $this->assertSame('data', $session->read('exists'));
+        $this->assertSame(3, $session->loads);
+
+        // Redis and Memcache can return the previous session's data on a miss
+        $this->assertFalse($session->validateId('unknown'));
+
+        $this->assertNotEmpty($session->create_sid());
+    }
+
+    /**
      * Test unserialize() method
      */
     public function test_unserialize()

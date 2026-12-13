@@ -14,9 +14,9 @@
 
 $labels['downloadall'] = 'Lejupielādēt visus pielikumus';
 $labels['export'] = 'Eksportēt...';
-$labels['downloadmbox'] = 'Mbox formāts(.zip)';
+$labels['downloadmbox'] = 'Mbox formāts (.zip)';
 $labels['downloadmaildir'] = 'Maildir formāts (.zip)';
-$labels['downloademl'] = 'Izejas avots (.eml)';
-$labels['sizelimiterror'] = 'Kopējais atzīmēto ziņojumu lielums pārsniedz limitu ($size)';
-$labels['exportmenu'] = 'Vēstuļu eksportēšnas iestatījumu izvēlne';
-$labels['download'] = 'Lejupielādē...';
+$labels['downloademl'] = 'Pirmteksts (.eml)';
+$labels['sizelimiterror'] = 'Atlasīto vēstuļu kopējais izmērs pārsniedz ierobežojumu ($size)';
+$labels['exportmenu'] = 'Vēstuļu eksportēšanas iestatījumu izvēlne';
+$labels['download'] = 'Lejupielādēt...';
