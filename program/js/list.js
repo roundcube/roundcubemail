@@ -322,6 +322,9 @@ rcube_list_widget.prototype = {
      * Remove all list rows
      */
     clear: function (sel) {
+        // remember the first row in view for restore_scroll() (#6551)
+        this.scroll_anchor = this.get_scroll_anchor();
+
         if (this.tagname == 'table') {
             var tbody = document.createElement('tbody');
             this.list.insertBefore(tbody, this.tbody);
@@ -334,8 +337,7 @@ rcube_list_widget.prototype = {
         this.rows = {};
         this.rowcount = 0;
 
-        // a kept selection keeps its focused row too: without it, the next focus()
-        // would select the first row and scroll the list to the top (#6551)
+        // keep the focused row with the selection, or focus() scrolls to the top (#6551)
         if (sel) {
             this.last_selected = null;
             this.clear_selection();
@@ -1601,10 +1603,9 @@ rcube_list_widget.prototype = {
 
 
     /**
-     * Get the first row in view and its offset, to keep the list scrolled
-     * to it with scroll_to_anchor() after the list was rebuilt
+     * Get the first row in view and its offset
      */
-    scroll_anchor: function () {
+    get_scroll_anchor: function () {
         var i, row, anchor = null,
             top = this.frame && this.tbody.rows ? this.frame.scrollTop : 0;
 
@@ -1621,17 +1622,20 @@ rcube_list_widget.prototype = {
 
 
     /**
-     * Scroll the list so that the row from scroll_anchor() is where it was,
-     * or to the same position if that row is gone
+     * Scroll the rebuilt list so that the first row in view before clear()
+     * is where it was, or to the same position if that row is gone
      */
-    scroll_to_anchor: function (anchor) {
-        var row = this.rows[anchor.uid] ? this.rows[anchor.uid].obj : null,
-            top = row && row.offsetHeight ? row.offsetTop - anchor.offset : anchor.top;
+    restore_scroll: function () {
+        var row, anchor = this.scroll_anchor;
 
-        // don't touch an unchanged list, it would stop a scroll in progress
-        if (Math.abs(top - this.frame.scrollTop) >= 1) {
-            this.frame.scrollTop = top;
+        this.scroll_anchor = null;
+
+        if (!anchor || !this.frame) {
+            return;
         }
+
+        row = this.rows[anchor.uid] ? this.rows[anchor.uid].obj : null;
+        this.frame.scrollTop = row && row.offsetHeight ? row.offsetTop - anchor.offset : anchor.top;
     },
 
 
