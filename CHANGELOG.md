@@ -12,6 +12,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
 - Resolve hostname and check local network in the CSS proxy (#10434)
+- Fix attachments of a forwarded message shown inline when IMAP server omits BODYSTRUCTURE extension data
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)
 - Fix links next to e-mail addresses and in mailto: URIs in plain text messages (#10428)
