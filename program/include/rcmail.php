@@ -1001,8 +1001,7 @@ class rcmail extends rcube
                 $key = key($default_host);
                 $host = is_numeric($key) ? $default_host[$key] : $key;
             }
-        }
-        elseif (!empty($default_host)) {
+        } elseif (!empty($default_host)) {
             $host = rcube_utils::parse_host($default_host);
         }
 
