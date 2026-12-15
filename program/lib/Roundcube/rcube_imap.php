@@ -2002,9 +2002,23 @@ class rcube_imap extends rcube_storage
 
             // ...and charset (there's a case described in #1488968 where invalid content-type
             // results in invalid charset in BODYSTRUCTURE)
-            if (!empty($headers->charset) && $headers->charset != $struct->ctype_parameters['charset']) {
+            if (!empty($headers->charset) && $headers->charset != ($struct->ctype_parameters['charset'] ?? null)) {
                 $struct->charset = $headers->charset;
                 $struct->ctype_parameters['charset'] = $headers->charset;
+            }
+
+            // ...and encoding (e.g. Courier-IMAP 6 reports "7bit" for a message
+            // that has Content-Transfer-Encoding, but no MIME-Version header)
+            if (!empty($headers->encoding)) {
+                $encoding = strtolower(trim($headers->encoding));
+
+                if (
+                    in_array($encoding, ['base64', 'quoted-printable'], true)
+                    && in_array($struct->encoding, ['', '7bit', '8bit', 'binary'], true)
+                ) {
+                    $struct->encoding = $encoding;
+                    $struct->headers['content-transfer-encoding'] = $encoding;
+                }
             }
         }
 
@@ -2256,12 +2270,12 @@ class rcube_imap extends rcube_storage
             }
             // multi-part
             else {
-                for ($n = 0; $n < count($part[8]); $n++) {
-                    if (!is_array($part[8][$n])) {
+                for ($p = 0; $p < count($part[8]); $p++) {
+                    if (!is_array($part[8][$p])) {
+                        $struct->real_mimetype = 'multipart/' . strtolower($part[8][$p]);
                         break;
                     }
                 }
-                $struct->real_mimetype = 'multipart/' . strtolower($part[8][$n]);
             }
         }
 
@@ -3515,8 +3529,8 @@ class rcube_imap extends rcube_storage
             return false;
         }
 
-        $folders = $this->get_special_folders(true);
-        $old = isset($this->icache['special-use']) ? (array) $this->icache['special-use'] : [];
+        $this->get_special_folders(true);
+        $old = $this->icache['special-use'] ?? [];
 
         foreach ($specials as $type => $folder) {
             if (in_array($type, rcube_storage::$folder_types)) {

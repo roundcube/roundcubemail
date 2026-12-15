@@ -12,12 +12,12 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['buttonjunk'] = 'Questo messaggio è indesiderato';
-$labels['asjunk'] = 'Come indesiderato';
-$labels['markasjunk'] = 'Contrassegna come indesiderato';
-$labels['buttonnotjunk'] = 'Questo messaggio è accettabile';
-$labels['asnotjunk'] = 'Come accettabile';
-$labels['markasnotjunk'] = 'Contrassegna come accettabile';
-$labels['notjunk'] = 'Accettabile';
-$messages['reportedasjunk'] = 'Segnalato con successo come indesiderato';
-$messages['reportedasnotjunk'] = 'Segnalato con successo come accettabile';
+$labels['buttonjunk'] = 'Questo messaggio è spam';
+$labels['asjunk'] = 'Come spam';
+$labels['markasjunk'] = 'Contrassegna come spam';
+$labels['buttonnotjunk'] = 'Questo messaggio non è spam';
+$labels['asnotjunk'] = 'Come non spam';
+$labels['markasnotjunk'] = 'Contrassegna come non spam';
+$labels['notjunk'] = 'Non spam';
+$messages['reportedasjunk'] = 'Segnalato con successo come spam';
+$messages['reportedasnotjunk'] = 'Segnalato con successo come non spam';

@@ -12,6 +12,8 @@
  +-----------------------------------------------------------------------+
 */
 
+$labels['editor_icon_alt'] = 'Markdown-ritil';
+$labels['toolbar_button_quit'] = 'Aftur til reiðstekstaritil';
 $labels['toolbar_button_italic'] = 'Skákskrift';
 $labels['toolbar_button_link'] = 'Leinkja';
 $labels['toolbar_button_image'] = 'Mynd';

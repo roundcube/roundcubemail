@@ -23,6 +23,11 @@
 
 class rcmail_action_login_oauth_backchannel extends rcmail_action
 {
+    private const HEADERS = [
+        'Content-Type: application/json; charset=UTF-8',
+        'Cache-Control: no-store',
+    ];
+
     /**
      * Request handler.
      *
@@ -73,10 +78,7 @@ class rcmail_action_login_oauth_backchannel extends rcmail_action
                 $rcmail->oauth->schedule_token_revocation($event['sub']);
 
                 http_response_code(200); // 204 works also
-                header('Content-Type: application/json; charset=UTF-8');
-                header('Cache-Control: no-store');
-                echo '{}';
-                exit;
+                $rcmail->output->sendExit('{}', self::HEADERS);
             } catch (\Exception $e) {
                 rcube::raise_error($e, true);
                 $answer['error_description'] = 'Error decoding JWT';
@@ -86,9 +88,6 @@ class rcmail_action_login_oauth_backchannel extends rcmail_action
         }
 
         http_response_code(400);
-        header('Content-Type: application/json; charset=UTF-8');
-        header('Cache-Control: no-store');
-        echo json_encode($answer);
-        exit;
+        $rcmail->output->sendExit(json_encode($answer), self::HEADERS);
     }
 }

@@ -12,13 +12,13 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['basic'] = 'visualizza notifica nel browser per nuovi messaggi';
-$labels['desktop'] = 'visualizza notifiche sul desktop per nuovi messaggi';
-$labels['sound'] = 'riproduci il suono per nuovi messaggi';
+$labels['basic'] = 'Visualizza le notifiche del browser per i nuovi messaggi';
+$labels['desktop'] = 'Visualizza le notifiche sul desktop per i nuovi messaggi';
+$labels['sound'] = 'Riproduci il suono all\'arrivo di nuovi messaggi';
 $labels['test'] = 'Prova';
 $labels['title'] = 'Nuovo Messaggio';
 $labels['body'] = 'Hai ricevuto un nuovo messaggio';
 $labels['testbody'] = 'Notifica di prova';
 $labels['desktopdisabled'] = 'Le notifiche sul desktop sono disabilitate nel tuo browser';
-$labels['desktopunsupported'] = 'il tuo browser non supporta le notifiche sul desktop';
+$labels['desktopunsupported'] = 'Il tuo browser non supporta le notifiche sul desktop.';
 $labels['desktoptimeout'] = 'Chiudi la notifica visualizzata sul desktop';

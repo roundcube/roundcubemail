@@ -65,6 +65,25 @@ class rcmail_action_mail_index extends rcmail_action
             $rcmail->output->set_env('search_request', $_REQUEST['_search']);
             $rcmail->output->set_env('search_text', $_SESSION['last_text_search']);
         }
+        // Bail out if the client requested a search context that does not exist
+        // in the session anymore, e.g. it has been overwritten by a search in
+        // another browser tab. Otherwise the request would work on the whole folder
+        // instead of the search result, e.g. a "select all" delete request would
+        // delete all messages in the folder (#9671).
+        // Note: In addressbook actions _search is not a message search reference,
+        // but a search string or a reference to $_SESSION['contact_search'].
+        elseif (
+            !empty($_REQUEST['_search'])
+            && !in_array($rcmail->action, ['autocomplete', 'list-contacts', 'search-contacts'])
+        ) {
+            $rcmail->output->show_message('searchexpired', 'error');
+
+            if ($rcmail->output->ajax_call || $rcmail->output->get_env('framed')) {
+                $rcmail->output->send('iframe');
+            }
+
+            $rcmail->output->redirect(['_mbox' => $rcmail->storage->get_folder()]);
+        }
 
         // remove mbox part from _uid
         $uid = rcube_utils::get_input_string('_uid', rcube_utils::INPUT_GPC);
@@ -531,7 +550,6 @@ class rcmail_action_mail_index extends rcmail_action
             }
 
             $a_msg_cols = [];
-            $a_msg_flags = [];
 
             // format each col; similar as in self::message_list()
             foreach ($allcols as $col) {
@@ -596,6 +614,9 @@ class rcmail_action_mail_index extends rcmail_action
             }
 
             $a_msg_flags['ctype'] = rcube::Q($header->ctype);
+            if (!empty($header->smime_type)) {
+                $a_msg_flags['smime_type'] = rcube::Q($header->smime_type);
+            }
             $a_msg_flags['mbox'] = $header->folder;
 
             // Merge with plugin result
@@ -1133,28 +1154,23 @@ class rcmail_action_mail_index extends rcmail_action
                     break;
                 }
 
-                // decode all escaped entities and reduce to ascii strings
-                $decoded = rcube_utils::xss_entity_decode($content);
-                $stripped = preg_replace('/[^a-zA-Z\(:;]/', '', $decoded);
+                $css_prefix = $washtml->get_config('css_prefix');
+                $is_safe = $washtml->get_config('allow_remote');
+                $body_class = $washtml->get_config('body_class') ?: '';
+                $cont_id = $washtml->get_config('container_id') ?: '';
+                $cont_id = trim($cont_id . ($body_class ? " div.{$body_class}" : ''));
 
-                // now check for evil strings like expression, behavior or url()
-                if (!preg_match('/expression|behavior|javascript:|import[^a]/i', $stripped)) {
-                    if (!$washtml->get_config('allow_remote') && preg_match('/url\((?!data:image)/', $stripped)) {
-                        $washtml->extlinks = true;
-                    } else {
-                        $out = $decoded;
-                    }
+                // rcube_washtml passes the text HTML-encoded, the CSS parser needs it as the browser gets it
+                $content = htmlspecialchars_decode($content, \ENT_COMPAT | \ENT_HTML401);
+
+                $out = rcube_utils::mod_css_styles($content, $cont_id, $is_safe, $css_prefix);
+
+                // URLs dropped by the CSS sanitizer count as blocked remote content
+                if (!$is_safe && rcube_css_sanitizer::get_instance()->blocked_count()) {
+                    $washtml->extlinks = true;
                 }
 
                 if (strlen($out)) {
-                    $css_prefix = $washtml->get_config('css_prefix');
-                    $is_safe = $washtml->get_config('allow_remote');
-                    $body_class = $washtml->get_config('body_class') ?: '';
-                    $cont_id = $washtml->get_config('container_id') ?: '';
-                    $cont_id = trim($cont_id . ($body_class ? " div.{$body_class}" : ''));
-
-                    $out = rcube_utils::mod_css_styles($out, $cont_id, $is_safe, $css_prefix);
-
                     $out = html::tag('style', ['type' => 'text/css'], $out);
                 }
 
@@ -1280,9 +1296,11 @@ class rcmail_action_mail_index extends rcmail_action
         if (isset($attrib['href'])) {
             $attrib['href'] = preg_replace('/[\x00-\x1F]/', '', $attrib['href']);
 
-            if ($tag == 'link' && preg_match('/^https?:\/\//i', $attrib['href']) && !rcube_utils::is_local_url($attrib['href'])) {
-                $tempurl = 'tmp-' . md5($attrib['href']) . '.css';
-                $_SESSION['modcssurls'][$tempurl] = $attrib['href'];
+            if ($tag == 'link' && preg_match('/^https?:\/\//i', $attrib['href'])) {
+                if (!($tempurl = array_search($attrib['href'], $_SESSION['modcssurls'] ?? [], true))) {
+                    $tempurl = rcube_utils::random_bytes(16);
+                    $_SESSION['modcssurls'][$tempurl] = $attrib['href'];
+                }
                 $attrib['href'] = $rcmail->url([
                     'task' => 'utils',
                     'action' => 'modcss',
@@ -1681,8 +1699,8 @@ class rcmail_action_mail_index extends rcmail_action
      */
     public static function search_has_attachment()
     {
-        // Content-Type values of messages with attachments
-        // the same as in app.js:add_message_row()
+        // Content-Type values of messages that may have attachments. The list in app.js:add_message_row() shows
+        // the paperclip for them, or its own icon for signed and encrypted messages, which may contain attachments, too
         $ctypes = ['application/', 'multipart/mixed', 'multipart/signed', 'multipart/report'];
 
         // Build search string of "with attachment" filter

@@ -12,5 +12,5 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['emoticonsdisplay'] = 'Parastā teksta ziņojumos rādīt emocijas';
-$labels['emoticonscompose'] = 'Rādīt emocijas';
+$labels['emoticonsdisplay'] = 'Vienkārša teksta vēstulēs rādīt emocijzīmes';
+$labels['emoticonscompose'] = 'Iespējot emocijzīmes';

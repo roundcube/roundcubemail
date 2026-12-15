@@ -78,7 +78,7 @@ class rcmail extends rcube
     #[\Override]
     public static function get_instance($mode = 0, $env = '')
     {
-        if (!self::$instance || !is_a(self::$instance, 'rcmail')) {
+        if (!self::$instance instanceof self) {
             // In cli-server mode env=test
             if ($env === null && \PHP_SAPI == 'cli-server') {
                 $env = 'test';
@@ -240,8 +240,7 @@ class rcmail extends rcube
         $task = $task == 'addressbook' ? 'contacts' : $task;
 
         // check access to disabled actions
-        $disabled_actions = (array) $this->config->get('disabled_actions');
-        if (in_array($task . '.' . ($this->action ?: 'index'), $disabled_actions)) {
+        if ($this->is_action_disabled($task, $this->action ?: 'index')) {
             self::raise_error(['code' => 404, 'message' => 'Action disabled'], true, true);
         }
 
@@ -252,7 +251,7 @@ class rcmail extends rcube
 
             // check access to disabled actions (resolve an alias)
             if ($this->action && !empty($task_handler::$aliases[$this->action])) {
-                if (in_array($task . '.' . $task_handler::$aliases[$this->action], $disabled_actions)) {
+                if ($this->is_action_disabled($task, $task_handler::$aliases[$this->action])) {
                     self::raise_error(['code' => 404, 'message' => 'Action disabled'], true, true);
                 }
             }
@@ -312,6 +311,17 @@ class rcmail extends rcube
         // if we arrive here, something went wrong
         $error = ['code' => 404, 'message' => 'Invalid request'];
         self::raise_error($error, true, true);
+    }
+
+    /**
+     * Check if the action is disabled
+     */
+    public function is_action_disabled(string $task, string $action)
+    {
+        $disabled_actions = (array) $this->config->get('disabled_actions');
+
+        return in_array($task . '.' . str_replace('_', '-', $action), $disabled_actions)
+            || in_array($task . '.' . str_replace('-', '_', $action), $disabled_actions);
     }
 
     /**
@@ -748,6 +758,7 @@ class rcmail extends rcube
         // Convert username to lowercase. If storage backend
         // is case-insensitive we need to store always the same username (#1487113)
         if ($login_lc) {
+            // @phpstan-ignore identical.alwaysFalse
             if ($login_lc == 2 || $login_lc === true) {
                 $username = mb_strtolower($username);
             } elseif (strpos($username, '@')) {
@@ -1196,7 +1207,7 @@ class rcmail extends rcube
         parent::shutdown();
 
         foreach ($this->address_books as $book) {
-            if (is_a($book, 'rcube_addressbook')) {
+            if ($book instanceof rcube_addressbook) {
                 $book->close();
             }
         }
@@ -1644,17 +1655,16 @@ class rcmail extends rcube
 
         // define date format depending on current time
         if (!$format) {
-            $now = time();
-            $now_date = getdate($now);
-            $today_limit = mktime(0, 0, 0, $now_date['mon'], $now_date['mday'], $now_date['year']);
-            $week_limit = mktime(0, 0, 0, $now_date['mon'], $now_date['mday'] - 6, $now_date['year']);
+            $now = new \DateTimeImmutable('now', $date->getTimezone());
+            $today_limit = $now->setTime(0, 0)->getTimestamp();
+            $week_limit = $now->setTime(0, 0)->modify('-6 days')->getTimestamp();
             $pretty_date = $this->config->get('prettydate');
-            $timestamp = $date->format('U');
+            $timestamp = $date->getTimestamp();
 
-            if ($pretty_date && $timestamp > $today_limit && $timestamp <= $now) {
+            if ($pretty_date && $timestamp > $today_limit && $timestamp <= $now->getTimestamp()) {
                 $format = $this->config->get('date_today', $this->config->get('time_format', 'H:i'));
                 $today = true;
-            } elseif ($pretty_date && $timestamp > $week_limit && $timestamp <= $now) {
+            } elseif ($pretty_date && $timestamp > $week_limit && $timestamp <= $now->getTimestamp()) {
                 $format = $this->config->get('date_short', 'D H:i');
             } else {
                 $format = $this->config->get('date_long', 'Y-m-d H:i');

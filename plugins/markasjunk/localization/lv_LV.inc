@@ -12,12 +12,12 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['buttonjunk'] = 'Šis ziņojums ir mēstule';
+$labels['buttonjunk'] = 'Šī vēstule ir mēstule';
 $labels['asjunk'] = 'Kā mēstuli';
 $labels['markasjunk'] = 'Atzīmēt kā mēstuli';
-$labels['buttonnotjunk'] = 'Šis ziņojums nav mēstule';
-$labels['asnotjunk'] = 'Ne kā mēstuli';
-$labels['markasnotjunk'] = 'Atzīmēt kā nemēstuli';
+$labels['buttonnotjunk'] = 'Šī vēstule nav mēstule';
+$labels['asnotjunk'] = 'Kā ne-mēstuli';
+$labels['markasnotjunk'] = 'Atzīmēt kā ne-mēstuli';
 $labels['notjunk'] = 'Nav mēstule';
-$messages['reportedasjunk'] = 'Veiksmīgi noziņots kā mēstule';
-$messages['reportedasnotjunk'] = 'Veiksmīgi noziņots kā nemēstule';
+$messages['reportedasjunk'] = 'Veiksmīgi atzīmēta kā mēstule';
+$messages['reportedasnotjunk'] = 'Veiksmīgi atzīmēta kā ne-mēstule';

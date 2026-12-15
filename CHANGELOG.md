@@ -5,14 +5,87 @@ This file includes only changes we consider noteworthy for users, admins and plu
 ## Unreleased
 
 - Drop support for IMAP host input on logon (#10315)
+- Add password visibility toggle on the login form
+- Show the content of opaque signed S/MIME messages (smime-type=signed-data) instead of the encrypted message notice (#10398)
+- Elastic: List signed messages (S/MIME and PGP) with the signature icon instead of the paperclip or the padlock (#10398)
 - Preserve the original message date on import of EML messages (#5559, #10251)
+- Support serving static files with Nginx X-Accel-Redirect (#10440)
+- Support skin css colors in the watermark page (#10457)
+- Decode JPEG thumbnails at a reduced scale with Imagick (#10406)
 - OAuth: Validate JWT token signature (#10210)
+- Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
+- Resolve hostname and check local network in the CSS proxy (#10434)
+- Fix local MIME parsing of nested boundaries, a missing last boundary and multipart/report (#10398)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
+- Fix Imagick thumbnail orientation, colors and transparency (#10350)
+- Fix links next to e-mail addresses and in mailto: URIs in plain text messages (#10428)
+- Fix display of base64/quoted-printable messages without a MIME-Version header when IMAP server reports 7bit encoding (#10417)
+- Fix page break before a long quote, preformatted text or table in the print view (#10317)
+- Print the background colors of HTML messages, like on the screen
+- Fix a user ending up with two or no default identities when two requests set the default concurrently (#10330)
+- Fix use of Bootstrap's line height and paragraph and list margins inside a HTML message content
+- Fix list focus indicator issue after adding a list entry (#10448)
+- Fix so identity ownership is checked before running the identity_update and identity_delete plugin hooks (#10433)
+- Fix regression where LDAP attribute names in search_fields were ignored (#10256, #9420)
+- Fix draft autosave setting showing "never" when the configured value is not one of the predefined intervals (#10468)
+- Fix color of unread status icon on the messages list (#9862)
+- Fix bug where select option labels were HTML-escaped twice in Filters UI (#10484)
+- Fix escaping of lines that start with "From " in mbox files created by the zipdownload plugin (#10151)
+- Fix PHP 8.6 warnings and deprecations in sessions and tests (#10362)
+
+## Release 1.7.7
+
+- Fix handling of multiple responses for the same message in a single IMAP FETCH command (#10045)
+- Fix unreadable syntax colors and invisible cursor in the raw sieve script editor in dark mode (#10382)
+- Fix hide_blockquote plugin adding a quadratic number of text nodes on messages with many quote blocks (#10422)
+- Fix bug where deleting a search result with "select all" could delete all messages in the folder (#9671)
+- Fix run time growing with the square of the input in rcube_text2html and rcube_vcard (#10423)
+- Fix contact import error on a vCard value that ends with a single backslash (#10427)
+- Fix import of contact e-mails, phones and addresses from current Google CSV exports (#10410)
+- Password: Support alias username in the hmail driver (#10411)
+- Security: Fix (again) HTTP request injection via the spellcheck ATD backend
+- Security: Fix CSS-scoping bypass via html comments in inline style
+- Security: Fix remote content blocking bypass via CSS comments in SVG FuncIRI attributes
+- Security: Fix CSS-scoping bypass via a direct access to CSS proxy and multiple style links
+- Security: Fix response disclosure in the CSS proxy using leading whitespace/BOM
+- Security: Fix namespace-prefixed attribute bypass of the washtml attribute allowlist
+- Security: Fix (again) bug where insecure attachment content (PDF/PostScript/SVG) was passed to ImageMagick
+- Security: Fix sieve script injection via a comparator name
+- Security: Fix DoS via uncapped MAPI multi-value loop in rcube_tnef_decoder
+- Security: Fix XML injection in XIMSS driver of the password plugin
+- Security: Fix falling back to insecure IMAP/SMTP/Managesieve connection when TLS is configured but no capability reported
+- Security: Fix Sieve script injection via the body/address/envelope part fields
+
+## Release 1.7.6
+
 - Enable PHP 8.6 support (#10368, #10362)
 - LDAP: Fix TypeError on group members listing with PHP 8 (#10364)
+- Fix/Improve handling of IMAP literal strings
 - Fix fatal error when a SORT/THREAD/SEARCH/ESEARCH command response includes untagged responses (#10361)
 - Fix TypeError when archiving all messages via select-all (#10107)
 - Fix temporary files permissions to 0600 (#10328)
+- Fix refresh interval setting showing "never" when the configured value is not one of the predefined intervals (#10292)
+- Fix installto.sh and update.sh reporting success when an upgrade step fails (#10326)
+- Newmail_notifier: Fix restoring skin favicons defined with rel="icon" (#9575)
+- LDAP: Fix website link including the labeledURI label (#8816)
+- Fix non-ASCII special folder names displayed in UTF7-IMAP encoding when real names are shown (#10375)
+- Security: Fix open redirect via IMAP error recovery on attachment get
+- Security: Fix so Received: header includes only trusted hostname and forwarded IP from a trusted proxy
+- Security: Fix bug where some managesieve destructive actions could have been triggered cross-site via GET
+- Security: Fix Sieve script injection via a rule operator
+- Security: Fix Sieve script injection via set/include modifiers
+- Security: Fix bug where resolve_url() ignored trusted host setting
+- Security: Fix mail header injection via a MDN subject
+- Security: Fix HTTP request injection via the spellcheck ATD backend
+- Security: Fix IMAP command injection via CRLF in _uid parameter with messages_cache enabled
+- Security: Fix SSRF in CSS proxy via incomplete is_local_url() nip.io/sslip.io bypass
+- Security: Fix CSRF validation bypass for file-only POST requests
+- Security: Fix `disabled_actions` restriction bypass by writing '_' instead of '-' in the action name
+- Security: Fix CSRF validation bypass for mail purge/expunge commands
+- Security: Fix passing potentally unsafe attachment content into ImageMagick on image type conversion
+- Security: Fix Unbounded CPU loop/DoS in rcube_session::unserialize() via a negative length token
+- Security: Fix SSRF filter (is_local_url()) bypass via 6to4 (2002::/16) addresses
+- Security: Fix so IMAP host input is validated more strictly
 
 ## Release 1.7.5
 

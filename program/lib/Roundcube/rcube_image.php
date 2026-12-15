@@ -104,7 +104,6 @@ class rcube_image
     public function resize($size, $filename = null, $browser_compat = false)
     {
         $result = false;
-        $rcube = rcube::get_instance();
         $convert = self::getCommand('im_convert_path');
         $props = $this->props();
 
@@ -146,9 +145,9 @@ class rcube_image
                 $result = ($this->image_file == $filename || copy($this->image_file, $filename)) ? '' : false;
             } else {
                 // Note: We don't support types like svg or eps for security reasons
-                $valid_types = 'bmp,gif,jp2,jpg,png,tif';
+                $valid_types = explode(',', 'bmp,gif,heic,heif,jp2,jpg,png,tif');
 
-                if (in_array($type, explode(',', $valid_types))) { // Valid type?
+                if (in_array($type, $valid_types) && in_array($p['intype'], $valid_types)) {
                     if ($scale >= 1) {
                         $width = $props['width'];
                         $height = $props['height'];
@@ -172,22 +171,45 @@ class rcube_image
                     // use PHP's Imagick class
                     else {
                         try {
-                            $image = new \Imagick($this->image_file);
+                            $image = new \Imagick();
+
+                            // libjpeg decodes at the smallest scale (1/8 to 8/8) that still covers
+                            // twice the thumbnail, not the whole photo
+                            if ($p['intype'] == 'jpg') {
+                                $image->setOption('jpeg:size', ($size * 2) . 'x' . ($size * 2));
+                            }
+
+                            // read only the first frame/page
+                            $image->readImage($this->image_file . '[0]');
+                            $image->transformImageColorspace(\Imagick::COLORSPACE_SRGB);
 
                             try {
                                 // it throws exception on formats not supporting these features
                                 $image->setImageBackgroundColor('white');
-                                $image->setImageAlphaChannel(11);
-                                $image->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
+
+                                // ALPHACHANNEL_REMOVE needs ImageMagick 6.7.8
+                                if (\defined('Imagick::ALPHACHANNEL_REMOVE')) {
+                                    $image->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
+                                }
                             } catch (\Exception $e) {
                                 // ignore errors
                             }
 
-                            $image->setImageColorspace(\Imagick::COLORSPACE_SRGB);
                             $image->setImageCompressionQuality(75);
                             $image->setImageFormat($type);
                             $image->stripImage();
-                            $image->scaleImage($width, $height);
+
+                            // the decoded size can differ from props(), e.g. for a rotated HEIF image
+                            if ($image->getImageWidth() > $size || $image->getImageHeight() > $size) {
+                                $image->scaleImage($size, $size, true);
+                            }
+
+                            // orient after scaling: rotating the full-size image doubles its memory use
+                            // autoOrient() needs ImageMagick 6.9.2
+                            // @phpstan-ignore-next-line
+                            if (method_exists($image, 'autoOrient')) {
+                                $image->autoOrient();
+                            }
 
                             if ($image->writeImage($filename)) {
                                 $result = '';
@@ -317,8 +339,15 @@ class rcube_image
      */
     public function convert($type, $filename = null)
     {
-        $rcube = rcube::get_instance();
         $convert = self::getCommand('im_convert_path');
+
+        $props = $this->props();
+
+        // Note: We don't support types like svg or eps for security reasons
+        $valid_types = 'bmp,gif,ico,jp2,jpg,jpeg,png,png8,png24,png32,tif,tiff,webp';
+        if (!in_array($props['type'] ?? '', explode(',', $valid_types))) {
+            return false;
+        }
 
         if (!$filename) {
             $filename = $this->image_file;
@@ -350,7 +379,7 @@ class rcube_image
             try {
                 $image = new \Imagick($this->image_file);
 
-                $image->setImageColorspace(\Imagick::COLORSPACE_SRGB);
+                $image->transformImageColorspace(\Imagick::COLORSPACE_SRGB);
                 $image->setImageCompressionQuality(75);
                 $image->setImageFormat(self::$extensions[$type]);
                 $image->stripImage();
@@ -373,8 +402,6 @@ class rcube_image
         }
 
         // use GD extension (TIFF isn't supported)
-        $props = $this->props();
-
         // do we have enough memory? (#1489937)
         if (!$this->mem_check($props)) {
             return false;
@@ -425,9 +452,14 @@ class rcube_image
      */
     public static function is_convertable($mimetype)
     {
-        $rcube = rcube::get_instance();
-        $mimetype = preg_replace('|^image/|', '', $mimetype);
+        $mimetype = preg_replace('|^image/|i', '', $mimetype);
         $mimetype = strtoupper($mimetype);
+        $mimetype = strtr($mimetype, ['PS' => 'EPS', 'EPT' => 'EPS']);
+
+        // For security reasons we do not support SVG and EPS
+        if ($mimetype == 'EPS' || $mimetype == 'SVG') {
+            return false;
+        }
 
         // @TODO: check if specified mimetype is really supported
         if (self::getCommand('im_convert_path') !== false) {
@@ -449,8 +481,6 @@ class rcube_image
      */
     private function identify()
     {
-        $rcube = rcube::get_instance();
-
         // use ImageMagick in command line
         if ($cmd = self::getCommand('im_identify_path')) {
             $args = ['in' => $this->image_file, 'format' => '%m %[fx:w] %[fx:h]'];

@@ -161,7 +161,7 @@ class rcube_db
         try {
             // with this check we skip fatal error on PDO object creation
             if (!class_exists('PDO', false)) {
-                throw new \Exception('PDO extension not loaded. See https://php.net/manual/en/intro.pdo.php');
+                throw new \Exception('PDO extension not loaded. See https://www.php.net/manual/en/book.pdo.php');
             }
 
             $this->conn_prepare($dsn);
@@ -1195,6 +1195,19 @@ class rcube_db
     public function set_option($name, $value)
     {
         $this->options[$name] = $value;
+    }
+
+    /**
+     * Check if the current connection is the read-only one, and a read of
+     * the given table can be repeated on the write connection
+     *
+     * @param string $table Table name
+     *
+     * @return bool True if the read can be repeated, False otherwise
+     */
+    public function can_retry_on_primary($table): bool
+    {
+        return $this->db_mode === 'r' && empty($this->options['table_dsn_map'][$this->table_name($table)]);
     }
 
     /**
