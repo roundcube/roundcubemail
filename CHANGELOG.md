@@ -7,11 +7,12 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Drop support for IMAP host input on logon (#10315)
 - Add password visibility toggle on the login form
 - Show the content of opaque signed S/MIME messages (smime-type=signed-data) instead of the encrypted message notice (#10398)
-- Elastic: List signed messages (S/MIME and PGP) with the signature icon instead of the paperclip or the padlock (#10398)
+- List signed messages (S/MIME and PGP) with the signature icon instead of the paperclip or the padlock (#10398)
 - Preserve the original message date on import of EML messages (#5559, #10251)
 - Support serving static files with Nginx X-Accel-Redirect (#10440)
 - Support skin css colors in the watermark page (#10457)
 - Decode JPEG thumbnails at a reduced scale with Imagick (#10406)
+- Password: Remove xmail driver (#10490)
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
 - Resolve hostname and check local network in the CSS proxy (#10434)
