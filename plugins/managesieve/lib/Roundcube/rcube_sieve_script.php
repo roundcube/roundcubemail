@@ -43,6 +43,7 @@ class rcube_sieve_script
         'imap4flags',               // RFC5232
         'include',                  // RFC6609
         'index',                    // RFC5260
+        'mailbox',                  // RFC5490 (except: mailboxexists)
         'mime',                     // RFC5703 (except: foreverypart/break, enclose, extracttext)
         'notify',                   // RFC5435
         'regex',                    // draft-ietf-sieve-regex-01
@@ -53,7 +54,7 @@ class rcube_sieve_script
         'vacation-seconds',         // RFC6131
         'variables',                // RFC5229
         'spamtest',                 // RFC3685 (not RFC5235 with :percent argument)
-        // @TODO: virustest, mailbox
+        // @TODO: virustest
     ];
 
     /**
@@ -419,6 +420,10 @@ class rcube_sieve_script
                             if (!empty($action['copy'])) {
                                 $action_script .= ':copy ';
                                 $exts[] = 'copy';
+                            }
+                            if (!empty($action['create'])) {
+                                $action_script .= ':create ';
+                                $exts[] = 'mailbox';
                             }
                             $action_script .= self::escape_string($action['target']);
                             break;
@@ -931,7 +936,7 @@ class rcube_sieve_script
                 case 'fileinto':
                 case 'redirect':
                     $action = ['type' => $token, 'target' => array_pop($tokens)];
-                    $args = ['copy'];
+                    $args = $token == 'fileinto' ? ['copy', 'create'] : ['copy'];
                     $action += $this->action_arguments($tokens, $args);
 
                     $result[] = $action;
