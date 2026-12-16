@@ -10445,7 +10445,7 @@ function rcube_webmail() {
 
     // Checks browser capabilities e.g. PDF support, TIF support
     this.browser_capabilities_check = function () {
-        $.each(['pdf', 'flash', 'tiff', 'webp', 'pgpmime'], function () {
+        $.each(['pdf', 'flash', 'tiff', 'webp', 'pgpmime', 'jxl'], function () {
             if (ref.env.browser_capabilities[this] === undefined) {
                 ref.env.browser_capabilities[this] = ref[this + '_support_check']();
             }
@@ -10470,6 +10470,11 @@ function rcube_webmail() {
 
     this.webp_support_check = function () {
         this.image_support_check('webp');
+        return 0;
+    };
+
+    this.jxl_support_check = function () {
+        this.image_support_check('jxl');
         return 0;
     };
 

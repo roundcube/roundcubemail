@@ -28,6 +28,7 @@ const SUPPORTED_TYPES = [
     'gif' => 'image/gif',
     'jpg' => 'image/jpeg',
     'jpeg' => 'image/jpeg',
+    'jxl' => 'image/jxl',
     'html' => 'text/html',
     'ico' => 'image/x-icon',
     'js' => 'text/javascript',

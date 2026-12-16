@@ -1241,8 +1241,10 @@ class rcmail_action_mail_index extends rcmail_action
         $tiff_support = $tiff_support || rcube_image::is_convertable('image/tiff');
         $webp_support = !empty($_SESSION['browser_caps']) && !empty($_SESSION['browser_caps']['webp']);
         $webp_support = $webp_support || rcube_image::is_convertable('image/webp');
+	$jxl_support = !empty($_SESSION['browser_caps']) && !empty($_SESSION['browser_caps']['jxl']);
+	$jxl_support = $jxl_support || rcube_image::is_convertable('image/jxl');
 
-        if ((!$tiff_support && $mimetype == 'image/tiff') || (!$webp_support && $mimetype == 'image/webp')) {
+        if ((!$tiff_support && $mimetype == 'image/tiff') || (!$webp_support && $mimetype == 'image/webp') || (!$jxl_support && $mimetype == 'image/jxl')) {
             return null;
         }
 
@@ -1258,6 +1260,7 @@ class rcmail_action_mail_index extends rcmail_action
         $types = [
             'jpg' => 'image/jpeg',
             'jpeg' => 'image/jpeg',
+	    'jxl' => 'image/jxl',
             'png' => 'image/png',
             'gif' => 'image/gif',
             'bmp' => 'image/bmp',
@@ -1270,6 +1273,10 @@ class rcmail_action_mail_index extends rcmail_action
 
         if ($webp_support) {
             $types['webp'] = 'image/webp';
+        }
+
+        if ($jxl_support) {
+            $types['jxl'] = 'image/jxl';
         }
 
         if ($part->filename
@@ -1677,7 +1684,7 @@ class rcmail_action_mail_index extends rcmail_action
             unset($mimetypes[$key]);
         }
 
-        foreach (['tiff', 'webp'] as $type) {
+        foreach (['jxl', 'tiff', 'webp'] as $type) {
             if (empty($_SESSION['browser_caps'][$type]) && ($key = array_search('image/' . $type, $mimetypes)) !== false) {
                 // can we convert it to jpeg?
                 if (!rcube_image::is_convertable('image/' . $type)) {

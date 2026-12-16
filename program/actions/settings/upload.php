@@ -47,7 +47,7 @@ class rcmail_action_settings_upload extends rcmail_action
         $type = str_replace('.', '-', $type);
 
         // Supported image format types
-        $IMAGE_TYPES = explode(',', 'jpeg,jpg,jp2,tiff,tif,bmp,eps,gif,png,png8,png24,png32,svg,ico');
+        $IMAGE_TYPES = explode(',', 'jpeg,jpg,jp2,jxl,tiff,tif,bmp,eps,gif,png,png8,png24,png32,svg,ico');
 
         // clear all stored output properties (like scripts and env vars)
         $rcmail->output->reset();
