@@ -24,6 +24,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix escaping of lines that start with "From " in mbox files created by the zipdownload plugin (#10151)
 - Fix PHP 8.6 warnings and deprecations in sessions and tests (#10362)
 - Fix bug where IPv6 addresses containing a–f were not bracketed in Received header (#10508)
+- Fix redundant_attachments::get() leaving stale path on cache fallback in multi-host setup
 
 ## Release 1.7.7
 
