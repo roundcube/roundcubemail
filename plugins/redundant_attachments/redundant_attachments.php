@@ -214,6 +214,7 @@ class redundant_attachments extends filesystem_attachments
 
         if ($data) {
             $args['data'] = base64_decode($data);
+            $args['path'] = null;
             $args['status'] = true;
         }
 
