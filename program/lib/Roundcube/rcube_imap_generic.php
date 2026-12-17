@@ -1882,11 +1882,11 @@ class rcube_imap_generic
             if (empty($diff)) {
                 return $extension;
             }
+        }
 
-            // Make sure the mailbox isn't selected, before enabling extension(s)
-            if ($this->selected !== null) {
-                $this->close();
-            }
+        // Make sure the mailbox isn't selected, before enabling extension(s)
+        if ($this->selected !== null) {
+            $this->close();
         }
 
         [$code, $response] = $this->execute('ENABLE', $extension, 0, '/^\* ENABLED /i');
