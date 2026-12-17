@@ -5,6 +5,7 @@ namespace Roundcube\Tests\Actions\Mail;
 use Roundcube\Tests\ActionTestCase;
 use Roundcube\Tests\MessageMock;
 
+use function Roundcube\Tests\getProperty;
 use function Roundcube\Tests\setProperty;
 
 /**
@@ -119,5 +120,68 @@ class ComposeTest extends ActionTestCase
         $result = $action->prepare_message_body();
 
         $this->assertStringContainsString("\n> This message is signed, not encrypted. Grüße!", $result);
+    }
+
+    /**
+     * Test $date, $d and $t variables of the reply intro (mailreplyintro) label
+     */
+    public function test_reply_header_date_time_variables()
+    {
+        $rcmail = \rcmail::get_instance();
+        $config = [
+            'timezone' => 'UTC',
+            'date_long' => 'Y-m-d H:i',
+            'date_format' => 'd.m.Y',
+            'time_format' => 'g:i a',
+            'prettydate' => true,
+            'reply_mode' => 0,
+        ];
+        $saved_config = [];
+        foreach ($config as $name => $value) {
+            $saved_config[$name] = $rcmail->config->get($name);
+            $rcmail->config->set($name, $value);
+        }
+
+        $rcmail->gettext('mailreplyintro'); // make sure the localization is loaded
+        $saved_texts = getProperty($rcmail, 'texts');
+        $set_label = static function ($text) use ($rcmail, $saved_texts) {
+            setProperty($rcmail, 'texts', array_merge($saved_texts, ['mailreplyintro' => $text]));
+        };
+
+        $message = new MessageMock(123);
+        $message->headers = new \rcube_message_header();
+        $message->headers->from = 'Max $t <max@example.test>';
+        $message->headers->date = 'Wed, 16 Dec 2026 14:05:00 +0000';
+
+        $action = new \rcmail_action_mail_compose();
+        setProperty($action, 'MESSAGE', $message);
+
+        try {
+            // $date keeps the date_long format
+            $set_label('On $date, $sender wrote:');
+            $this->assertSame('On 2026-12-16 14:05, Max $t wrote:', $action->get_reply_header($message));
+
+            // $d uses date_format and $t uses time_format
+            $set_label('Am $d um $t schrieb $sender:');
+            $this->assertSame('Am 16.12.2026 um 2:05 pm schrieb Max $t:', $action->get_reply_header($message));
+
+            $result = $action->create_reply_body('Text', false);
+            $this->assertSame("Am 16.12.2026 um 2:05 pm schrieb Max \$t:\n> Text\n", $result);
+
+            $result = $action->create_reply_body('<p>Text</p>', true);
+            $this->assertStringStartsWith('<p id="reply-intro">Am 16.12.2026 um 2:05 pm schrieb Max $t:</p><blockquote><p>Text</p>', $result);
+
+            // $d and $t are not relative ("Today") with prettydate, like $date
+            $time = time() - 60;
+            $message->headers->date = date('r', $time);
+            $set_label('$d $t / $date');
+            $expected = gmdate('d.m.Y', $time) . ' ' . gmdate('g:i a', $time) . ' / ' . gmdate('Y-m-d H:i', $time);
+            $this->assertSame($expected, $action->get_reply_header($message));
+        } finally {
+            setProperty($rcmail, 'texts', $saved_texts);
+            foreach ($saved_config as $name => $value) {
+                $rcmail->config->set($name, $value);
+            }
+        }
     }
 }
