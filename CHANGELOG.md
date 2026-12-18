@@ -29,6 +29,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix so identity ownership is checked before running the identity_update and identity_delete plugin hooks (#10433)
 - Fix regression where LDAP attribute names in search_fields were ignored (#10256, #9420)
 - Fix draft autosave setting showing "never" when the configured value is not one of the predefined intervals (#10468)
+- Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, delivery status notification or keep formatting option was changed
 - Fix color of unread status icon on the messages list (#9862)
 - Fix bug where select option labels were HTML-escaped twice in Filters UI (#10484)
 - Fix escaping of lines that start with "From " in mbox files created by the zipdownload plugin (#10151)
