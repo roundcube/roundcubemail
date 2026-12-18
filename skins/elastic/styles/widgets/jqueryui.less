@@ -60,6 +60,8 @@
     }
 
     .ui-dialog-titlebar {
+        // At fractional zoom the floated title can extend past the title bar.
+        display: flow-root;
         height: @layout-header-height;
         border-bottom: 1px solid @color-dialog-header-border;
 

@@ -135,4 +135,31 @@ class ComposeTest extends TestCase
             });
         });
     }
+
+    #[Depends('testCompose')]
+    public function testRecipientDialogAtFractionalZoom()
+    {
+        $this->browse(static function ($browser) {
+            $browser->script("document.documentElement.style.zoom = '90%';");
+
+            try {
+                $browser->click('#compose_to a.add.recipient');
+
+                [$isVisible] = $browser->script(<<<'JS'
+                    const source = document.querySelector('.ui-dialog #directorylist a');
+                    const rect = source.getBoundingClientRect();
+                    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+
+                    return hit?.closest('#directorylist a') === source;
+                    JS);
+
+                self::assertTrue($isVisible, 'The first contact source should be visible inside the dialog.');
+            } finally {
+                $browser->script(<<<'JS'
+                    rcmail.env.recipient_dialog?.dialog('close');
+                    document.documentElement.style.removeProperty('zoom');
+                    JS);
+            }
+        });
+    }
 }
