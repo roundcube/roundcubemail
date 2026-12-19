@@ -123,11 +123,18 @@ class rcube_tnef_decoder
     public const RTF_UNCOMPRESSED = 0x414C454D;
     public const RTF_COMPRESSED = 0x75465A4C;
 
-    /** Maximum nesting level of TNEF data embedded in attachments */
-    private const MAX_DEPTH = 8;
-
     protected $codepage;
-    private $depth = 0;
+    protected $recursive = true;
+
+    /**
+     * Class constructor
+     *
+     * @param bool $recursive Recursion - attachments processing (for internal calls)
+     */
+    public function __construct($recursive = true)
+    {
+        $this->recursive = $recursive;
+    }
 
     /**
      * Decompress the data.
@@ -396,15 +403,12 @@ class rcube_tnef_decoder
                     $result['content-id'] = $value;
                     break;
                 case self::MAPI_ATTACH_DATA:
-                    if ($this->depth >= self::MAX_DEPTH) {
-                        break;
+                    if ($this->recursive) {
+                        $this->_getx($value, 16);
+                        $att = new self(false);
+                        $res = $att->decompress($value);
+                        $result = array_merge($result, $res['message']);
                     }
-
-                    $this->_getx($value, 16);
-                    $att = new self();
-                    $att->depth = $this->depth + 1;
-                    $res = $att->decompress($value);
-                    $result = array_merge($result, $res['message']);
                     break;
             }
         }

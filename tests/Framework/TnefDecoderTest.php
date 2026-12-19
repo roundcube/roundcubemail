@@ -159,11 +159,14 @@ class TnefDecoderTest extends TestCase
     {
         $tnef = new \rcube_tnef_decoder();
 
-        $result = $tnef->decompress($this->nested_tnef(3, 'Nested message'));
+        $result = $tnef->decompress($this->nested_tnef(1, 'Nested message'));
         $this->assertSame('Nested message', $result['message']['name']);
 
-        // Nesting deeper than the limit is not followed
-        $result = $tnef->decompress($this->nested_tnef(100, 'Nested message'));
+        // TNEF data embedded in an embedded attachment is not followed
+        $result = $tnef->decompress($this->nested_tnef(2, 'Nested message'));
+        $this->assertArrayNotHasKey('name', $result['message']);
+
+        $result = $tnef->decompress($this->nested_tnef(1000, 'Nested message'));
         $this->assertArrayNotHasKey('name', $result['message']);
     }
 
