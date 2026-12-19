@@ -35,6 +35,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix PHP 8.6 warnings and deprecations in sessions and tests (#10362)
 - Fix bug where IPv6 addresses containing a–f were not bracketed in Received header (#10508)
 - Fix redundant_attachments::get() leaving stale path on cache fallback in multi-host setup
+- Fix vCard import losing the first name when the surname is longer than one line (#10497)
 
 ## Release 1.7.7
 
