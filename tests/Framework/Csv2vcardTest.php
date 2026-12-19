@@ -27,6 +27,19 @@ class Csv2vcardTest extends TestCase
         }
     }
 
+    public function test_import_leading_blank_lines()
+    {
+        $csv = new \rcube_csv2vcard();
+        $input = "\xEF\xBB\xBF\r\n\r\nPrimary Email\r\ntest@example.org\r\n";
+
+        $mapping = $csv->import($input, true);
+        $this->assertSame(['Primary Email'], $mapping['source']);
+        $this->assertSame(['email:home'], $mapping['destination']);
+
+        $csv->import($input);
+        $this->assertCount(1, $csv->export());
+    }
+
     public function test_import_tb_plain()
     {
         $csv_text = file_get_contents(TESTS_DIR . '/src/Csv2vcard/tb_plain.csv');
