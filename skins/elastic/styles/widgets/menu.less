@@ -556,6 +556,13 @@ a.toolbar-button {
     &.lastpage:before {
         content: @fa-var-angle-double-right;
     }
+    &.nextunread:before {
+        content: @fa-var-envelope-open-text;
+    }
+    &.nextunread.loading:before {
+        content: @fa-var-circle-notch;
+        .animated-icon-class();
+    }
     &.flag:before,
     &.select.flagged:before {
         .font-icon-solid(@fa-var-flag);
