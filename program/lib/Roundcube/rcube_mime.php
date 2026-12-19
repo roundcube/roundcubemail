@@ -292,6 +292,10 @@ class rcube_mime
      */
     public static function parse_headers($headers)
     {
+        if ($headers === null) {
+            return [];
+        }
+
         $result = [];
         $headers = preg_replace('/\r?\n(\t| )+/', ' ', $headers);
         $lines = explode("\n", $headers);
