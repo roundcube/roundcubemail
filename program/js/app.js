@@ -682,11 +682,40 @@ function rcube_webmail() {
 
                 input_tz.val(tz ? tz : (new Date().getStdTimezoneOffset() / -60));
 
+                var loaded = Date.now();
+
                 // display 'loading' message on form submit, lock submit button
-                $('form').submit(function () {
+                $('form').submit(function (e) {
+                    var form = this, done = false,
+                        submit = function () {
+                            if (!done) {
+                                done = true;
+                                // submit again, so other submit handlers still run (and can cancel)
+                                $(form).trigger('submit');
+                            }
+                        };
+
                     $('[type=submit]', this).prop('disabled', true);
                     ref.clear_messages();
                     ref.display_message('', 'loading');
+
+                    // a logon form older than its session would fail (#8194), so first get a new
+                    // session and token from the server. The server keeps a session for at least
+                    // 120 seconds, but an unchanged session may expire after half of its lifetime.
+                    if (input_user.length && form == input_user[0].form
+                        && Date.now() - loaded > Math.max(120, ref.env.session_lifetime || 0) * 450
+                    ) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        loaded = Date.now();
+                        // on success the response sets env.request_token; on failure the old one is kept
+                        $.when(ref.http_get('preauth')).always(function () {
+                            $('input[name="_token"]', form).val(ref.env.request_token);
+                            submit();
+                        });
+                        // don't keep the user waiting if the request hangs
+                        setTimeout(submit, 10000);
+                    }
                 });
 
                 break;
