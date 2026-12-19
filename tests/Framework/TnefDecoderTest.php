@@ -153,6 +153,21 @@ class TnefDecoderTest extends TestCase
     }
 
     /**
+     * Test decoding TNEF data embedded in an attachment (#10523)
+     */
+    public function test_decompress_nested()
+    {
+        $tnef = new \rcube_tnef_decoder();
+
+        $result = $tnef->decompress($this->nested_tnef(3, 'Nested message'));
+        $this->assertSame('Nested message', $result['message']['name']);
+
+        // Nesting deeper than the limit is not followed
+        $result = $tnef->decompress($this->nested_tnef(100, 'Nested message'));
+        $this->assertArrayNotHasKey('name', $result['message']);
+    }
+
+    /**
      * Test rtf2text()
      */
     public function test_rtf2text()
@@ -174,5 +189,30 @@ class TnefDecoderTest extends TestCase
         $this->assertTrue(str_contains($text, 'This is a second paragraph.'));
         $this->assertTrue(str_contains($text, 'This is text with embedded  bold,  italic, and  underline styles.'));
         $this->assertTrue(str_contains($text, 'Here is the  anchor style. And here is the  Image style.'));
+    }
+
+    /**
+     * Build TNEF data with a subject, embedded $depth times in MAPI attachment data
+     */
+    private function nested_tnef(int $depth, string $subject): string
+    {
+        $header = pack('V', \rcube_tnef_decoder::SIGNATURE) . pack('v', 1)
+            . pack('C', 1) . pack('V', 0) . pack('V', 0) . pack('v', 0);
+
+        $data = $header . pack('C', \rcube_tnef_decoder::LVL_MESSAGE)
+            . pack('V', \rcube_tnef_decoder::ASUBJECT) . pack('V', strlen($subject)) . $subject . pack('v', 0);
+
+        for ($i = 0; $i < $depth; $i++) {
+            // One binary MAPI_ATTACH_DATA attribute: a 16-byte GUID and the embedded TNEF data
+            $value = str_repeat("\0", 16) . $data;
+            $props = pack('V', 1)
+                . pack('v', \rcube_tnef_decoder::MAPI_BINARY) . pack('v', \rcube_tnef_decoder::MAPI_ATTACH_DATA)
+                . pack('V', 1) . pack('V', strlen($value)) . $value . str_repeat("\0", (4 - strlen($value) % 4) % 4);
+
+            $data = $header . pack('C', \rcube_tnef_decoder::LVL_MESSAGE)
+                . pack('V', \rcube_tnef_decoder::AMAPIPROPS) . pack('V', strlen($props)) . $props . pack('v', 0);
+        }
+
+        return $data;
     }
 }

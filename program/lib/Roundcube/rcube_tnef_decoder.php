@@ -123,7 +123,11 @@ class rcube_tnef_decoder
     public const RTF_UNCOMPRESSED = 0x414C454D;
     public const RTF_COMPRESSED = 0x75465A4C;
 
+    /** Maximum nesting level of TNEF data embedded in attachments */
+    private const MAX_DEPTH = 8;
+
     protected $codepage;
+    private $depth = 0;
 
     /**
      * Decompress the data.
@@ -392,8 +396,13 @@ class rcube_tnef_decoder
                     $result['content-id'] = $value;
                     break;
                 case self::MAPI_ATTACH_DATA:
+                    if ($this->depth >= self::MAX_DEPTH) {
+                        break;
+                    }
+
                     $this->_getx($value, 16);
                     $att = new self();
+                    $att->depth = $this->depth + 1;
                     $res = $att->decompress($value);
                     $result = array_merge($result, $res['message']);
                     break;
