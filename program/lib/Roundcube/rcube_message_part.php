@@ -160,12 +160,17 @@ class rcube_message_part
             $disposition = $headers['content-disposition'] ?? '';
             $tokens = preg_split('/;[\s\r\n\t]*/', $ctype . ';' . $disposition);
 
+            $sections = [];
             foreach ($tokens as $token) {
-                // TODO: Use order defined by the parameter name not order of occurrence in the header
                 if (preg_match('/^(name|filename)\*([0-9]*)\*?="*([^"]+)"*/i', $token, $matches)) {
-                    $key = strtolower($matches[1]);
-                    $rfc2231_params[$key] = ($rfc2231_params[$key] ?? '') . $matches[3];
+                    // The sections are numbered and may come in any order (RFC2231, section 3)
+                    $sections[strtolower($matches[1])][(int) $matches[2]] = $matches[3];
                 }
+            }
+
+            foreach ($sections as $key => $values) {
+                ksort($values);
+                $rfc2231_params[$key] = implode('', $values);
             }
         }
 
