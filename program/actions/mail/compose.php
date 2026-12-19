@@ -1014,6 +1014,9 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
             $body = preg_replace('/<p>\xC2\xA0<\/p>/', '<p><br /></p>', $body);
             // remove <body> tags (not their content)
             $wash_params['ignore_elements'] = ['body'];
+            // Don't prefix ids/classes: the prefix would be saved with the draft
+            // and added again each time it is opened (#10456)
+            $wash_params['css_prefix'] = null;
         } else {
             $wash_params['container_id'] = $container_id;
         }
