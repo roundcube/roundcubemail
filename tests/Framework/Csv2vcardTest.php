@@ -30,7 +30,7 @@ class Csv2vcardTest extends TestCase
     public function test_import_leading_blank_lines()
     {
         $csv = new \rcube_csv2vcard();
-        $input = "\xEF\xBB\xBF\r\n\r\nPrimary Email\r\ntest@example.org\r\n";
+        $input = "\xEF\xBB\xBF\r\n\r\n \t\r\nPrimary Email\r\ntest@example.org\r\n";
 
         $mapping = $csv->import($input, true);
         $this->assertSame(['Primary Email'], $mapping['source']);
