@@ -354,7 +354,7 @@ class rcube_mime
     public static function parse_headers($headers)
     {
         $result = [];
-        $headers = preg_replace('/\r?\n(\t| )+/', ' ', $headers);
+        $headers = preg_replace('/\r?\n(\t| )+/', ' ', $headers ?? '');
         $lines = explode("\n", $headers);
         $count = count($lines);
 
