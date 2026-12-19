@@ -44,6 +44,14 @@ class ManagesieveEngineTest extends ActionTestCase
         $this->assertTrue(str_contains($result, '<div id="rules">'));
         $this->assertTrue(str_contains($result, '<div id="actions">'));
 
+        // The links of rule and action rows (add, delete, advanced options, fill in my
+        // addresses) must not follow their href="#", because that scrolls the form to the top
+        preg_match_all('/<a href="#"[^>]* onclick="([^"]*)"/', $result, $matches);
+        $this->assertCount(6, $matches[1]);
+        foreach ($matches[1] as $onclick) {
+            $this->assertStringEndsWith('; return false', $onclick);
+        }
+
         // TODO: Test it for real
     }
 
