@@ -233,8 +233,10 @@ class rcube_csv2vcard
 
         $contents = [];
         for ($i = 1, $count = count($lines); $i < $count; $i++) {
-            $contents = $this->parse_line($lines[$i]);
-            if (!empty($contents)) {
+            $row = $this->parse_line($lines[$i]);
+            // Spreadsheet exports may keep delimiters on otherwise empty rows.
+            if (array_diff($row, [''])) {
+                $contents = $row;
                 break;
             }
         }

@@ -82,7 +82,8 @@ class Csv2vcardTest extends TestCase
     public function test_google_mapping_skips_blank_rows()
     {
         $csv = new \rcube_csv2vcard();
-        $input = "First Name,E-mail 1 - Label,E-mail 1 - Value\r\n \t\r\nAda,Work,ada@example.org";
+        $input = "First Name,E-mail 1 - Label,E-mail 1 - Value\r\n"
+            . " \t\r\n,,\r\n\"\",\"\",\"\"\r\nAda,Work,ada@example.org";
         $map = $csv->import($input, true);
 
         $this->assertSame('email:work', $map['destination'][2] ?? null);
