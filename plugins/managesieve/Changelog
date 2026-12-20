@@ -1,6 +1,10 @@
+- Keep the scroll position when adding filter rows (#10526)
 - Fix bug where select option labels were HTML-escaped twice (#10484)
 - Fix handling of string-list format values for date tests in Out of Office (#10075)
 - Fix error when a mail message contains duplicate List-Id header (#10186)
+- Fix TypeError on a string list in place of a test name (#10509)
+- Fix bug where some destructive actions could have been triggered cross-site via GET
+- Fix various script injection issues
 
 * version 9.6 [2025-11-29]
 -----------------------------------------------------------

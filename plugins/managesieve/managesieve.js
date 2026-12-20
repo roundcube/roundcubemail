@@ -650,6 +650,11 @@ rcube_webmail.prototype.managesieve_insertrow = function (div, row, after) {
     }
 
     this.triggerEvent('managesieve.insertrow', { obj: row });
+
+    // The row is added below the row whose add button was clicked, often outside
+    // of the visible area. Scroll it into view, so it can be filled in and its
+    // add button can be used without scrolling.
+    $(row)[0].scrollIntoView({ block: 'nearest' });
 };
 
 // update Delete buttons status

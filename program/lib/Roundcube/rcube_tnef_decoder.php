@@ -124,6 +124,17 @@ class rcube_tnef_decoder
     public const RTF_COMPRESSED = 0x75465A4C;
 
     protected $codepage;
+    protected $recursive = true;
+
+    /**
+     * Class constructor
+     *
+     * @param bool $recursive Recursion - attachments processing (for internal calls)
+     */
+    public function __construct($recursive = true)
+    {
+        $this->recursive = $recursive;
+    }
 
     /**
      * Decompress the data.
@@ -392,10 +403,12 @@ class rcube_tnef_decoder
                     $result['content-id'] = $value;
                     break;
                 case self::MAPI_ATTACH_DATA:
-                    $this->_getx($value, 16);
-                    $att = new self();
-                    $res = $att->decompress($value);
-                    $result = array_merge($result, $res['message']);
+                    if ($this->recursive) {
+                        $this->_getx($value, 16);
+                        $att = new self(false);
+                        $res = $att->decompress($value);
+                        $result = array_merge($result, $res['message']);
+                    }
                     break;
             }
         }

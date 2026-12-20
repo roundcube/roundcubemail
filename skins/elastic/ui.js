@@ -4178,6 +4178,9 @@ function rcube_elastic_ui() {
             } else {
                 $('input', record).val('').focus();
             }
+
+            // do not follow href="#", it would scroll the page to the top
+            return false;
         });
 
         elem.find('input,a')

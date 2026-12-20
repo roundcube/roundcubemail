@@ -16,6 +16,8 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
 - Resolve hostname and check local network in the CSS proxy (#10434)
+- Support separate date ($d) and time ($t) variables in the reply intro label (mailreplyintro)
+- Managesieve: Fix TypeError on a string list in place of a test name (#10509)
 - Fix local MIME parsing of nested boundaries, a missing last boundary and multipart/report (#10398)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)
@@ -29,6 +31,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix so identity ownership is checked before running the identity_update and identity_delete plugin hooks (#10433)
 - Fix regression where LDAP attribute names in search_fields were ignored (#10256, #9420)
 - Fix draft autosave setting showing "never" when the configured value is not one of the predefined intervals (#10468)
+- Managesieve: Fix jump to the top of the filter form when adding or deleting an action, and scroll a new rule or action row into view
 - Fix color of unread status icon on the messages list (#9862)
 - Fix bug where select option labels were HTML-escaped twice in Filters UI (#10484)
 - Fix escaping of lines that start with "From " in mbox files created by the zipdownload plugin (#10151)
@@ -36,6 +39,9 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix bug where IPv6 addresses containing a–f were not bracketed in Received header (#10508)
 - Fix redundant_attachments::get() leaving stale path on cache fallback in multi-host setup
 - Fix vCard import losing the first name when the surname is longer than one line (#10497)
+- Fix memory exhaustion on deeply nested TNEF attachment data (#10523)
+- Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
+- Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, delivery status notification or keep formatting option was changed
 
 ## Release 1.7.7
 
