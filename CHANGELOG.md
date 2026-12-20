@@ -38,6 +38,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix PHP 8.6 warnings and deprecations in sessions and tests (#10362)
 - Fix bug where IPv6 addresses containing a–f were not bracketed in Received header (#10508)
 - Fix redundant_attachments::get() leaving stale path on cache fallback in multi-host setup
+- Fix vCard import losing the first name when the surname is longer than one line (#10497)
 - Fix memory exhaustion on deeply nested TNEF attachment data (#10523)
 - Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
 - Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, delivery status notification or keep formatting option was changed

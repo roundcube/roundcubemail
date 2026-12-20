@@ -107,6 +107,36 @@ class VCardTest extends TestCase
     }
 
     /**
+     * The first line of a folded N property may have no semicolon
+     */
+    public function test_parse_folded_name()
+    {
+        $surname = 'Müller-Lüdenscheidt von und zu Hohenstein-Burgwedel zu Sachsen-Coburg und Gotha';
+
+        $vcard = new \rcube_vcard();
+        $vcard->set('name', 'Anna Müller');
+        $vcard->set('firstname', 'Anna');
+        $vcard->set('surname', $surname);
+
+        $vcards = \rcube_vcard::import($vcard->export());
+
+        $this->assertCount(1, $vcards, 'Detected 1 vcard');
+
+        $vcard = $vcards[0]->get_assoc();
+
+        $this->assertSame('Anna', $vcard['firstname']);
+        $this->assertSame($surname, $vcard['surname']);
+        $this->assertArrayNotHasKey('suffix', $vcard);
+
+        // no semicolons at all
+        $vcards = \rcube_vcard::import("BEGIN:VCARD\nVERSION:3.0\nN:Mül\n ler\nFN:Müller\nEND:VCARD\n");
+        $vcard = $vcards[0]->get_assoc();
+
+        $this->assertSame('Müller', $vcard['surname']);
+        $this->assertArrayNotHasKey('firstname', $vcard);
+    }
+
+    /**
      * Some Apple vCard quirks (#1489993)
      */
     public function test_parse_six()
