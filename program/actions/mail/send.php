@@ -20,6 +20,10 @@
 
 class rcmail_action_mail_send extends rcmail_action
 {
+    // Max. time of a send request (set_time_limit() below). After that a "being sent" mark
+    // left by an interrupted request no longer blocks sending.
+    public const SENDING_TIMEOUT = 360;
+
     /**
      * Request handler.
      *
@@ -37,21 +41,51 @@ class rcmail_action_mail_send extends rcmail_action
         $COMPOSE_ID = rcube_utils::get_input_string('_id', rcube_utils::INPUT_GPC);
         $COMPOSE = &$_SESSION['compose_data_' . $COMPOSE_ID];
 
+        $saveonly = !empty($_GET['_saveonly']);
+        $savedraft = !empty($_POST['_draft']) && !$saveonly;
+
         // Sanity checks
         if (!isset($COMPOSE['id'])) {
+            // The message was sent and saved by an earlier request whose response did not reach
+            // the client (e.g. a lost connection), and "Send" was clicked again
+            if (!$savedraft && !$saveonly && $COMPOSE_ID
+                && $COMPOSE_ID === ($_SESSION['last_compose_session'] ?? null)
+            ) {
+                $rcmail->output->command('sent_successfully', 'confirmation', $rcmail->gettext('messagealreadysent'), []);
+                $rcmail->output->send('iframe');
+            }
+
             rcube::raise_error('Invalid compose ID', true);
 
             $rcmail->output->show_message('internalerror', 'error');
             $rcmail->output->send('iframe');
         }
 
-        $saveonly = !empty($_GET['_saveonly']);
-        $savedraft = !empty($_POST['_draft']) && !$saveonly;
+        // Never deliver the same message twice. The session is not locked, so a second request for this
+        // compose can run while the first one still talks to the SMTP server (e.g. "Send" clicked again
+        // after the client-side request timeout), or after a response that did not reach the client.
+        if (!$savedraft && !$saveonly) {
+            if (!empty($COMPOSE['sent'])) {
+                // delivered, but not saved in Sent yet: let the client ask whether to save it (env.is_sent)
+                $rcmail->output->command('sent_successfully', 'confirmation', $rcmail->gettext('messagealreadysent'), [], true);
+                $rcmail->output->send('iframe');
+            }
+
+            if (!empty($COMPOSE['sending']) && $COMPOSE['sending'] > time() - self::SENDING_TIMEOUT) {
+                // do not let this request write its copy of the session over the one of the sending request
+                $rcmail->session->nowrite = true;
+                $rcmail->output->show_message('messagebeingsent', 'warning');
+                $rcmail->output->send('iframe');
+            }
+        }
+
         $SENDMAIL = new rcmail_sendmail($COMPOSE, [
             'sendmail' => true,
             'saveonly' => $saveonly,
             'savedraft' => $savedraft,
-            'error_handler' => static function (...$args) use ($rcmail) {
+            'error_handler' => static function (...$args) use ($rcmail, &$COMPOSE) {
+                // sending failed, allow another attempt
+                unset($COMPOSE['sending']);
                 call_user_func_array([$rcmail->output, 'show_message'], $args);
                 $rcmail->output->send('iframe');
             },
@@ -178,7 +212,7 @@ class rcmail_action_mail_send extends rcmail_action
         $attachments = $rcmail->list_uploaded_files($COMPOSE_ID);
 
         // Since we can handle big messages with disk usage, we need more time to work
-        @set_time_limit(360);
+        @set_time_limit(self::SENDING_TIMEOUT);
 
         // create PEAR::Mail_mime instance, set headers, body and params
         $MAIL_MIME = $SENDMAIL->create_message($headers, $message_body, $isHtml, $attachments);
@@ -211,7 +245,16 @@ class rcmail_action_mail_send extends rcmail_action
 
         // Deliver the message over SMTP
         if (!$savedraft && !$saveonly) {
+            // mark the message as being sent and store the mark right away, so that a parallel request sees it
+            $COMPOSE['sending'] = time();
+            if (session_status() == \PHP_SESSION_ACTIVE) {
+                $rcmail->session->write(session_id(), session_encode());
+            }
+
             $sent = $SENDMAIL->deliver_message($MAIL_MIME);
+
+            $COMPOSE['sent'] = true;
+            unset($COMPOSE['sending']);
         }
 
         // Save the message in Drafts/Sent
