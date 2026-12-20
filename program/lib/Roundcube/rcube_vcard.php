@@ -614,7 +614,8 @@ class rcube_vcard
                 '/^item\d*\.X-AB.*$/mi',  // remove cruft like item1.X-AB*
                 '/^[a-z0-9-]+\./mi',      // strip RFC 6350 group prefix, e.g. item1.ADR or HOME.EMAIL becomes ADR/EMAIL
                 '/\n+/',                  // remove empty lines
-                '/^(N:[^;\r\n]*)$/m',     // if N doesn't have any semicolons, add some
+                // if N doesn't have any semicolons (also in the folded lines), add some
+                '/^(N:[^;\r\n]*+(?:\n[ \t][^;\r\n]*+)*+)$/m',
             ],
             [
                 '',
