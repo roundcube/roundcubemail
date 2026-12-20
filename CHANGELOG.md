@@ -12,6 +12,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Support serving static files with Nginx X-Accel-Redirect (#10440)
 - Support skin css colors in the watermark page (#10457)
 - Decode JPEG thumbnails at a reduced scale with Imagick (#10406)
+- Show Print button on small screens (#10452)
 - Password: Remove xmail driver (#10490)
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
