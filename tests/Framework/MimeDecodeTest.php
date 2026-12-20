@@ -77,4 +77,42 @@ class MimeDecodeTest extends TestCase
         // Plain continuations are literal; the "%20" must NOT be decoded
         $this->assertSame('a%20b', $result->filename);
     }
+
+    /**
+     * Test that RFC2231 sections are joined in the order of their numbers,
+     * not in the order they appear in the header
+     */
+    public function test_decode_rfc2231_continuation_order()
+    {
+        $mail = "Content-Type: text/plain\r\n"
+            . "Content-Disposition: attachment;\r\n"
+            . " filename*1*=%20b;\r\n"
+            . " filename*0*=UTF-8''%e2%82%ac;\r\n"
+            . " filename*2=\".txt\"\r\n"
+            . "\r\n"
+            . "body\r\n";
+
+        $decoder = new \rcube_mime_decode();
+        $result = $decoder->decode($mail);
+
+        $this->assertSame("\xe2\x82\xac b.txt", $result->filename);
+    }
+
+    /**
+     * Test that an RFC2231 parameter replaces a plain parameter with the same name,
+     * instead of being appended to it
+     */
+    public function test_decode_rfc2231_with_plain_parameter()
+    {
+        $mail = "Content-Type: text/plain\r\n"
+            . "Content-Disposition: attachment; filename=\"fallback.txt\";\r\n"
+            . " filename*=UTF-8''%e2%82%ac.txt\r\n"
+            . "\r\n"
+            . "body\r\n";
+
+        $decoder = new \rcube_mime_decode();
+        $result = $decoder->decode($mail);
+
+        $this->assertSame("\xe2\x82\xac.txt", $result->filename);
+    }
 }
