@@ -289,6 +289,7 @@ class rcube_mime_decode
         // split at semicolons, but not inside quoted strings, e.g. name="a;b.txt"
         $parts = array_map('trim', rcube_mime::explode_header_string(';', $input));
         $return = [];
+        $sections = [];
 
         if (!empty($parts)) {
             $return['value'] = trim($parts[0]);
@@ -312,12 +313,14 @@ class rcube_mime_decode
                         $val = rawurldecode($val);
                     }
 
-                    if (isset($return['other'][$key])) {
-                        $return['other'][$key] .= $val;
-                    } else {
-                        $return['other'][$key] = $val;
-                    }
+                    // The sections are numbered and may come in any order (RFC2231, section 3)
+                    $sections[$key][(int) $matches[2]] = $val;
                 }
+            }
+
+            foreach ($sections as $key => $values) {
+                ksort($values);
+                $return['other'][$key] = implode('', $values);
             }
         } else {
             $return['value'] = trim($input);
