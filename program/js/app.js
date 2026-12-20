@@ -5464,13 +5464,17 @@ function rcube_webmail() {
     };
 
     this.compose_field_hash = function (save) {
-        // check input fields
-        var i, id, val, str = '', hash_fields = ['to', 'cc', 'bcc', 'subject'];
+        // check input fields, including the options that are saved with a draft
+        var i, id, str = '',
+            hash_fields = ['to', 'cc', 'bcc', 'subject', 'from', 'replyto', 'followupto', 'priority'],
+            hash_checkboxes = ['mdn', 'dsn', 'keepformatting'];
 
         for (i = 0; i < hash_fields.length; i++) {
-            if (val = $('[name="_' + hash_fields[i] + '"]').val()) {
-                str += val + ':';
-            }
+            str += ($('[name="_' + hash_fields[i] + '"]').val() || '') + ':';
+        }
+
+        for (i = 0; i < hash_checkboxes.length; i++) {
+            str += $('[name="_' + hash_checkboxes[i] + '"]').is(':checked') ? '1' : '0';
         }
 
         str += this.editor.get_content({ refresh: false });
