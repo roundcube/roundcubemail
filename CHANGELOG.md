@@ -17,6 +17,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
 - Resolve hostname and check local network in the CSS proxy (#10434)
 - Support separate date ($d) and time ($t) variables in the reply intro label (mailreplyintro)
+- Managesieve: Fix TypeError on a string list in place of a test name (#10509)
 - Fix local MIME parsing of nested boundaries, a missing last boundary and multipart/report (#10398)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)
@@ -36,6 +37,8 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix PHP 8.6 warnings and deprecations in sessions and tests (#10362)
 - Fix bug where IPv6 addresses containing a–f were not bracketed in Received header (#10508)
 - Fix redundant_attachments::get() leaving stale path on cache fallback in multi-host setup
+- Fix memory exhaustion on deeply nested TNEF attachment data (#10523)
+- Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
 
 ## Release 1.7.7
 

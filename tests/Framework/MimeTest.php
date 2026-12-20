@@ -236,6 +236,7 @@ class MimeTest extends TestCase
      */
     public function test_parse_headers()
     {
+        $this->assertSame([], \rcube_mime::parse_headers(null));
         $this->assertSame([], \rcube_mime::parse_headers(''));
 
         $headers = "Subject: Test\r\n"
