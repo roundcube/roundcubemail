@@ -36,6 +36,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix bug where IPv6 addresses containing a–f were not bracketed in Received header (#10508)
 - Fix redundant_attachments::get() leaving stale path on cache fallback in multi-host setup
 - Fix memory exhaustion on deeply nested TNEF attachment data (#10523)
+- Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
 
 ## Release 1.7.7
 
