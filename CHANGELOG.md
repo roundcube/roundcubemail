@@ -17,6 +17,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
 - Resolve hostname and check local network in the CSS proxy (#10434)
 - Support separate date ($d) and time ($t) variables in the reply intro label (mailreplyintro)
+- Fix attachments of a forwarded message shown inline when IMAP server omits BODYSTRUCTURE extension data
 - Managesieve: Fix TypeError on a string list in place of a test name (#10509)
 - Fix local MIME parsing of nested boundaries, a missing last boundary and multipart/report (#10398)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
