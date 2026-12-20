@@ -283,7 +283,7 @@ class rcube_csv2vcard
                 continue;
             }
 
-            $value = $data[$idx];
+            $value = $data[$idx] ?? null;
             if ($value !== null && $value !== '') {
                 if (!empty($contact[$name])) {
                     $contact[$name] = (array) $contact[$name];
