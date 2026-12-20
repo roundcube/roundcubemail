@@ -21,7 +21,7 @@ See http://creativecommons.org/licenses/by-sa/3.0/ for details.
 This folder also contains code licensed separately:
 - Bootstrap Framework 4 from https://github.com/twbs/bootstrap
 - FontAwesome 5 fonts from https://fontawesome.com/
-- Roboto font from https://google-webfonts-helper.herokuapp.com/fonts/roboto?subsets=cyrillic,latin-ext,cyrillic-ext,latin,greek,greek-ext
+- Roboto font from https://gwfh.mranftl.com/fonts/roboto?subsets=cyrillic,latin-ext,cyrillic-ext,latin,greek,greek-ext
 
 
 INSTALLATION

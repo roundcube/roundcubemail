@@ -112,6 +112,7 @@ $messages['notuploadedwarning'] = 'すべての添付ファイルのアップロ
 $messages['searchsuccessful'] = '$nr通のメッセージが見つかりました。';
 $messages['contactsearchsuccessful'] = '$nr件の連絡先が見つかりました。';
 $messages['searchnomatch'] = '一致するものが見つかりませんでした。';
+$messages['searchexpired'] = 'その検索結果はもう利用できません。検索を再実行してください。';
 $messages['searching'] = '検索中...';
 $messages['checking'] = '確認中...';
 $messages['stillsearching'] = 'さらに検索中...';

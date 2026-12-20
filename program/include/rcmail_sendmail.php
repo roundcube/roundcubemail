@@ -643,7 +643,7 @@ class rcmail_sendmail
             return $this->rcmail->encrypt($host);
         }
 
-        if (!preg_match('/[^0-9:.]/', $host)) {
+        if (filter_var($host, \FILTER_VALIDATE_IP) !== false) {
             return "[{$host}]";
         }
 

@@ -15,6 +15,6 @@
 $labels['userinfo'] = 'Informazioni utente';
 $labels['infoforuser'] = 'Informazioni per $user';
 $labels['created'] = 'Creato';
-$labels['lastlogin'] = 'Ultimo Login';
+$labels['lastlogin'] = 'Ultimo accesso';
 $labels['defaultidentity'] = 'Identità predefinita';
 $labels['userid'] = 'ID';

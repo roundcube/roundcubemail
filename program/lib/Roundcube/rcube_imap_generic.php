@@ -1882,11 +1882,11 @@ class rcube_imap_generic
             if (empty($diff)) {
                 return $extension;
             }
+        }
 
-            // Make sure the mailbox isn't selected, before enabling extension(s)
-            if ($this->selected !== null) {
-                $this->close();
-            }
+        // Make sure the mailbox isn't selected, before enabling extension(s)
+        if ($this->selected !== null) {
+            $this->close();
         }
 
         [$code, $response] = $this->execute('ENABLE', $extension, 0, '/^\* ENABLED /i');
@@ -2648,6 +2648,10 @@ class rcube_imap_generic
                                 $result[$id]->ctype = strtolower(array_first($ctype_parts));
                                 if (preg_match('/charset\s*=\s*"?([a-z0-9\-\.\_]+)"?/i', $string, $regs)) {
                                     $result[$id]->charset = $regs[1];
+                                }
+                                // tells signed from encrypted S/MIME messages
+                                if (preg_match('/;\s*smime-type\s*=\s*"?([a-z\-]+)/i', $string, $regs)) {
+                                    $result[$id]->smime_type = strtolower($regs[1]);
                                 }
 
                                 break;
@@ -3661,8 +3665,8 @@ class rcube_imap_generic
             for ($i = 0, $size = count($data); $i < $size; $i++) {
                 if ($data[$i] === '*'
                     && $data[++$i] === 'METADATA'
-                    && is_string($mbox = $data[++$i]) // @phpstan-ignore-line
-                    && is_array($data[++$i]) // @phpstan-ignore-line
+                    && is_string($mbox = $data[++$i])
+                    && is_array($data[++$i])
                 ) {
                     for ($x = 0, $size2 = count($data[$i]); $x < $size2; $x += 2) {
                         if ($data[$i][$x + 1] !== null) {

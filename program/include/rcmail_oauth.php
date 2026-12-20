@@ -207,7 +207,7 @@ class rcmail_oauth
     protected function discover(): void
     {
         $config_uri = $this->options['config_uri'];
-        if (empty($config_uri)) {
+        if (empty($config_uri) || empty($this->options['provider'])) {
             return;
         }
 

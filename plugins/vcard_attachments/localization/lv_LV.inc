@@ -12,11 +12,11 @@
  +-----------------------------------------------------------------------+
 */
 
-$labels['addvcardmsg'] = 'Pievienot vizītkarti adrešu grāmatai';
-$labels['vcardsavefailed'] = 'Nevarēja saglabāt vizītkarti';
+$labels['addvcardmsg'] = 'Pievienot vCard adrešu grāmatai';
+$labels['vcardsavefailed'] = 'Neizdevās saglabāt vCard vizītkarti';
 $labels['attachvcard'] = 'Pievienot vCard';
 $labels['vcardattached'] = 'vCard fails pievienots.';
 $labels['vcard'] = 'vCard';
 $labels['forwardvcard'] = 'Pārsūtīt vCard';
-$labels['contactsattached'] = 'Šim ziņojumam ir pievienoti $num kontakti.';
-$labels['importedsuccessfully'] = 'Kontakti veiksmīgi ieimportēti adrešu grāmatā.';
+$labels['contactsattached'] = 'Šai vēstulei ir pievienoti $num kontakti.';
+$labels['importedsuccessfully'] = 'Kontakti veiksmīgi importēti adrešu grāmatā.';

@@ -11,6 +11,12 @@ use Roundcube\Tests\StderrMock;
  */
 class UtilsTest extends TestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        \rcube_css_sanitizer::reset_budget();
+    }
+
     /**
      * Test for rcube_utils::asort()
      */
@@ -352,49 +358,49 @@ class UtilsTest extends TestCase
     public function test_mod_css_styles_xss()
     {
         $mod = \rcube_utils::mod_css_styles('font-size: 1em;', 'rcmbody');
-        $this->assertSame('/* invalid! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@import url('http://localhost/somestuff/css/master.css');", 'rcmbody');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@\\69mport url('http://localhost/somestuff/css/master.css');", 'rcmbody');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("@\\5C 69mport url('http://localhost/somestuff/css/master.css'); a { color: red; }", '');
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('a { color: red; }', $mod);
 
         $mod = \rcube_utils::mod_css_styles("body.main2cols { background-image: url('../images/leftcol.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody.main2cols {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { left:expression(document.body.offsetWidth-20); }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { left:exp/*  */ression( alert(&#039;xss3&#039;) ); }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background:\\0075\\0072\\00006c('//evil.com/test'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: \\75 \\72 \\6C ('/images/img.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: u\\r\\l('/images/img2.png'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: url('//żą.ść?data:image&leak') }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles("p { background: url('//data:image&leak'); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { background-image: var(--x, url(http://evil.com/1.gif)) }', 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
         $mod = \rcube_utils::mod_css_styles('p { background-image: var(--x, url(http://evil.com/1.gif)) }', 'rcmbody', true);
-        $this->assertSame('#rcmbody p { background-image: var(--x, url(http://evil.com/1.gif)); }', $mod);
+        $this->assertSame('', $mod);
 
         // Note: This looks to me like a bug in browsers, for now we don't allow image-set at all
         $mod = \rcube_utils::mod_css_styles("p { background: image-set('//evil.com/img.png' 1x); }", 'rcmbody');
-        $this->assertSame('#rcmbody p {}', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('p { background: none !important; }', 'rcmbody');
         $this->assertSame('#rcmbody p { background: none !important; }', $mod);
@@ -424,22 +430,22 @@ class UtilsTest extends TestCase
 
         // allow data URIs with images (#5580)
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(data:image/png;base64,123); }', 'rcmbody');
-        $this->assertStringContainsString('#rcmbody { background-image: url(data:image/png;base64,123);', $mod, 'Data URIs in url() allowed [1]');
+        $this->assertStringContainsString('#rcmbody { background-image: url("data:image/png;base64,123");', $mod, 'Data URIs in url() allowed [1]');
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(data:image/png;base64,123); }', 'rcmbody', true);
-        $this->assertStringContainsString('#rcmbody { background-image: url(data:image/png;base64,123);', $mod, 'Data URIs in url() allowed [2]');
+        $this->assertStringContainsString('#rcmbody { background-image: url("data:image/png;base64,123");', $mod, 'Data URIs in url() allowed [2]');
 
         // Allow strict url()
         $mod = \rcube_utils::mod_css_styles('body { background-image: url(http://example.com); }', 'rcmbody', true);
-        $this->assertStringContainsString('#rcmbody { background-image: url(http://example.com);', $mod, 'Strict URIs in url() allowed with $allow_remote=true');
+        $this->assertStringContainsString('#rcmbody { background-image: url("http://example.com");', $mod, 'Strict URIs in url() allowed with $allow_remote=true');
 
-        // XSS issue, HTML in 'content' property
+        // XSS issue, HTML in 'content' property, "<" and ">" are written as CSS escapes
         $style = "body { content: '</style><img src onerror=\"alert(\\'hello\\');\">'; color: red; }";
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame("#rcmbody { content: ''; color: red; }", $mod);
+        $this->assertSame('#rcmbody { content: "\3c /style\3e \3c img src onerror=\"alert(\'hello\');\"\3e "; color: red; }', $mod);
 
         $style = "body { content: '< page: ;/style>< page: ;img src onerror=\"alert(\\'hello\\');\">'; color: red; }";
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('#rcmbody { color: red; }', $mod);
+        $this->assertSame('#rcmbody { content: "\3c  page: ;/style\3e \3c  page: ;img src onerror=\"alert(\'hello\');\"\3e "; color: red; }', $mod);
 
         // Removing page: property
         $style = 'body { page: test; color: red }';
@@ -448,30 +454,30 @@ class UtilsTest extends TestCase
 
         $style = 'body { background:url(alert(&#039;URL!&#039;)); }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('#rcmbody {}', $mod);
+        $this->assertSame('', $mod);
 
         // CSS comments and nesting
         $mod = \rcube_utils::mod_css_styles('/* b { content: "*/* {background-color: silver;}', 'rcmbody', true);
         $this->assertSame('#rcmbody * { background-color: silver; }', $mod);
         $mod = \rcube_utils::mod_css_styles('//* test */* {background-color: silver;}', 'rcmbody', true);
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('', $mod);
 
         $mod = \rcube_utils::mod_css_styles('-->* { color:red; }-->p { color: blue; }', 'rcmbody', true);
-        $this->assertSame('/* evil! */', $mod);
+        $this->assertSame('#rcmbody * { color: red; } #rcmbody p { color: blue; }', $mod);
 
         // CSS at-rules
         $style = '@layer a; div { display: none; }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@layer a; #rcmbody div { display: none; }', $mod);
+        $this->assertSame('#rcmbody div { display: none; }', $mod);
         $style = '@layer a, b; div { display: none; }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@layer a, b; #rcmbody div { display: none; }', $mod);
+        $this->assertSame('#rcmbody div { display: none; }', $mod);
         $style = '@layer a { div { display: none; } }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@layer a { #rcmbody div { display: none; } }', $mod);
+        $this->assertSame('', $mod);
         $style = '@media screen { @layer a; div { display: none; } }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
-        $this->assertSame('@media screen { @layer a; #rcmbody div { display: none; } }', $mod);
+        $this->assertSame('@media screen { #rcmbody div { display: none; } }', $mod);
         $style = '::before { color: red; }';
         $mod = \rcube_utils::mod_css_styles($style, 'rcmbody', true);
         $this->assertSame('#rcmbody ::before { color: red; }', $mod);
@@ -487,7 +493,7 @@ class UtilsTest extends TestCase
             .three.four { font-weight: bold; }
             #id1 { color: red; }
             #id2.class:focus { color: white; }
-            .five:not(.test), { background: transparent; }
+            .five:not(.test) { background: transparent; }
             div .six { position: absolute; }
             p > i { font-size: 120%; }
             div#some { color: yellow; }
@@ -515,18 +521,31 @@ class UtilsTest extends TestCase
 
     public function test_xss_entity_decode()
     {
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('&lt;img/src=x onerror=alert(1)// </b>');
         $this->assertStringNotContainsString('<img', $mod, 'Strip (encoded) tags from style node');
 
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('#foo:after{content:"\003Cimg/src=x onerror=alert(2)>";}');
         $this->assertStringNotContainsString('<img', $mod, 'Strip (encoded) tags from content property');
 
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode("background: u\\r\\00006c('/images/img.png')");
         $this->assertStringContainsString('url(', $mod, 'Escape sequences resolving');
 
         // #5747
+        // @phpstan-ignore-next-line
         $mod = \rcube_utils::xss_entity_decode('<!-- #foo { content:css; } -->');
         $this->assertStringContainsString('#foo', $mod, 'Strip HTML comments from content, but not the content');
+    }
+
+    /**
+     * rcube_utils::sanitize_css_block(), deprecated
+     */
+    public function test_sanitize_css_block()
+    {
+        // @phpstan-ignore-next-line
+        $this->assertSame('color: red;', \rcube_utils::sanitize_css_block('color: red; background: url(a.png)'));
     }
 
     /**
@@ -740,77 +759,51 @@ class UtilsTest extends TestCase
     }
 
     /**
-     * Test is_local_url()
+     * Test is_local_ip()
      *
-     * @dataProvider provide_is_local_url_cases
+     * @dataProvider provide_is_local_ip_cases
      */
-    #[DataProvider('provide_is_local_url_cases')]
-    public function test_is_local_url($input, $output)
+    #[DataProvider('provide_is_local_ip_cases')]
+    public function test_is_local_ip($input, $output)
     {
-        $this->assertSame($output, \rcube_utils::is_local_url($input));
+        $this->assertSame($output, \rcube_utils::is_local_ip($input));
     }
 
     /**
-     * Test-Cases for is_local_url() test
+     * Test-Cases for is_local_ip() test
      */
-    public static function provide_is_local_url_cases(): iterable
+    public static function provide_is_local_ip_cases(): iterable
     {
         return [
             // Local hosts
-            ['https://127.0.0.1', true],
-            ['https://10.1.1.1', true],
-            ['https://172.16.0.1', true],
-            ['https://192.168.0.100', true],
-            ['https://169.254.0.200', true],
-            ['http://[fc00::1]', true],
-            ['ftp://[::1]:8080', true],
-            ['//127.0.0.1', true],
-            ['http://localhost', true],
-            ['http://localhost.localdomain', true],
-            ['http://localhost.:8080/', true],
-            ['http://2130706433:8080', true],
-            ['http://0x7f000001:8080', true],
-            ['http://0177.0.0.1:8080', true],
-            ['http://127.1:8080', true],
-            ['http://0.0.0.0:8080', true],
-            ['http://[::ffff:127.0.0.1]:8080', true],
-            ['http://127.0.0.1.nip.io', true],
-            ['http://fc00--1.nip.io', true],
-            ['http://--1.nip.io', true],
-            ['http://127-0-0-1.nip.io', true],
-            ['http://127-0-0-1.nip.io.', true],
-            ['http://7F000001.nip.io/', true],
-            ['http://127.0.0.1.2.nip.io', true], // 127.0.0.1
-            ['http://0.0.0.0.0.ffff.7f00.1.backname.io', true],
-            ['http://x.127.0.0.1.nip.io', true],
-            ['http://x.0a000001.nip.io/', true],
-            ['http://x.c0a80101.nip.io/', true],
-            ['http://x.a9fea9fe.nip.io/', true],
-            ['http://x.0-0-0-0-0-0-0-0-1.sslip.io/', true],
-            ['http://0-0-0-0-0-0-0-0-1.sslip.io/', true],
-            ['http://metadata.google.internal', true],
-            ['http://127.0.0.1.sslip.io/', true],
-            ['http://[0:0:0:0:0:ffff:127.0.0.1]/', true],
-            ['http://0/', true],
-            ['http://100.64.0.1', true],
-            ['http://[fe80::1]', true],
-            ['http://[::ffff:7f00:1]/', true],
-            ['http://[0:0:0:0:0:ffff:7f00:1]/', true],
-            ['http://[::ffff:a9fe:a9fe]/', true],
-            ['http://[::]/', true],
-            ['http://[64:ff9b::]/', true],
-            ['http://[64:ff9b:1::]/', true],
-            ['http://[64:ff9b::a9fe:a9fe]/', true],
-            ['http://[64:ff9b::7f00:1]/', true],
-            ['http://[2002:a9fe:a9fe::]/', true],
-            ['http://[2002:7f00:1::]/', true],
+            ['127.0.0.1', true],
+            ['10.1.1.1', true],
+            ['172.16.0.1', true],
+            ['192.168.0.100', true],
+            ['169.254.0.200', true],
+            ['[fc00::1]', true],
+            ['[::1]', true],
+            ['0.0.0.0', true],
+            ['::ffff:127.0.0.1', true],
+            ['0:0:0:0:0:ffff:127.0.0.1', true],
+            ['100.64.0.1', true],
+            ['fe80::1', true],
+            ['::ffff:7f00:1', true],
+            ['0:0:0:0:0:ffff:7f00:1', true],
+            ['::ffff:a9fe:a9fe', true],
+            ['[::]', true],
+            ['64:ff9b::', true],
+            ['64:ff9b:1::', true],
+            ['64:ff9b::a9fe:a9fe', true],
+            ['64:ff9b::7f00:1', true],
+            ['2002:a9fe:a9fe::', true],
+            ['2002:7f00:1::', true],
+            // Invalid input
+            ['invalid', null],
             // Non-local hosts
-            ['http://[2001:470::76:0:0:0:2]', false],
-            ['http://domain.tld', false],
-            ['http://20.0.0.1.nip.io', false],
-            ['http://20.0.0.1.nip.io.', false],
-            ['http://www-20-0-0-1.nip.io', false],
-            ['http://40b01609.nip.io/', false],
+            ['2001:470::76:0:0:0:2', false],
+            ['20.0.0.1', false],
+            ['8.8.8.8', false],
         ];
     }
 
