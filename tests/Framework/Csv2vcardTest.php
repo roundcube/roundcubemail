@@ -79,6 +79,26 @@ class Csv2vcardTest extends TestCase
         $this->assertSame($vcf_text, $vcard);
     }
 
+    public function test_google_mapping_skips_blank_rows()
+    {
+        $csv = new \rcube_csv2vcard();
+        $input = "First Name,E-mail 1 - Label,E-mail 1 - Value\r\n \t\r\nAda,Work,ada@example.org";
+        $map = $csv->import($input, true);
+
+        $this->assertSame('email:work', $map['destination'][2] ?? null);
+        $csv->import($input);
+        $this->assertCount(1, $csv->export());
+    }
+
+    public function test_google_mapping_with_missing_label_column()
+    {
+        $csv = new \rcube_csv2vcard();
+        $input = "First Name,E-mail 1 - Value,E-mail 1 - Label\nAda,ada@example.org";
+        $map = $csv->import($input, true);
+
+        $this->assertSame('email:other', $map['destination'][1]);
+    }
+
     public function test_import_gmail()
     {
         $csv_text = file_get_contents(TESTS_DIR . '/src/Csv2vcard/gmail.csv');
