@@ -739,11 +739,13 @@ class rcube_sieve_script
                 $token = $separator;
             }
 
-            $token = strtolower($token);
+            // a string list is not a valid test name (#10509)
+            $token = is_string($token) ? strtolower($token) : null;
 
             if ($token == 'not') {
                 $not = true;
-                $token = strtolower(array_shift($tokens));
+                $token = array_shift($tokens);
+                $token = is_string($token) ? strtolower($token) : null;
             } else {
                 $not = false;
             }

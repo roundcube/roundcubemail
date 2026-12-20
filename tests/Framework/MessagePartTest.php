@@ -93,6 +93,23 @@ class MessagePartTest extends TestCase
             $part->normalize($headers)
         );
 
+        // RFC2231 sections in a different order than their numbers
+        $headers = "Content-Type: text/plain;\r\n"
+            . " name*1=\"ong.txt\";\r\n"
+            . " name*0=\"very very very very long very very very very l\"\r\n"
+            . "Content-Transfer-Encoding: base64\r\n";
+        $this->assertSame(
+            'very very very very long very very very very long.txt',
+            $part->normalize($headers)
+        );
+
+        $headers = "Content-Type: text/plain\r\n"
+            . "Content-Disposition: attachment;\r\n"
+            . " filename*2*=%20name.txt;\r\n"
+            . " filename*0*=UTF-8''%C5%BC%C3%B3%C5%82%C4%87;\r\n"
+            . " filename*1*=%20long\r\n";
+        $this->assertSame('żółć long name.txt', $part->normalize($headers));
+
         // TODO: Test some more corner cases
     }
 }
