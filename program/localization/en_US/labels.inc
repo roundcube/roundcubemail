@@ -18,6 +18,8 @@ $labels = [];
 $labels['welcome'] = 'Welcome to $product';
 $labels['username'] = 'Username';
 $labels['password'] = 'Password';
+$labels['showpassword'] = 'Show password';
+$labels['hidepassword'] = 'Hide password';
 $labels['server'] = 'Server';
 $labels['login'] = 'Login';
 $labels['oauthlogin'] = 'Login with $provider';
@@ -283,6 +285,7 @@ $labels['editortype'] = 'Editor type';
 $labels['returnreceipt'] = 'Return receipt';
 $labels['dsn'] = 'Delivery status notification';
 $labels['keepformatting'] = 'Keep formatting';
+// $date: date and time, $d: date, $t: time, $sender: sender name
 $labels['mailreplyintro'] = 'On $date, $sender wrote:';
 $labels['originalmessage'] = 'Original Message';
 $labels['selectimage'] = 'Select image';

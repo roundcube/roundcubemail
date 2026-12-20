@@ -2387,7 +2387,7 @@ class rcube_sieve_engine
         $out .= $this->list_input($id, 'action_addresses', $action['addresses'] ?? null,
             30, false, ['class' => $this->error_class($id, 'action', 'addresses', 'action_addresses')]
         )
-            . html::a(['href' => '#', 'onclick' => rcmail_output::JS_OBJECT_NAME . ".managesieve_vacation_addresses({$id})"],
+            . html::a(['href' => '#', 'onclick' => rcmail_output::JS_OBJECT_NAME . ".managesieve_vacation_addresses({$id}); return false"],
                 rcube::Q($this->plugin->gettext('filladdresses')));
         $out .= '<br><span class="label">' . rcube::Q($this->plugin->gettext('vacationinterval')) . '</span><br>';
         $out .= '<div class="input-group">' . html::tag('input', [
@@ -2686,9 +2686,9 @@ class rcube_sieve_engine
         $add_label = rcube::Q($this->plugin->gettext('add'));
         $del_label = rcube::Q($this->plugin->gettext('del'));
         $out .= '<td class="rowbuttons">';
-        $out .= sprintf('<a href="#" id="actionadd%s" title="%s" onclick="rcmail.managesieve_actionadd(%s)" class="button create add">'
+        $out .= sprintf('<a href="#" id="actionadd%s" title="%s" onclick="rcmail.managesieve_actionadd(%s); return false" class="button create add">'
             . '<span class="inner">%s</span></a>', $id, $add_label, $id, $add_label);
-        $out .= sprintf('<a href="#" id="actiondel%s" title="%s" onclick="rcmail.managesieve_actiondel(%s)" class="button delete del%s">'
+        $out .= sprintf('<a href="#" id="actiondel%s" title="%s" onclick="rcmail.managesieve_actiondel(%s); return false" class="button delete del%s">'
             . '<span class="inner">%s</span></a>', $id, $del_label, $id, $rows_num < 2 ? ' disabled' : '', $del_label);
         $out .= '</td>';
 

@@ -1171,11 +1171,46 @@ function rcube_elastic_ui() {
                     .before($('<span class="input-group-prepend">').append(icon))
                     .parent().addClass('input-group input-group-lg');
             });
+
+            $('#rcmloginpwd').each(function () {
+                password_toggle(this);
+            });
         }
 
         $('select:not([multiple])', context).each(function () {
             pretty_select(this);
         });
+    }
+
+    /**
+     * Adds a show/hide toggle button to a password input
+     */
+    function password_toggle(input) {
+        input = $(input);
+
+        var button = $('<button type="button" class="icon passtoggle">'),
+            toggle = function (show) {
+                var label = rcmail.gettext(show ? 'hidepassword' : 'showpassword');
+
+                input.attr('type', show ? 'text' : 'password');
+                button.toggleClass('active', show)
+                    .attr({ title: label, 'aria-label': label, 'aria-pressed': show ? 'true' : 'false' });
+            };
+
+        button.attr('aria-controls', input.attr('id'))
+            .on('click', function () {
+                toggle(input.attr('type') == 'password');
+            });
+
+        // The button floats inside the input, on its right side
+        input.addClass('with-passtoggle').after(button);
+
+        // Make sure the password is never submitted (or remembered by the browser) as plain text field
+        input.closest('form').on('submit', function () {
+            toggle(false);
+        });
+
+        toggle(false);
     }
 
     /**
@@ -4143,6 +4178,9 @@ function rcube_elastic_ui() {
             } else {
                 $('input', record).val('').focus();
             }
+
+            // do not follow href="#", it would scroll the page to the top
+            return false;
         });
 
         elem.find('input,a')

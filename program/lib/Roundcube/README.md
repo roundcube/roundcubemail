@@ -19,7 +19,7 @@ tasks:
 REQUIREMENTS
 ------------
 PHP Version 8.1 or greater including:
-   - PCRE, DOM, JSON, Session, Sockets, OpenSSL, Mbstring, Filter, Ctype, Intl, Iconv (required)
+   - PCRE, DOM, JSON, Session, OpenSSL, Mbstring, Filter, Ctype, Intl, Iconv (required)
    - PHP PDO with driver for either MySQL, PostgreSQL, or SQLite (required)
    - Zip, Fileinfo, Exif (recommended)
    - LDAP for LDAP addressbook support (optional)

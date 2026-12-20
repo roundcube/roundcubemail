@@ -5,28 +5,44 @@ This file includes only changes we consider noteworthy for users, admins and plu
 ## Unreleased
 
 - Drop support for IMAP host input on logon (#10315)
+- Add password visibility toggle on the login form
+- Show the content of opaque signed S/MIME messages (smime-type=signed-data) instead of the encrypted message notice (#10398)
+- List signed messages (S/MIME and PGP) with the signature icon instead of the paperclip or the padlock (#10398)
 - Preserve the original message date on import of EML messages (#5559, #10251)
 - Support serving static files with Nginx X-Accel-Redirect (#10440)
 - Support skin css colors in the watermark page (#10457)
 - Decode JPEG thumbnails at a reduced scale with Imagick (#10406)
+- Password: Remove xmail driver (#10490)
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
 - Resolve hostname and check local network in the CSS proxy (#10434)
+- Support separate date ($d) and time ($t) variables in the reply intro label (mailreplyintro)
 - Fix attachments of a forwarded message shown inline when IMAP server omits BODYSTRUCTURE extension data
+- Managesieve: Fix TypeError on a string list in place of a test name (#10509)
+- Fix local MIME parsing of nested boundaries, a missing last boundary and multipart/report (#10398)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)
 - Fix links next to e-mail addresses and in mailto: URIs in plain text messages (#10428)
 - Fix display of base64/quoted-printable messages without a MIME-Version header when IMAP server reports 7bit encoding (#10417)
+- Fix page break before a long quote, preformatted text or table in the print view (#10317)
+- Print the background colors of HTML messages, like on the screen
 - Fix a user ending up with two or no default identities when two requests set the default concurrently (#10330)
 - Fix use of Bootstrap's line height and paragraph and list margins inside a HTML message content
 - Fix list focus indicator issue after adding a list entry (#10448)
 - Fix so identity ownership is checked before running the identity_update and identity_delete plugin hooks (#10433)
 - Fix regression where LDAP attribute names in search_fields were ignored (#10256, #9420)
 - Fix draft autosave setting showing "never" when the configured value is not one of the predefined intervals (#10468)
+- Managesieve: Fix jump to the top of the filter form when adding or deleting an action, and scroll a new rule or action row into view
 - Fix color of unread status icon on the messages list (#9862)
 - Fix bug where select option labels were HTML-escaped twice in Filters UI (#10484)
 - Fix escaping of lines that start with "From " in mbox files created by the zipdownload plugin (#10151)
 - Fix PHP 8.6 warnings and deprecations in sessions and tests (#10362)
+- Fix bug where IPv6 addresses containing a–f were not bracketed in Received header (#10508)
+- Fix redundant_attachments::get() leaving stale path on cache fallback in multi-host setup
+- Fix vCard import losing the first name when the surname is longer than one line (#10497)
+- Fix memory exhaustion on deeply nested TNEF attachment data (#10523)
+- Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
+- Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, delivery status notification or keep formatting option was changed
 
 ## Release 1.7.7
 

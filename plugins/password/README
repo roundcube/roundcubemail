@@ -35,7 +35,7 @@
  2.1.10. PAM (pam)
  2.1.11. Chpasswd (chpasswd)
  2.1.12. LDAP - no PEAR (ldap_simple)
- 2.1.13. XMail (xmail)
+ 2.1.13. [removed]
  2.1.14. Pw (pw_usermod)
  2.1.15. domainFACTORY (domainfactory)
  2.1.16. DBMail (dbmail)
@@ -261,13 +261,6 @@
     * Connects only once with the LDAP server when using the search user.
     * Does not read the DN, but only replaces the password within (that is
       why the 'force replace' is always used).
-
-
- 2.1.13.  XMail (xmail)
- ----------------------
-
- Driver for XMail (www.xmailserver.org). See config.inc.php.dist file
- for configuration description.
 
 
  2.1.14.  Pw (pw_usermod)

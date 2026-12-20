@@ -69,7 +69,6 @@ $optional_checks = [
 
 $source_urls = [
     'cURL' => 'https://www.php.net/manual/en/book.curl.php',
-    'Sockets' => 'https://www.php.net/manual/en/book.sockets.php',
     'Session' => 'https://www.php.net/manual/en/book.session.php',
     'PCRE' => 'https://www.php.net/manual/en/book.pcre.php',
     'FileInfo' => 'https://www.php.net/manual/en/book.fileinfo.php',
