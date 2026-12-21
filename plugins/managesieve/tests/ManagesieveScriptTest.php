@@ -74,6 +74,18 @@ class ManagesieveScriptTest extends TestCase
     }
 
     /**
+     * Sieve script parsing - a string list in place of a test name (#10509)
+     */
+    public function test_parser_list_as_test_name()
+    {
+        // These are invalid scripts, the rule is ignored as for any unknown test
+        foreach (['if ["a"] { keep; }', 'if not ["a"] { keep; }', 'if [[[[]]]] { keep; }'] as $input) {
+            $script = new \rcube_sieve_script($input);
+            $this->assertSame('', $script->as_text(), $input);
+        }
+    }
+
+    /**
      * @dataProvider provide_tokenizer_cases
      */
     #[DataProvider('provide_tokenizer_cases')]

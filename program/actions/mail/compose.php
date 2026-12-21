@@ -906,11 +906,16 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
         $rcmail = rcmail::get_instance();
         $list = rcube_mime::decode_address_list($message->get_header('from'), 1, false, $message->headers->charset);
         $from = array_pop($list);
+        $date = $message->get_header('date');
 
+        // The variables are replaced in this order, so $date has to come before $d,
+        // and $sender last, so that a sender name never gets parsed for variables
         return $rcmail->gettext([
             'name' => 'mailreplyintro',
             'vars' => [
-                'date' => $rcmail->format_date($message->get_header('date'), $rcmail->config->get('date_long')),
+                'date' => $rcmail->format_date($date, $rcmail->config->get('date_long')),
+                'd' => $rcmail->format_date($date, $rcmail->config->get('date_format', 'Y-m-d')),
+                't' => $rcmail->format_date($date, $rcmail->config->get('time_format', 'H:i')),
                 'sender' => !empty($from['name']) ? $from['name'] : rcube_utils::idn_to_utf8($from['mailto']),
             ],
         ]);

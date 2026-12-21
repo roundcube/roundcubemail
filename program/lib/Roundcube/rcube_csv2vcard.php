@@ -146,6 +146,9 @@ class rcube_csv2vcard
 
         $csv = preg_replace(['/^[\xFE\xFF]{2}/', '/^\xEF\xBB\xBF/', '/^\x00+/'], '', $csv); // also remove BOM
 
+        // Ignore blank lines before the header, just as we do between records.
+        $csv = preg_replace('/^[ \t\r\n]*[\r\n]/', '', $csv);
+
         // Split CSV file into lines
         $lines = rcube_utils::explode_quoted_string('[\r\n]+', $csv);
 
