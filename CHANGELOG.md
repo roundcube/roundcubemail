@@ -4,7 +4,6 @@ This file includes only changes we consider noteworthy for users, admins and plu
 
 ## Unreleased
 
-- Fix Elastic dialogs that hide content at fractional browser zoom (#10082)
 - Drop support for IMAP host input on logon (#10315)
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
@@ -30,6 +29,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix memory exhaustion on deeply nested TNEF attachment data (#10523)
 - Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
 - Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, delivery status notification or keep formatting option was changed
+- Fix Elastic dialogs that hide content at fractional browser zoom (#10082)
 
 ## Release 1.7.7
 
