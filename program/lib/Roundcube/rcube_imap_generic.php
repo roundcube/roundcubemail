@@ -2546,6 +2546,7 @@ class rcube_imap_generic
                     } elseif ($name == 'FLAGS') {
                         // FLAGS is a complete replacement, including an empty list.
                         $result[$id]->flags = [];
+                        $result[$id]->raw_flags = array_values((array) $value);
                         if (!empty($value)) {
                             foreach ((array) $value as $flag) {
                                 $flag = str_replace(['$', '\\'], '', $flag);
