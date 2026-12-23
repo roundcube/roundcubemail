@@ -4,6 +4,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 
 ## Unreleased
 
+- Allow the attachment_get hook to exclude an attachment from the sent message with the abort flag (#9985)
 - Drop support for IMAP host input on logon (#10315)
 - Add password visibility toggle on the login form
 - Show the content of opaque signed S/MIME messages (smime-type=signed-data) instead of the encrypted message notice (#10398)
