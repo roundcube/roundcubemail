@@ -5128,7 +5128,8 @@ function rcube_webmail() {
                     name = data.name || data;
 
                     // group is added, expand it
-                    if (id.charAt(0) == 'E' && input.length) {
+                    // Note: Contact IDs start with the source ID, so they can start with 'E' too (#8724)
+                    if (typeof data === 'object' && input.length) {
                         // We wrap the group name with invisible markers to prevent from problems with group expanding (#7569)
                         name = '\u200B' + name + '\u200B';
                         var gid = id.substr(1);

@@ -136,6 +136,30 @@ class ComposeTest extends TestCase
         });
     }
 
+    /**
+     * @depends testRecipientInput
+     */
+    #[Depends('testRecipientInput')]
+    public function testInsertContact()
+    {
+        // Test for #8724: Contact from a source with an ID starting with 'E'
+        // must not be handled as a group
+        $this->browse(static function ($browser) {
+            $browser->script(<<<'JS'
+                rcmail.env.contactdata = { 'Employees-1-0': 'Jane Doe <janedoe@example.org>' };
+                rcmail.list_contacts_clear();
+                rcmail.add_contact_row('Employees-1-0', { contact: 'Jane Doe' }, 'person');
+                rcmail.contact_list.select('Employees-1-0');
+                rcmail.compose_add_recipient('to');
+                JS);
+
+            $browser->with(new RecipientInput('#compose_to'), static function ($browser) {
+                $browser->assertElementsCount('@recipient', 2)
+                    ->assertRecipient(2, 'Jane Doe <janedoe@example.org>');
+            });
+        });
+    }
+
     #[Depends('testCompose')]
     public function testRecipientDialogAtFractionalZoom()
     {
