@@ -213,6 +213,14 @@ class rcube_message_header
     public $flags = [];
 
     /**
+     * Message keywords (non-system flags) exactly as sent by the IMAP server.
+     * NULL if unknown (e.g. message restored from cache).
+     *
+     * @var ?array
+     */
+    public $keywords;
+
+    /**
      * Message annotations (RFC 5257)
      *
      * @var ?array
