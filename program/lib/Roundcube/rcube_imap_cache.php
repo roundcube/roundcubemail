@@ -491,7 +491,7 @@ class rcube_imap_cache
         }
 
         $msg->flags = [];
-        $msg->raw_flags = null;
+        $msg->keywords = null;
 
         $msg = $this->db->encode($msg, true);
         $expires = $this->db->param($this->ttl ? $this->db->now($this->ttl) : 'NULL', rcube_db::TYPE_SQL);
