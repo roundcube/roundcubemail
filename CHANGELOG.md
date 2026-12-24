@@ -47,6 +47,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
 - Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, delivery status notification or keep formatting option was changed
 - Fix Elastic dialogs that hide content at fractional browser zoom (#10082)
+- Fix misplaced italic markers and extra line breaks in HTML to plain text conversion when the message contains images
 
 ## Release 1.7.7
 
