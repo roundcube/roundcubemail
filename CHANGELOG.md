@@ -12,6 +12,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Support serving static files with Nginx X-Accel-Redirect (#10440)
 - Support skin css colors in the watermark page (#10457)
 - Decode JPEG thumbnails at a reduced scale with Imagick (#10406)
+- Show Print button on small screens (#10452)
 - Password: Remove xmail driver (#10490)
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
@@ -19,6 +20,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Support separate date ($d) and time ($t) variables in the reply intro label (mailreplyintro)
 - Fix attachments of a forwarded message shown inline when IMAP server omits BODYSTRUCTURE extension data
 - Managesieve: Fix TypeError on a string list in place of a test name (#10509)
+- Managesieve: Fix extra dot added to a multi-line text starting with a dot on every save of the script (#10543)
 - Fix local MIME parsing of nested boundaries, a missing last boundary and multipart/report (#10398)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)
@@ -43,6 +45,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix memory exhaustion on deeply nested TNEF attachment data (#10523)
 - Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
 - Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, delivery status notification or keep formatting option was changed
+- Fix Elastic dialogs that hide content at fractional browser zoom (#10082)
 - Fix recipients with a backslash in the name (#10496)
 
 ## Release 1.7.7

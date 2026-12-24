@@ -107,6 +107,11 @@ class ManagesieveScriptTest extends TestCase
             [0, 'test #comment', '["test"]'],
             [0, "text:\ntest\n.\ntext:\ntest\n.\n", '["test","test"]'],
             [0, "text:\r\ntest\r\n.\r\ntext:\r\ntest\r\n.\r\n", '["test","test"]'],
+            [0, "text:\n..test\n...\n..\n.\nstop", '[".test\n..\n.","stop"]'],
+            [0, "text:\r\n..test\r\n.\r\nstop", '[".test","stop"]'],
+            [0, "text:\n\n..test\n.\nstop", '["\n.test","stop"]'],
+            [0, "text:\n.\ntext:\ntest\n.\n", '["","test"]'],
+            [0, "text:\r\n.\r\ntext:\r\ntest\r\n.\r\n", '["","test"]'],
             [1, '"\a\\\\\"a"', '"a\\\\\"a"'],
         ];
     }
@@ -126,5 +131,23 @@ class ManagesieveScriptTest extends TestCase
         $input = "line1\r\nline2\n.line3\r\nline4";
         $output = \rcube_sieve_script::escape_string($input);
         $this->assertSame("text:\r\nline1\r\nline2\r\n..line3\r\nline4\r\n.\r\n", $output);
+    }
+
+    /**
+     * A multi-line text must not change when the script is read and saved
+     */
+    public function test_multiline_text_round_trip()
+    {
+        $script = "require [\"vacation\"];\r\n"
+            . "# rule:[test]\r\n"
+            . "if true\r\n"
+            . "{\r\n"
+            . "\tvacation :days 1 text:\r\n...on holiday\r\n..\r\nbye\r\n.\r\n;\r\n"
+            . "}\r\n";
+
+        $sieve = new \rcube_sieve_script($script, ['vacation']);
+
+        $this->assertSame("..on holiday\r\n.\r\nbye", $sieve->content[0]['actions'][0]['reason']);
+        $this->assertSame($script, $sieve->as_text());
     }
 }
