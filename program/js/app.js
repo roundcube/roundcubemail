@@ -756,6 +756,17 @@ function rcube_webmail() {
                 }, false);
         }
 
+        // import message files dropped onto a folder or the messages list (if import is not disabled)
+        if (this.message_list && this.buttons['import-messages']) {
+            var import_drag = function (e) {
+                return ref.import_drag(e);
+            };
+
+            $(this.gui_objects.messagelist).parent().addClass('droptarget');
+            $(document).on('dragover dragleave drop', import_drag);
+            rcube_webmail.set_iframe_events({ dragover: import_drag, dragleave: import_drag, drop: import_drag });
+        }
+
         // catch document (and iframe) mouse clicks
         var body_mouseup = function (e) {
             return ref.doc_mouse_up(e);
@@ -2225,7 +2236,7 @@ function rcube_webmail() {
             case 'mail':
                 return (this.env.mailboxes[id]
                     && !this.env.mailboxes[id].virtual
-                    && (this.env.mailboxes[id].id != this.env.mailbox || this.is_multifolder_listing())) ? 1 : 0;
+                    && (this.file_drag || this.env.mailboxes[id].id != this.env.mailbox || this.is_multifolder_listing())) ? 1 : 0;
 
             case 'addressbook':
                 var target;
@@ -10083,6 +10094,81 @@ function rcube_webmail() {
             filter: this.env.filedrop.filter,
             action: ref.env.filedrop.action,
         });
+    };
+
+    // handler for files dragged over the mail view, a drop imports them into a folder
+    this.import_drag = function (e) {
+        var folder, data = e.originalEvent.dataTransfer,
+            target = $(e.target),
+            list = $(this.gui_objects.messagelist).parent(),
+            is_over = e.type != 'dragleave',
+            over_folders = is_over && target.closest(this.gui_objects.folderlist).length > 0,
+            over_list = is_over && target.closest(list).length > 0;
+
+        // ignore dragged text, etc., and file inputs, which accept files on their own
+        if (!data || $.inArray('Files', data.types) < 0 || target.is('input[type="file"]')) {
+            return;
+        }
+
+        // ignore moves from one element to another, wait for leaving the page
+        if (!is_over && e.relatedTarget) {
+            return;
+        }
+
+        // don't let the browser open the file, wherever it is dropped
+        e.preventDefault();
+
+        if (over_folders) {
+            // highlight and expand folders in the same way as when moving messages
+            this.file_drag = true;
+            this.drag_start();
+            this.drag_move(e);
+
+            if (this.env.last_folder_target) {
+                folder = this.env.mailboxes[this.env.last_folder_target].id;
+            }
+        } else if (over_list && this.commands['import-messages']) {
+            folder = this.env.mailbox;
+        }
+
+        if (!over_folders || e.type == 'drop') {
+            // reset the target, otherwise drag_end() would move the selected messages
+            this.env.last_folder_target = null;
+            this.drag_end(e);
+            this.file_drag = false;
+        }
+
+        list.toggleClass('active', e.type == 'dragover' && this.commands['import-messages'])
+            .toggleClass('hover', e.type == 'dragover' && over_list && !!folder);
+
+        if (!folder) {
+            data.dropEffect = 'none';
+        } else if (e.type == 'drop') {
+            this.import_files(data, folder);
+        }
+    };
+
+    // import dropped files into the specified folder
+    this.import_files = function (data, folder) {
+        var lock, has_directory = Array.from(data.items || []).some(function (item) {
+            var entry = item.webkitGetAsEntry && item.webkitGetAsEntry();
+            return entry && entry.isDirectory;
+        });
+
+        if (has_directory) {
+            this.display_message('importdirectoryerror', 'error');
+            return;
+        }
+
+        lock = this.set_busy(true, 'importwait');
+
+        if (!this.file_upload(data.files, { _mbox: this.env.mailbox, _target_mbox: folder }, {
+            name: '_file[]',
+            action: 'import',
+            lock: lock,
+        })) {
+            this.set_busy(false, null, lock);
+        }
     };
 
     // Files upload using ajax

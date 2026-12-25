@@ -13,6 +13,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Support skin css colors in the watermark page (#10457)
 - Decode JPEG thumbnails at a reduced scale with Imagick (#10406)
 - Show Print button on small screens (#10452)
+- Import messages by dropping files onto a folder or the messages list
 - Plugin API: Allow the `attachment_get` hook to exclude an attachment from the sent message with the `abort` flag (#9985)
 - Password: Remove xmail driver (#10490)
 - OAuth: Validate JWT token signature (#10210)
