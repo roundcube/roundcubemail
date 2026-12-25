@@ -4076,16 +4076,17 @@ class rcube_imap_generic
             switch ($str[0]) {
                 // String literal
                 case '{':
-                    if (($epos = strpos($str, "}\r\n", 1)) == false) {
-                        // error
-                    }
-                    if (!is_numeric($bytes = substr($str, 1, $epos - 1))) {
-                        // error
+                    // the last CRLF may be missing, execute() removes it from the end of a response
+                    if (!preg_match('/^\{([0-9]+)\}(\r\n|\z)/', $str, $m)) {
+                        // invalid literal, the rest of the response can't be parsed (#10507)
+                        $str = '';
+                        break;
                     }
 
-                    $bytes = (int) $bytes;
-                    $result[] = $bytes ? substr($str, $epos + 3, $bytes) : '';
-                    $str = substr($str, $epos + 3 + $bytes);
+                    $bytes = (int) $m[1];
+                    $str = substr($str, strlen($m[0]));
+                    $result[] = substr($str, 0, $bytes);
+                    $str = substr($str, $bytes);
                     break;
                     // Quoted string (<< reindent once https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/issues/7179 is fixed)
                 case '"':
