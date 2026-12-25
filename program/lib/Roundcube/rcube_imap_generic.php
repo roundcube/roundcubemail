@@ -1370,7 +1370,8 @@ class rcube_imap_generic
                 return $result;
             }
 
-            for ($i = 0, $len = count($items); $i < $len; $i += 2) {
+            // a name without a value (odd number of items) is ignored
+            for ($i = 0, $len = count($items); $i + 1 < $len; $i += 2) {
                 $result[$items[$i]] = $items[$i + 1];
             }
 
@@ -1704,11 +1705,10 @@ class rcube_imap_generic
                 } elseif ($lstatus) {
                     // * STATUS <mailbox> (<result>)
                     if ($cmd == 'STATUS') {
-                        [$mailbox, $status] = $this->tokenizeResponse($line, 2);
+                        [$mailbox, $status] = array_pad($this->tokenizeResponse($line, 2), 2, null);
 
-                        for ($i = 0, $len = count($status); $i < $len; $i += 2) {
-                            [$name, $value] = $this->tokenizeResponse($status, 2);
-                            $folders[$mailbox][$name] = $value;
+                        for ($i = 0, $len = is_array($status) ? count($status) : 0; $i + 1 < $len; $i += 2) {
+                            $folders[$mailbox][$status[$i]] = $status[$i + 1];
                         }
                     }
                     // * MYRIGHTS <mailbox> <acl>

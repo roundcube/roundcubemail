@@ -241,4 +241,41 @@ class ImapGenericTest extends TestCase
             $this->assertSame($expected, $decoded, "Failed on chunk size of {$x}");
         }
     }
+
+    /**
+     * Test for status() and LIST-STATUS parsing, also with a name that has no value
+     */
+    public function test_status_responses()
+    {
+        $conn = new class extends \rcube_imap_generic {
+            public $response = '';
+
+            #[\Override]
+            public function execute($command, $arguments = [], $options = 0, $filter = null)
+            {
+                return [self::ERROR_OK, $this->response];
+            }
+
+            #[\Override]
+            public function getCapability($name)
+            {
+                return true;
+            }
+        };
+
+        $conn->response = '* STATUS "INBOX" (MESSAGES 3 UNSEEN)';
+        $this->assertSame(['MESSAGES' => '3'], $conn->status('INBOX'));
+
+        $conn->response = "* LIST () \"/\" INBOX\r\n"
+            . "* STATUS INBOX (MESSAGES 3 UNSEEN 1)\r\n"
+            . "* LIST () \"/\" Sent\r\n"
+            . "* STATUS Sent (MESSAGES 2 UNSEEN)\r\n"
+            . "* LIST () \"/\" Junk\r\n"
+            . '* STATUS Junk';
+
+        $this->assertSame(
+            ['INBOX' => ['MESSAGES' => '3', 'UNSEEN' => '1'], 'Sent' => ['MESSAGES' => '2'], 'Junk' => []],
+            $conn->listMailboxes('', '*', ['MESSAGES', 'UNSEEN'])
+        );
+    }
 }
