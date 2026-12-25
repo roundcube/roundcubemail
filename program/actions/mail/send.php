@@ -325,6 +325,12 @@ class rcmail_action_mail_send extends rcmail_action
         foreach ($attachments as $attachment) {
             // This hook retrieves the attachment contents from the file storage backend
             $attachment = $rcmail->plugins->exec_hook('attachment_get', $attachment);
+
+            // A plugin can exclude the attachment from the message
+            if (!empty($attachment['abort'])) {
+                continue;
+            }
+
             $is_inline = false;
             $dispurl = null;
             $is_file = !empty($attachment['path']);

@@ -13,6 +13,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Support skin css colors in the watermark page (#10457)
 - Decode JPEG thumbnails at a reduced scale with Imagick (#10406)
 - Show Print button on small screens (#10452)
+- Plugin API: Allow the `attachment_get` hook to exclude an attachment from the sent message with the `abort` flag (#9985)
 - Password: Remove xmail driver (#10490)
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
@@ -46,6 +47,8 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
 - Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, delivery status notification or keep formatting option was changed
 - Fix Elastic dialogs that hide content at fractional browser zoom (#10082)
+- Fix a fatal error on parsing LIST-STATUS responses, and warnings on a STATUS item without a value (#10517, #10518)
+- Fix parsing of IMAP responses with an invalid literal length (#10507)
 - Fix recipients with a backslash in the name (#10496)
 
 ## Release 1.7.7
