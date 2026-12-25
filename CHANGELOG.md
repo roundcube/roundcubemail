@@ -45,6 +45,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix vCard import losing the first name when the surname is longer than one line (#10497)
 - Fix memory exhaustion on deeply nested TNEF attachment data (#10523)
 - Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
+- Fix PHP warnings on truncated or empty attributes in TNEF attachments (#10520)
 - Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, delivery status notification or keep formatting option was changed
 - Fix Elastic dialogs that hide content at fractional browser zoom (#10082)
 - Fix a fatal error on parsing LIST-STATUS responses, and warnings on a STATUS item without a value (#10517, #10518)
