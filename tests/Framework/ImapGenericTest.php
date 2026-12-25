@@ -124,6 +124,39 @@ class ImapGenericTest extends TestCase
     }
 
     /**
+     * Test for tokenizeResponse() with unusual and invalid literals (#10507)
+     *
+     * @dataProvider provide_tokenizeResponse_literal_cases
+     */
+    #[DataProvider('provide_tokenizeResponse_literal_cases')]
+    public function test_tokenizeResponse_literal($response, $expected)
+    {
+        $this->assertSame($expected, \rcube_imap_generic::tokenizeResponse($response));
+        $this->assertSame('', $response);
+    }
+
+    /**
+     * Data for test_tokenizeResponse_literal(): response, expected tokens
+     */
+    public static function provide_tokenizeResponse_literal_cases(): iterable
+    {
+        return [
+            // execute() removes CRLF from the end of a response
+            'empty literal at the end' => ['a {0}', ['a', '']],
+            'truncated literal' => ["a {5}\r\nbc", ['a', 'bc']],
+            'length out of the integer range' => ["a {99999999999999999999}\r\nbc", ['a', 'bc']],
+            // Parsing stops on an invalid literal
+            'not a number' => ["a (b {abc}\r\ncde) f", ['a', ['b']]],
+            'number with a suffix' => ["a (b {2x}\r\ncde) f", ['a', ['b']]],
+            'non-synchronizing literal, not allowed from a server' => ["a (b {2+}\r\ncde) f", ['a', ['b']]],
+            'negative number' => ["a (b {-1}\r\ncde) f", ['a', ['b']]],
+            'no length' => ["a (b {}\r\ncde) f", ['a', ['b']]],
+            'no closing bracket' => ["a (b {2\r\ncde) f", ['a', ['b']]],
+            'no line break' => ['a (b {2}cde) f', ['a', ['b']]],
+        ];
+    }
+
+    /**
      * Test for decodeContent() with no encoding
      */
     public function test_decode_content_plain()
