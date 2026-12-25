@@ -788,17 +788,13 @@ class rcmail_sendmail
             // address with name (handle name)
             elseif (preg_match('/<*' . $email_regexp . '>*$/', $item, $matches)) {
                 $address = $matches[0];
-                $name = trim(str_replace($address, '', $item));
-                if ($name[0] == '"' && $name[strlen($name) - 1] == '"') {
-                    $name = substr($name, 1, -1);
-                }
+                $name = rcube_mime::unquote(trim(str_replace($address, '', $item)));
 
                 // encode "name" field
                 if (!empty($use_base64)) {
                     $name = rcube_charset::convert($name, RCUBE_CHARSET, $charset);
                     $name = \Mail_mimePart::encodeMB($name, $charset, 'base64');
                 } else {
-                    $name = stripcslashes($name);
                     $name = preg_replace('/[\x00-\x1F]+/', ' ', $name);
                 }
 

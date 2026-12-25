@@ -214,7 +214,27 @@ class SendmailTest extends ActionTestCase
                 'UTF-8',
             ],
             [
+                '"DOMAIN\\\name" <test@domain.tld>, "Last, First" <test2@domain.tld>',
+                '"DOMAIN\\\name" <test@domain.tld>, "Last, First" <test2@domain.tld>',
+                'UTF-8',
+            ],
+            [
+                '"name\\\" <test@domain.tld>, "Last, First" <test2@domain.tld>',
+                '"name\\\" <test@domain.tld>, "Last, First" <test2@domain.tld>',
+                'UTF-8',
+            ],
+            [
+                'DOMAIN\name <test@domain.tld>',
+                '"DOMAIN\\\name" <test@domain.tld>',
+                'UTF-8',
+            ],
+            [
                 '"x\rBcc: attacker@evil.example\rX-Pad: p" <victim@example.com>',
+                '"xrBcc: attacker@evil.examplerX-Pad: p" <victim@example.com>',
+                null,
+            ],
+            [
+                "\"x\x01Bcc: attacker@evil.example\x0BX-Pad: p\" <victim@example.com>",
                 '"x Bcc: attacker@evil.example X-Pad: p" <victim@example.com>',
                 null,
             ],
