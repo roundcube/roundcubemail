@@ -2627,12 +2627,18 @@ function rcube_webmail() {
         });
 
         if (this.env.threading && message.depth) {
-            n = this.calculate_thread_padding(message.depth);
-            $('td.subject', domrow).attr('style', 'padding-left:' + n + ' !important');
+            this.set_thread_padding(domrow, message.depth);
             $('span.branch', domrow).remove();
         }
 
         return domrow;
+    };
+
+    // Indents a thread message in the widescreen layout
+    this.set_thread_padding = function (domrow, depth) {
+        var padding = depth ? 'padding-left:' + this.calculate_thread_padding(depth) + ' !important' : '';
+
+        $('td.subject', domrow).attr('style', padding);
     };
 
     this.calculate_thread_padding = function (level) {
@@ -3255,17 +3261,22 @@ function rcube_webmail() {
                 r.depth--; // move left
                 // reset width and clear the content of a tab, icons will be added later
                 $('#rcmtab' + r.id).width(r.depth * 15).html('');
+                if (this.env.msglist_layout == 'widescreen') {
+                    this.set_thread_padding(r.obj, r.depth);
+                }
                 if (!r.depth) { // a new root
                     count++; // increase roots count
                     r.parent_uid = 0;
                     if (r.has_children) {
-                        // replace 'leaf' with 'collapsed'
-                        $('#' + r.id + ' .leaf').first()
-                            .attr('id', 'rcmexpando' + r.id)
+                        // add the expand/collapse icon, only thread roots have it
+                        $('<div>').attr('id', 'rcmexpando' + r.id)
                             .attr('class', (r.obj.style.display != 'none' ? 'expanded' : 'collapsed'))
-                            .mousedown({ uid: r.uid }, function (e) {
-                                return ref.expand_message_row(e, e.data.uid);
-                            });
+                            .html('&nbsp;&nbsp;')
+                            .on('click', { uid: r.uid }, function (e) {
+                                ref.expand_message_row(e, e.data.uid);
+                                return rcube_event.cancel(e);
+                            })
+                            .appendTo($('.threads', r.obj).last().empty());
 
                         r.unread_children = 0;
                         roots.push(r);
