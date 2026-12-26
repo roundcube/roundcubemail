@@ -437,7 +437,23 @@ class IndexTest extends ActionTestCase
      */
     public function test_message_import_form()
     {
-        $this->markTestIncomplete();
+        $action = new \rcmail_action_mail_index();
+        $this->initOutput(\rcmail_action::MODE_HTTP, 'mail', '');
+
+        $result = $action->message_import_form(['id' => 'uploadform']);
+
+        $this->assertMatchesRegularExpression('/<form [^>]*name="importform"/', $result);
+        $this->assertSame(1, preg_match('/<input [^>]*name="_file\[\]"[^>]*>/', $result, $input));
+        $this->assertStringContainsString('type="file"', $input[0]);
+        $this->assertSame(1, preg_match('/ accept="([^"]+)"/', $input[0], $accept));
+
+        $expected = ['.eml', '.mbox', '.msg', '.txt', 'message/rfc822', 'text/*'];
+        if (class_exists('ZipArchive', false)) {
+            $expected = array_merge($expected, ['.zip', 'application/zip', 'application/x-zip']);
+        }
+
+        // Every file type is a separate item of the comma-separated list
+        $this->assertSame($expected, explode(',', $accept[1]));
     }
 
     /**
