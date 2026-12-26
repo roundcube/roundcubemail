@@ -1401,9 +1401,11 @@ class rcmail_action_mail_index extends rcmail_action
 
             // Homograph attack detection (#6891),
             // and phishing email prevention (#1488981) (e.g. "valid@email.addr <phishing@email.addr>")
+            // A username in parentheses, e.g. "John Doe (@john)" as used by GitLab, does not look like an email address.
+            $checked_name = preg_replace('/(^|\s)\(@[a-z0-9_-]+\)(?=\s|$)/i', '', (string) $name);
             $show_fraud_warning = $spoofcheck
                 && !self::$PRINT_MODE // Don't show the warning in print mode, because there's no danger of interaction.
-                && (rcube_spoofchecker::check($mailto) || ($name && $name != $mailto && preg_match('/@|＠|﹫/', $name)));
+                && (rcube_spoofchecker::check($mailto) || ($name && $name != $mailto && preg_match('/@|＠|﹫/', $checked_name)));
 
             if (self::$PRINT_MODE) {
                 $address = '&lt;' . rcube::Q($mailto) . '&gt;';
