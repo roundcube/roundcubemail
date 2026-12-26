@@ -8,32 +8,22 @@ use Roundcube\Tests\Browser\TestCase;
 class PreauthTest extends TestCase
 {
     /**
-     * Test logging in with the new session and token from the preauth action (#8194)
+     * Test logging in with a logon form older than its session (#8194)
      */
-    public function testLoginAfterPreauth()
+    public function testLoginWithOldForm()
     {
         $this->browse(function ($browser) {
             // start logged out
             $browser->driver->manage()->deleteAllCookies();
             $browser->visit('/');
 
-            $token = $browser->getEnv('request_token');
+            // make the form "old" after two seconds instead of half the session lifetime
+            $browser->script('rcmail.login_refresh_time = 2000');
+            $browser->pause(3000);
 
-            // what the logon form does on submit when it may have outlived its session
-            $browser->driver->executeAsyncScript(
-                'var done = arguments[0];'
-                . 'rcmail.http_get("preauth").always(function () {'
-                . '    $("input[name=_token]").val(rcmail.env.request_token);'
-                . '    done();'
-                . '});'
-            );
+            // the session the form was made with is gone, so its token is no longer valid
+            $browser->driver->manage()->deleteCookieNamed('roundcube_sessid');
 
-            $new_token = $browser->getEnv('request_token');
-            $this->assertNotEmpty($new_token);
-            $this->assertNotSame($token, $new_token);
-            $this->assertSame($new_token, $browser->value('input[name="_token"]'));
-
-            // log in with the new token
             $browser->type('_user', TESTS_USER);
             $browser->type('_pass', TESTS_PASS);
             $browser->click('button[type="submit"]');

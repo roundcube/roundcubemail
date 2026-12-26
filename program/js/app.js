@@ -684,12 +684,19 @@ function rcube_webmail() {
 
                 var loaded = Date.now();
 
+                // a logon form older than its session would fail (#8194), so after this many
+                // milliseconds submitting first gets a new session and token from the server.
+                // The server keeps a session for at least 120 seconds, but an unchanged session
+                // may expire after half of its lifetime.
+                this.login_refresh_time = Math.max(120, this.env.session_lifetime || 0) * 450;
+
                 // display 'loading' message on form submit, lock submit button
                 $('form').submit(function (e) {
                     var form = this, done = false,
                         submit = function () {
                             if (!done) {
                                 done = true;
+                                loaded = Date.now(); // however long the request took, don't refresh again
                                 // submit again, so other submit handlers still run (and can cancel)
                                 $(form).trigger('submit');
                             }
@@ -699,17 +706,14 @@ function rcube_webmail() {
                     ref.clear_messages();
                     ref.display_message('', 'loading');
 
-                    // a logon form older than its session would fail (#8194), so first get a new
-                    // session and token from the server. The server keeps a session for at least
-                    // 120 seconds, but an unchanged session may expire after half of its lifetime.
                     if (input_user.length && form == input_user[0].form
-                        && Date.now() - loaded > Math.max(120, ref.env.session_lifetime || 0) * 450
+                        && Date.now() - loaded > ref.login_refresh_time
                     ) {
                         e.preventDefault();
                         e.stopImmediatePropagation();
                         loaded = Date.now();
                         // on success the response sets env.request_token; on failure the old one is kept
-                        $.when(ref.http_get('preauth')).always(function () {
+                        ref.http_get('preauth').always(function () {
                             $('input[name="_token"]', form).val(ref.env.request_token);
                             submit();
                         });
