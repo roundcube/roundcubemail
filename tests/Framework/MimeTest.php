@@ -251,6 +251,19 @@ class MimeTest extends TestCase
     }
 
     /**
+     * Test rcube_mime::explode_header_string()
+     */
+    public function test_explode_header_string()
+    {
+        $this->assertSame(['"a,b"', ' c'], \rcube_mime::explode_header_string(',', '"a,b", c'));
+        $this->assertSame(['"a\",b"', ' c'], \rcube_mime::explode_header_string(',', '"a\",b", c'));
+        $this->assertSame(['a ', ' b'], \rcube_mime::explode_header_string(',', 'a (x,\)y), b', true));
+
+        // Unterminated quoted string ending with a backslash (#10503)
+        $this->assertSame(['"a\\'], \rcube_mime::explode_header_string(',', '"a\\'));
+    }
+
+    /**
      * Test format=flowed unfolding
      */
     public function test_format_flowed()

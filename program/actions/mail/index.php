@@ -1639,11 +1639,11 @@ class rcmail_action_mail_index extends rcmail_action
         $input_attr = [
             'multiple' => true,
             'name' => '_file[]',
-            'accept' => '.eml,.mbox,.msg,message/rfc822,text/*',
+            'accept' => '.eml,.mbox,.msg,.txt,message/rfc822,text/*',
         ];
 
         if (class_exists('ZipArchive', false)) {
-            $input_attr['accept'] .= '.zip,application/zip,application/x-zip';
+            $input_attr['accept'] .= ',.zip,application/zip,application/x-zip';
             $description .= ' ' . $rcmail->gettext('mailimportzip');
         }
 

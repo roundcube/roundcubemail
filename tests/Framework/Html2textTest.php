@@ -106,6 +106,36 @@ class Html2textTest extends TestCase
                     . '</body></html>',
                 'out' => 'test',
             ],
+            15 => [
+                'title' => 'IMG tag before I tag',
+                'in' => '<img src="logo.png" /> plain <i>italic</i> text',
+                'out' => ' plain _italic_ text',
+            ],
+            16 => [
+                'title' => 'INS tag before I tag with attributes',
+                'in' => '<ins>new</ins> plain <i class="a">italic</i> text',
+                'out' => 'new plain _italic_ text',
+            ],
+            17 => [
+                'title' => 'EMBED tag before EM tag',
+                'in' => 'a <embed src="a.svg" />b <em>c</em>',
+                'out' => 'a b _c_',
+            ],
+            18 => [
+                'title' => 'PICTURE tag is not a paragraph',
+                'in' => 'a <picture><img src="a.png" /></picture>b',
+                'out' => 'a b',
+            ],
+            19 => [
+                'title' => 'LINK tag is not a list item',
+                'in' => 'a <link rel="stylesheet" href="a.css" />b<ul><li>c</li><li class="d">e</li></ul>',
+                'out' => "a b\n\n\t* c\n\t* e\n\n",
+            ],
+            20 => [
+                'title' => 'TRACK tag is not a table row',
+                'in' => 'a <track src="a.vtt" />b',
+                'out' => 'a b',
+            ],
         ];
     }
 

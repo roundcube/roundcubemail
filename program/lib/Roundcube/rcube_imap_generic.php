@@ -1370,7 +1370,8 @@ class rcube_imap_generic
                 return $result;
             }
 
-            for ($i = 0, $len = count($items); $i < $len; $i += 2) {
+            // a name without a value (odd number of items) is ignored
+            for ($i = 0, $len = count($items); $i + 1 < $len; $i += 2) {
                 $result[$items[$i]] = $items[$i + 1];
             }
 
@@ -1704,11 +1705,10 @@ class rcube_imap_generic
                 } elseif ($lstatus) {
                     // * STATUS <mailbox> (<result>)
                     if ($cmd == 'STATUS') {
-                        [$mailbox, $status] = $this->tokenizeResponse($line, 2);
+                        [$mailbox, $status] = array_pad($this->tokenizeResponse($line, 2), 2, null);
 
-                        for ($i = 0, $len = count($status); $i < $len; $i += 2) {
-                            [$name, $value] = $this->tokenizeResponse($status, 2);
-                            $folders[$mailbox][$name] = $value;
+                        for ($i = 0, $len = is_array($status) ? count($status) : 0; $i + 1 < $len; $i += 2) {
+                            $folders[$mailbox][$status[$i]] = $status[$i + 1];
                         }
                     }
                     // * MYRIGHTS <mailbox> <acl>
@@ -1843,7 +1843,8 @@ class rcube_imap_generic
             $result = [];
 
             if (is_array($items)) {
-                for ($i = 0, $len = count($items); $i < $len; $i += 2) {
+                // a name without a value (odd number of items) is ignored
+                for ($i = 0, $len = count($items); $i + 1 < $len; $i += 2) {
                     $result[$items[$i]] = $items[$i + 1];
                 }
             }
@@ -4076,16 +4077,17 @@ class rcube_imap_generic
             switch ($str[0]) {
                 // String literal
                 case '{':
-                    if (($epos = strpos($str, "}\r\n", 1)) == false) {
-                        // error
-                    }
-                    if (!is_numeric($bytes = substr($str, 1, $epos - 1))) {
-                        // error
+                    // the last CRLF may be missing, execute() removes it from the end of a response
+                    if (!preg_match('/^\{([0-9]+)\}(\r\n|\z)/', $str, $m)) {
+                        // invalid literal, the rest of the response can't be parsed (#10507)
+                        $str = '';
+                        break;
                     }
 
-                    $bytes = (int) $bytes;
-                    $result[] = $bytes ? substr($str, $epos + 3, $bytes) : '';
-                    $str = substr($str, $epos + 3 + $bytes);
+                    $bytes = (int) $m[1];
+                    $str = substr($str, strlen($m[0]));
+                    $result[] = substr($str, 0, $bytes);
+                    $str = substr($str, $bytes);
                     break;
                     // Quoted string (<< reindent once https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/issues/7179 is fixed)
                 case '"':
