@@ -179,6 +179,21 @@ class rcube_user
             return true;
         }
 
+        // Another request may have saved preferences after this object read them.
+        // Merge with what is stored now, so that its changes are not lost (#10327)
+        if (empty($_SESSION['preferences'])) {
+            $sql_result = $this->db->query(
+                'SELECT `preferences` FROM ' . $this->db->table_name('users', true)
+                . ' WHERE `user_id` = ?',
+                $this->ID
+            );
+
+            if ($sql_arr = $this->db->fetch_assoc($sql_result)) {
+                $this->data['preferences'] = $sql_arr['preferences'];
+                $this->prefs = null;
+            }
+        }
+
         $plugin = $this->rc->plugins->exec_hook('preferences_update', [
             'userid' => $this->ID,
             'prefs' => $a_user_prefs,
