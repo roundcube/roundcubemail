@@ -5,6 +5,8 @@ namespace Roundcube\Tests\Actions\Mail;
 use Roundcube\Tests\ActionTestCase;
 use Roundcube\Tests\OutputJsonMock;
 
+use function Roundcube\Tests\getProperty;
+
 /**
  * Test class to test rcmail_action_mail_import
  */
@@ -110,6 +112,152 @@ class ImportTest extends ActionTestCase
         // TODO: Test error handling
         // TODO: Test ZIP file input
         $this->markTestIncomplete();
+    }
+
+    /**
+     * Test import into a folder other than the open one
+     */
+    public function test_target_folder()
+    {
+        $_GET = ['_target_mbox' => 'A &- <b>'];
+        $storage = self::mockStorage()
+            ->registerFunction('get_folder', 'INBOX')
+            ->registerFunction('save_message', 123)
+            ->registerFunction('count', 5);
+
+        $result = $this->import(['import.eml' => 'filename.eml']);
+
+        $this->assertSame('A &- <b>', $storage->methodCalls[1]['args'][0]);
+        $this->assertSame(['A &- <b>', 'UNSEEN', true], $storage->methodCalls[2]['args']);
+        $this->assertSame(
+            [
+                ['display_message', 'Successfully imported 1 messages into "A &amp; &lt;b&gt;"', 'confirmation', 0],
+                ['set_unread_count', 'A &- <b>', 5, false, ''],
+            ],
+            $result
+        );
+
+        // The open folder specified as the target
+        $_GET = ['_target_mbox' => 'INBOX'];
+        self::mockStorage()
+            ->registerFunction('get_folder', 'INBOX')
+            ->registerFunction('save_message', 123);
+
+        $result = $this->import(['import.eml' => 'filename.eml']);
+
+        $this->assertSame(
+            [
+                ['display_message', 'Successfully imported 1 messages into "Inbox"', 'confirmation', 0],
+                ['command', 'list'],
+            ],
+            $result
+        );
+    }
+
+    /**
+     * Test import of files of which some are not messages
+     */
+    public function test_skipped_files()
+    {
+        self::mockStorage()
+            ->registerFunction('get_folder', 'Test')
+            ->registerFunction('save_message', 123)
+            ->registerFunction('get_error_code', 0)
+            ->registerFunction('get_response_code', \rcube_storage::UNKNOWN);
+
+        // The type sent by the browser is not trusted, file names have to be escaped
+        $result = $this->import(['<img src=x>.eml' => 'logo.jpg', 'import.eml' => 'filename.eml']);
+
+        $this->assertSame('Successfully imported 1 messages into "Test"', $result[0][1]);
+        $this->assertSame(
+            ['display_message', 'Files that could not be imported (1): &lt;img src=x&gt;.eml', 'warning', 0],
+            $result[1]
+        );
+        $this->assertSame(['command', 'list'], $result[2]);
+        $this->assertCount(3, $result);
+
+        // Many files with a long name, and the server refused one of them
+        self::mockStorage()
+            ->registerFunction('get_folder', 'Test')
+            ->registerFunction('save_message', 123)
+            ->registerFunction('save_message', false)
+            ->registerFunction('get_error_code', \rcube_imap_generic::ERROR_NO)
+            ->registerFunction('get_response_code', \rcube_storage::OVERQUOTA);
+
+        $long = str_repeat('a', 50) . '.jpg';
+        $result = $this->import([
+            'import.eml' => 'filename.eml',
+            $long => 'logo.jpg',
+            '2.eml' => 'filename.eml',
+            '3.jpg' => 'logo.jpg',
+            '4.jpg' => 'logo.jpg',
+        ]);
+
+        $this->assertSame(
+            'Files that could not be imported (4): ' . abbreviate_string($long, 40) . ', 2.eml, 3.jpg, ...',
+            $result[1][1]
+        );
+        $this->assertStringContainsString('No free disk space', $result[2][1]);
+        $this->assertSame('error', $result[2][2]);
+        $this->assertSame(['command', 'list'], $result[3]);
+    }
+
+    /**
+     * Test import errors
+     */
+    public function test_import_errors()
+    {
+        // Not a message
+        $storage = self::mockStorage()
+            ->registerFunction('get_folder', 'Test')
+            ->registerFunction('get_error_code', 0)
+            ->registerFunction('get_response_code', \rcube_storage::UNKNOWN);
+
+        $result = $this->import(['logo.jpg' => 'logo.jpg', 'notes.txt' => 'htmlcom.txt']);
+
+        $this->assertNotContains('save_message', array_column($storage->methodCalls, 'name'));
+        $this->assertCount(1, $result);
+        $this->assertStringStartsWith('Import failed!', $result[0][1]);
+        $this->assertSame('error', $result[0][2]);
+
+        // No permission to add messages to the folder
+        $_GET = ['_target_mbox' => 'ReadOnly'];
+        self::mockStorage()
+            ->registerFunction('get_folder', 'Test')
+            ->registerFunction('save_message', false)
+            ->registerFunction('get_error_code', \rcube_imap_generic::ERROR_NO)
+            ->registerFunction('get_response_code', \rcube_storage::NOPERM);
+
+        $result = $this->import(['import.eml' => 'filename.eml']);
+
+        $this->assertSame(
+            [['display_message', 'Unable to perform operation. Permission denied.', 'error', 0]],
+            $result
+        );
+    }
+
+    /**
+     * Run the action
+     *
+     * @param array $files Test file names indexed by the name used in the upload
+     *
+     * @return array Commands sent to the client
+     */
+    private function import($files)
+    {
+        $output = $this->initOutput(\rcmail_action::MODE_AJAX, 'mail', 'import');
+
+        $_FILES['_file'] = [
+            'name' => array_map('strval', array_keys($files)),
+            'type' => array_fill(0, count($files), 'message/rfc822'),
+            'tmp_name' => array_map(static fn ($file) => TESTS_DIR . 'src/' . $file, array_values($files)),
+            'error' => array_fill(0, count($files), \UPLOAD_ERR_OK),
+            'size' => array_fill(0, count($files), 123),
+        ];
+
+        $this->runAndAssert(new \rcmail_action_mail_import(), OutputJsonMock::E_EXIT);
+
+        return getProperty($output, 'commands');
     }
 
     /**

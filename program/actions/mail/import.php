@@ -11,7 +11,8 @@
  | See the README file for a full license statement.                     |
  |                                                                       |
  | PURPOSE:                                                              |
- |   Save the uploaded file(s) as messages to the current IMAP folder    |
+ |   Save the uploaded file(s) as messages to the current IMAP folder,   |
+ |   or the folder the files have been dropped on                        |
  +-----------------------------------------------------------------------+
  | Author: Thomas Bruederli <roundcube@gmail.com>                        |
  | Author: Aleksander Machniak <alec@alec.pl>                            |
@@ -38,7 +39,13 @@ class rcmail_action_mail_import extends rcmail_action
 
         if (!empty($_FILES['_file']) && is_array($_FILES['_file'])) {
             $imported = 0;
-            $folder = $rcmail->storage->get_folder();
+            $current = $rcmail->storage->get_folder();
+            $folder = rcube_utils::get_input_string('_target_mbox', rcube_utils::INPUT_GPC, true);
+            $skipped = (array) $_FILES['_file']['name'];
+
+            if (!strlen($folder)) {
+                $folder = $current;
+            }
 
             foreach ((array) $_FILES['_file']['tmp_name'] as $i => $filepath) {
                 // Process uploaded file if there is no error
@@ -59,7 +66,10 @@ class rcmail_action_mail_import extends rcmail_action
                     }
 
                     foreach ((array) $filepath as $file) {
-                        $imported += self::import_file($file, $folder);
+                        if ($count = self::import_file($file, $folder)) {
+                            $imported += $count;
+                            unset($skipped[$i]);
+                        }
 
                         // remove temp files extracted from zip
                         if (is_array($filepath)) {
@@ -72,10 +82,22 @@ class rcmail_action_mail_import extends rcmail_action
             }
 
             if ($imported) {
-                $rcmail->output->show_message($rcmail->gettext(['name' => 'importmessagesuccess', 'nr' => $imported, 'vars' => ['nr' => $imported]]), 'confirmation');
-                $rcmail->output->command('command', 'list');
+                $rcmail->output->show_message('importmessagesuccess', 'confirmation', [
+                    'nr' => $imported,
+                    'folder' => self::localize_foldername($folder, true),
+                ]);
+
+                if (!empty($skipped)) {
+                    self::show_skipped_files($skipped);
+                }
+
+                if ($folder === $current) {
+                    $rcmail->output->command('command', 'list');
+                } else {
+                    rcmail_action_mail_index::send_unread_count($folder, true);
+                }
             } else {
-                $rcmail->output->show_message('importmessageerror', 'error');
+                self::display_server_error('importmessageerror');
             }
         } else {
             self::upload_failure();
@@ -83,6 +105,33 @@ class rcmail_action_mail_import extends rcmail_action
 
         // send html page with JS calls as response
         $rcmail->output->send('iframe');
+    }
+
+    /**
+     * Tell the user which files have not been imported
+     *
+     * @param array $files File names
+     */
+    protected static function show_skipped_files($files)
+    {
+        $names = [];
+
+        // Keep the message short
+        foreach (array_slice($files, 0, 3) as $name) {
+            $names[] = abbreviate_string($name, 40);
+        }
+
+        if (count($files) > count($names)) {
+            $names[] = '...';
+        }
+
+        rcmail::get_instance()->output->show_message('importmessagesskipped', 'warning', [
+            'nr' => count($files),
+            'files' => implode(', ', $names),
+        ]);
+
+        // The reason, if the files were refused by the server (e.g. over quota)
+        self::display_server_error();
     }
 
     /**
