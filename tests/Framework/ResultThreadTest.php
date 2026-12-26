@@ -138,5 +138,13 @@ class ResultThreadTest extends TestCase
             $this->assertTrue($object->is_empty(), 'Object is empty: ' . $data);
             $this->assertSame(0, $object->count(), 'Threads count: ' . $data);
         }
+
+        // Re-using the same object after a malformed response
+        $object = new \rcube_result_thread('INBOX', '* THREAD (');
+        $this->assertTrue($object->is_error(), 'Object is error: reuse');
+
+        $object->init('* THREAD (1)(2 3)');
+        $this->assertFalse($object->is_error(), 'Object is not error: reuse');
+        $this->assertSame(2, $object->count(), 'Threads count: reuse');
     }
 }

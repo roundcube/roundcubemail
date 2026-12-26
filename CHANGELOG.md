@@ -53,6 +53,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix a warning on parsing an IMAP ID response with a name that has no value (#10513)
 - Fix the file type filter of the mail import dialog, so .txt files with a message can be selected (#10554)
 - Fix PHP warnings on an incomplete BODYSTRUCTURE in an IMAP response (#10515, #10516)
+- Fix malformed (truncated) IMAP THREAD response being handled as an empty result (#10505)
 
 ## Release 1.7.7
 
