@@ -206,6 +206,12 @@ elseif ($RCMAIL->task == 'logout' && !empty($_SESSION['user_id'])) {
     $RCMAIL->kill_session();
     $RCMAIL->plugins->exec_hook('logout_after', $userdata);
 }
+// new session and request token for a logon form that may have outlived its session (#8194)
+elseif ($RCMAIL->task == 'login' && $RCMAIL->action == 'preauth' && empty($_SESSION['user_id'])) {
+    $RCMAIL->kill_session();
+    $RCMAIL->output->set_env('request_token', $RCMAIL->get_request_token());
+    $RCMAIL->output->send('iframe');
+}
 
 // check session and auth cookie
 elseif ($RCMAIL->task != 'login' && !empty($_SESSION['user_id'])) {
