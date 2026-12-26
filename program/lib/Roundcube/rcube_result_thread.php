@@ -30,6 +30,7 @@ class rcube_result_thread
     protected $mailbox;
     protected $meta = [];
     protected $order = 'ASC';
+    protected $malformed = false;
 
     public const SEPARATOR_ELEMENT = ' ';
     public const SEPARATOR_ITEM = '~';
@@ -68,7 +69,18 @@ class rcube_result_thread
         $data = preg_replace('/[\r\n]/', '', $data);
         $data = preg_replace('/\s+/', ' ', $data);
 
-        $this->raw_data = empty($data) ? '' : $this->parse_thread($data);
+        if (empty($data)) {
+            $this->raw_data = '';
+            return;
+        }
+
+        $this->raw_data = $this->parse_thread($data);
+
+        // Malformed (e.g. truncated) response is an error, not an empty result
+        if ($this->malformed) {
+            $this->raw_data = null;
+            $this->malformed = false;
+        }
     }
 
     /**
@@ -628,7 +640,7 @@ class rcube_result_thread
                     $p = strpos($str, ')', $off);
                     if ($p === false) {
                         // error, wrong structure, mismatched brackets in IMAP THREAD response
-                        // @TODO: write error to the log or maybe set $this->raw_data = null;
+                        $this->malformed = true;
                         return $node;
                     }
 

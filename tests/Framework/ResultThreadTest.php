@@ -125,4 +125,26 @@ class ResultThreadTest extends TestCase
         $this->assertFalse($object->is_error(), 'Object is error');
         $this->assertSame('1:2', $object->get_compressed());
     }
+
+    /**
+     * thread parser test with malformed (truncated) responses
+     */
+    public function test_parse_malformed()
+    {
+        foreach (['* THREAD (', '* THREAD (1', '* THREAD (1)(2 3', '* THREAD (1 (2 3)'] as $data) {
+            $object = new \rcube_result_thread('INBOX', $data);
+
+            $this->assertTrue($object->is_error(), 'Object is error: ' . $data);
+            $this->assertTrue($object->is_empty(), 'Object is empty: ' . $data);
+            $this->assertSame(0, $object->count(), 'Threads count: ' . $data);
+        }
+
+        // Re-using the same object after a malformed response
+        $object = new \rcube_result_thread('INBOX', '* THREAD (');
+        $this->assertTrue($object->is_error(), 'Object is error: reuse');
+
+        $object->init('* THREAD (1)(2 3)');
+        $this->assertFalse($object->is_error(), 'Object is not error: reuse');
+        $this->assertSame(2, $object->count(), 'Threads count: reuse');
+    }
 }
