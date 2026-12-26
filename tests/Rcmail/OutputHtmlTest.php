@@ -11,6 +11,62 @@ use PHPUnit\Framework\TestCase;
 class OutputHtmlTest extends TestCase
 {
     /**
+     * Test Content-Security-Policy nonce
+     */
+    public function test_csp_nonce()
+    {
+        $output = new \Roundcube\Tests\OutputHtmlMock();
+        $output->write('<html><head></head><body></body></html>');
+
+        $nonce = $output->getProperty('csp_nonce');
+        $this->assertNotEmpty($nonce);
+        $this->assertStringContainsString('nonce="' . $nonce . '"', $output->getOutput());
+        $this->assertContains(
+            "Content-Security-Policy: script-src 'nonce-{$nonce}' 'strict-dynamic'; object-src 'none'; base-uri 'self'",
+            $output->headers
+        );
+    }
+
+    /**
+     * Test Content-Security-Policy reporting
+     */
+    public function test_csp_report_uri()
+    {
+        $config = \rcube::get_instance()->config;
+
+        try {
+            $config->set('csp_report_uri', 'https://example.com/csp-report?token=1');
+
+            $output = new \Roundcube\Tests\OutputHtmlMock();
+            $output->write('<html><head></head><body></body></html>');
+
+            $nonce = $output->getProperty('csp_nonce');
+            $this->assertContains(
+                "Content-Security-Policy: script-src 'nonce-{$nonce}' 'strict-dynamic'; object-src 'none'; base-uri 'self';"
+                . ' report-uri https://example.com/csp-report?token=1; report-to csp-endpoint',
+                $output->headers
+            );
+            $this->assertContains(
+                'Reporting-Endpoints: csp-endpoint="https://example.com/csp-report?token=1"',
+                $output->headers
+            );
+
+            $config->set('csp_report_uri', 'javascript:alert(1)');
+
+            $output = new \Roundcube\Tests\OutputHtmlMock();
+            $output->write('<html><head></head><body></body></html>');
+
+            $nonce = $output->getProperty('csp_nonce');
+            $this->assertContains(
+                "Content-Security-Policy: script-src 'nonce-{$nonce}' 'strict-dynamic'; object-src 'none'; base-uri 'self'",
+                $output->headers
+            );
+        } finally {
+            $config->set('csp_report_uri', null);
+        }
+    }
+
+    /**
      * Test check_skin()
      */
     public function test_check_skin()
@@ -398,7 +454,7 @@ class OutputHtmlTest extends TestCase
     {
         $output = new \rcmail_output_html();
 
-        $expected = '<form name="rcmqsearchform" onsubmit="rcmail.command(\'search\'); return false"'
+        $expected = '<form name="rcmqsearchform" data-submit-command="search"'
             . ' action="vendor/bin/phpunit?_task=cli" method="get"><label for="rcmqsearchbox" class="voice">Search terms</label>'
             . '<input name="_q" class="no-bs" id="rcmqsearchbox" placeholder="Search..." type="text"></form>';
 

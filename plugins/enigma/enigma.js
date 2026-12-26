@@ -750,3 +750,18 @@ rcube_webmail.prototype.enigma_find_publickey = function (email) {
         }
     );
 };
+
+// CSP-safe event handlers for generated content
+$(document).on('input', '[data-enigma-password-toggle]', function () {
+    this.type = this.value.length ? 'password' : 'text';
+});
+
+$(document).on('click', '[data-enigma-menu]', function (e) {
+    rcmail.command('menu-open', 'enigmamenu', e.target, e.originalEvent);
+    e.preventDefault();
+});
+
+$(document).on('click', '[data-enigma-import-attachment]', function (e) {
+    rcmail.enigma_import_attachment($(this).attr('data-enigma-import-attachment'));
+    e.preventDefault();
+});

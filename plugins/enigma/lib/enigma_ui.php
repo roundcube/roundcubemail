@@ -610,7 +610,8 @@ class enigma_ui
             $max_filesize = rcmail_action::upload_init();
             $upload_button = new html_button([
                 'class' => 'button import',
-                'onclick' => "return rcmail.command('plugin.enigma-import','',this,event)",
+                'data-command' => 'plugin.enigma-import',
+                'data-command-prop' => '""',
             ]);
 
             $form = html::div(null, html::p(null, rcube::Q($this->enigma->gettext('keyimporttext'), 'show'))
@@ -638,7 +639,8 @@ class enigma_ui
 
             $search_button = new html_button([
                 'class' => 'button search',
-                'onclick' => "return rcmail.command('plugin.enigma-import-search','',this,event)",
+                'data-command' => 'plugin.enigma-import-search',
+                'data-command-prop' => '""',
             ]);
 
             $form = html::div(null,
@@ -781,7 +783,7 @@ class enigma_ui
                 'size' => $attrib['size'] ?? null,
                 'required' => true,
                 'autocomplete' => 'new-password',
-                'oninput' => "this.type = this.value.length ? 'password' : 'text'",
+                'data-enigma-password-toggle' => true,
             ], 'text')
         );
 
@@ -791,7 +793,7 @@ class enigma_ui
                 'size' => $attrib['size'] ?? null,
                 'required' => true,
                 'autocomplete' => 'new-password',
-                'oninput' => "this.type = this.value.length ? 'password' : 'text'",
+                'data-enigma-password-toggle' => true,
             ], 'text')
         );
 
@@ -847,7 +849,7 @@ class enigma_ui
             $this->enigma->add_button([
                     'type' => 'link',
                     'command' => 'plugin.enigma',
-                    'onclick' => "rcmail.command('menu-open', 'enigmamenu', event.target, event)",
+                    'data-enigma-menu' => true,
                     'class' => 'button enigma',
                     'title' => 'encryptionoptions',
                     'label' => 'encryption',
@@ -1106,7 +1108,7 @@ class enigma_ui
             $p['content'] = html::p(['class' => 'enigmaattachment boxinformation aligned-buttons'],
                 html::span(null, rcube::Q($this->enigma->gettext('keyattfound')))
                 . html::tag('button', [
-                        'onclick' => 'return ' . rcmail_output::JS_OBJECT_NAME . ".enigma_import_attachment('" . rcube::JQ($part) . "')",
+                        'data-enigma-import-attachment' => $part,
                         'title' => $this->enigma->gettext('keyattimport'),
                         'class' => 'import btn-sm',
                     ], rcube::Q($this->rc->gettext('import'))

@@ -44,7 +44,7 @@ class RcmailTest extends ActionTestCase
         $result = $output->getOutput();
 
         $this->assertSame(OutputJsonMock::E_EXIT, $e->getCode());
-        $this->assertTrue(empty($result['exec']));
+        $this->assertTrue(empty(\Roundcube\Tests\getExec($result)));
 
         // Test refresh action handler
         $output = $this->initOutput(\rcmail_action::MODE_AJAX, 'settings', 'refresh');
@@ -57,7 +57,7 @@ class RcmailTest extends ActionTestCase
         $result = $output->getOutput();
 
         $this->assertSame(OutputJsonMock::E_EXIT, $e->getCode());
-        $this->assertTrue(empty($result['exec']));
+        $this->assertTrue(empty(\Roundcube\Tests\getExec($result)));
 
         // TODO: Test non-existing action handler
     }

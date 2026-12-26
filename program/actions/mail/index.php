@@ -746,11 +746,7 @@ class rcmail_action_mail_index extends rcmail_action
         $rcmail = rcmail::get_instance();
         $title = $rcmail->gettext(!empty($attrib['label']) ? $attrib['label'] : 'listoptions');
         $inner = $title;
-        $onclick = sprintf(
-            "return %s.command('menu-open', '%s', this, event)",
-            rcmail_output::JS_OBJECT_NAME,
-            !empty($attrib['ref']) ? $attrib['ref'] : 'messagelistmenu'
-        );
+        $menu_ref = !empty($attrib['ref']) ? $attrib['ref'] : 'messagelistmenu';
 
         // Backwards compatibility, attribute renamed in v1.5
         if (isset($attrib['optionsmenuicon'])) {
@@ -765,7 +761,8 @@ class rcmail_action_mail_index extends rcmail_action
 
         return html::a([
                 'href' => '#list-options',
-                'onclick' => $onclick,
+                'data-command' => 'menu-open',
+                'data-command-prop' => rcmail_output::json_serialize($menu_ref, false, false),
                 'class' => $attrib['class'] ?? 'listmenu',
                 'id' => $attrib['id'] ?? 'listmenulink',
                 'title' => $title,
@@ -1332,13 +1329,12 @@ class rcmail_action_mail_index extends rcmail_action
 
                 if (!empty($addresses)) {
                     $attrib['href'] = 'mailto:' . implode(',', $addresses);
-                    $attrib['onclick'] = sprintf(
-                        "return %s.command('compose','%s',this)",
-                        rcmail_output::JS_OBJECT_NAME,
-                        rcube::JQ(implode(',', $mailto) . ($url ? "?{$url}" : '')));
+                    $attrib['data-command'] = 'compose';
+                    $attrib['data-command-prop'] = rcmail_output::json_serialize(
+                        implode(',', $mailto) . ($url ? "?{$url}" : ''), false, false);
                 } else {
                     $attrib['href'] = '#NOP';
-                    $attrib['onclick'] = '';
+                    unset($attrib['onclick']);
                 }
             } elseif (!empty($attrib['href']) && $attrib['href'][0] != '#') {
                 $attrib['target'] = '_blank';
@@ -1415,8 +1411,9 @@ class rcmail_action_mail_index extends rcmail_action
                     $attrs = [
                         'href' => 'mailto:' . $mailto,
                         'class' => 'rcmContactAddress',
-                        'onclick' => sprintf("return %s.command('compose','%s',this)",
-                            rcmail_output::JS_OBJECT_NAME, rcube::JQ(format_email_recipient($mailto, $name))),
+                        'data-command' => 'compose',
+                        'data-command-prop' => rcmail_output::json_serialize(
+                            format_email_recipient($mailto, $name), false, false),
                     ];
 
                     // In case of a fraud warning always show all details, regardless of the config.
@@ -1444,8 +1441,8 @@ class rcmail_action_mail_index extends rcmail_action
                             'href' => '#add',
                             'title' => $label,
                             'class' => 'rcmaddcontact',
-                            'onclick' => sprintf("return %s.command('add-contact','%s',this)",
-                                rcmail_output::JS_OBJECT_NAME, rcube::JQ($string)),
+                            'data-command' => 'add-contact',
+                            'data-command-prop' => rcmail_output::json_serialize($string, false, false),
                         ],
                         $addicon == 'virtual' ? '' : $icon
                     );
@@ -1494,17 +1491,15 @@ class rcmail_action_mail_index extends rcmail_action
                 $out .= ', ' . html::a([
                         'href' => '#more',
                         'class' => 'morelink',
-                        'onclick' => '$(this).hide().next().show()',
+                        'data-toggle-next' => true,
                     ], $label)
                     . html::span(['style' => 'display:none'], implode(', ', array_diff($allvalues, $shown_addresses)));
             } else {
                 $out .= ', ' . html::a([
                     'href' => '#more',
                     'class' => 'morelink',
-                    'onclick' => sprintf("return %s.simple_dialog('%s','%s',null,{cancel_button:'close'})",
-                        rcmail_output::JS_OBJECT_NAME,
-                        rcube::JQ(implode(', ', $allvalues)),
-                        rcube::JQ($title)),
+                    'data-simple-dialog' => implode(', ', $allvalues),
+                    'data-simple-dialog-title' => $title,
                 ], $label);
             }
         }
@@ -1558,7 +1553,7 @@ class rcmail_action_mail_index extends rcmail_action
         }
 
         if (!self::get_bool_attr($attrib, 'noevent')) {
-            $attrib['onchange'] = rcmail_output::JS_OBJECT_NAME . '.filter_mailbox(this.value)';
+            $attrib['data-filter-mailbox'] = true;
         }
 
         $select = new html_select($attrib);
