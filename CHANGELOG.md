@@ -45,11 +45,11 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix vCard import losing the first name when the surname is longer than one line (#10497)
 - Fix memory exhaustion on deeply nested TNEF attachment data (#10523)
 - Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
-- Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, delivery status notification or keep formatting option was changed
+- Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, DSN or keep formatting option was changed
 - Fix Elastic dialogs that hide content at fractional browser zoom (#10082)
 - Fix a fatal error on parsing LIST-STATUS responses, and warnings on a STATUS item without a value (#10517, #10518)
 - Fix parsing of IMAP responses with an invalid literal length (#10507)
-- Fix the file type filter of the mail import dialog, so .txt files with a message can be selected
+- Fix the file type filter of the mail import dialog, so .txt files with a message can be selected (#10554)
 - Fix PHP warnings on an incomplete BODYSTRUCTURE in an IMAP response (#10515, #10516)
 
 ## Release 1.7.7
