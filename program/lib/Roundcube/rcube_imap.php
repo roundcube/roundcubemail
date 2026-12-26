@@ -1961,7 +1961,7 @@ class rcube_imap extends rcube_storage
         // Example of structure for malformed MIME message:
         // ("text" "plain" NIL NIL NIL "7bit" 2154 70 NIL NIL NIL)
         if ($headers->ctype && !is_array($structure[0]) && $headers->ctype != 'text/plain'
-            && strtolower($structure[0] . '/' . $structure[1]) == 'text/plain'
+            && strtolower($structure[0] . '/' . ($structure[1] ?? '')) == 'text/plain'
         ) {
             // A special known case "Content-type: text" (#1488968)
             if ($headers->ctype == 'text') {
@@ -2040,7 +2040,7 @@ class rcube_imap extends rcube_storage
         $struct->mime_id = empty($parent) ? (string) $count : "{$parent}.{$count}";
 
         // multipart
-        if (is_array($part[0])) {
+        if (is_array($part[0] ?? null)) {
             $struct->ctype_primary = 'multipart';
 
             /* RFC3501: BODYSTRUCTURE fields of multipart part
@@ -2066,7 +2066,7 @@ class rcube_imap extends rcube_storage
                         for ($j = 0; $j < count($part[$i + 1]); $j += 2) {
                             if (is_string($part[$i + 1][$j])) {
                                 $param = strtolower($part[$i + 1][$j]);
-                                $struct->ctype_parameters[$param] = $part[$i + 1][$j + 1];
+                                $struct->ctype_parameters[$param] = $part[$i + 1][$j + 1] ?? null;
                             }
                         }
                     }
@@ -2081,7 +2081,7 @@ class rcube_imap extends rcube_storage
             // build parts list for headers pre-fetching
             for ($i = 0; $i < count($part); $i++) {
                 // fetch message headers if message, image or named part
-                if (is_array($part[$i]) && !is_array($part[$i][0])) {
+                if (is_array($part[$i]) && !is_array($part[$i][0] ?? null)) {
                     $tmp_part_id = $struct->mime_id ? $struct->mime_id . '.' . ($i + 1) : strval($i + 1);
                     if ($this->is_attachment_part($part[$i]) || $this->is_location_part($part[$i])) {
                         $mime_part_headers[] = $tmp_part_id;
@@ -2134,8 +2134,8 @@ class rcube_imap extends rcube_storage
         */
 
         // regular part
-        // Note: If the BODYSTRUCTURE is invalid index 0 and 1 can be NULL (#9896)
-        if (is_array($part[1])) {
+        // Note: If the BODYSTRUCTURE is invalid index 0 and 1 can be NULL (#9896), or any index can be missing (#10515)
+        if (is_array($part[1] ?? null)) {
             $struct->ctype_primary = 'multipart';
             $struct->ctype_secondary = isset($part[0]) ? strtolower($part[0]) : 'mixed';
         } else {
@@ -2146,14 +2146,14 @@ class rcube_imap extends rcube_storage
         $struct->mimetype = $struct->ctype_primary . '/' . $struct->ctype_secondary;
 
         // Sometimes it might be: 0. subtype, 1. parameters, ...
-        $params_idx = is_array($part[1]) ? 1 : 2;
+        $params_idx = is_array($part[1] ?? null) ? 1 : 2;
 
         // read content type parameters
-        if (is_array($part[$params_idx])) {
+        if (is_array($part[$params_idx] ?? null)) {
             $struct->ctype_parameters = [];
             for ($i = 0; $i < count($part[$params_idx]); $i += 2) {
                 if (is_string($part[$params_idx][$i])) {
-                    $struct->ctype_parameters[strtolower($part[$params_idx][$i])] = $part[$params_idx][$i + 1];
+                    $struct->ctype_parameters[strtolower($part[$params_idx][$i])] = $part[$params_idx][$i + 1] ?? null;
                 }
             }
 
@@ -2200,7 +2200,7 @@ class rcube_imap extends rcube_storage
             if (is_array($part[$di][1])) {
                 for ($n = 0; $n < count($part[$di][1]); $n += 2) {
                     if (is_string($part[$di][1][$n])) {
-                        $struct->d_parameters[strtolower($part[$di][1][$n])] = $part[$di][1][$n + 1];
+                        $struct->d_parameters[strtolower($part[$di][1][$n])] = $part[$di][1][$n + 1] ?? null;
                     }
                 }
             }
@@ -2268,15 +2268,15 @@ class rcube_imap extends rcube_storage
         }
 
         // get real content-type of message/rfc822
-        if ($struct->mimetype == 'message/rfc822') {
+        if ($struct->mimetype == 'message/rfc822' && isset($part[8]) && is_array($part[8])) {
             // single-part
-            if (!is_array($part[8][0]) && !is_array($part[8][1])) {
+            if (is_string($part[8][0] ?? null) && is_string($part[8][1] ?? null)) {
                 $struct->real_mimetype = strtolower($part[8][0] . '/' . $part[8][1]);
             }
             // multi-part
             else {
                 for ($p = 0; $p < count($part[8]); $p++) {
-                    if (!is_array($part[8][$p])) {
+                    if (is_string($part[8][$p])) {
                         $struct->real_mimetype = 'multipart/' . strtolower($part[8][$p]);
                         break;
                     }
@@ -2285,7 +2285,7 @@ class rcube_imap extends rcube_storage
         }
 
         if ($struct->ctype_primary == 'message' && empty($struct->parts)) {
-            if (is_array($part[8]) && $di != 8) {
+            if (is_array($part[8] ?? null) && $di != 8) {
                 $struct->parts[] = $this->structure_part($part[8], ++$count, $struct->mime_id);
             }
         }
@@ -2340,7 +2340,7 @@ class rcube_imap extends rcube_storage
             // In case of malformed header check disposition. E.g. some servers for
             // "Content-Type: PDF; name=test.pdf" may return text/plain and ignore name argument
             return count(array_intersect($params, $find)) > 0
-                || (isset($part[9]) && is_array($part[9]) && stripos($part[9][0], 'attachment') === 0);
+                || (isset($part[9]) && is_array($part[9]) && stripos($part[9][0] ?? '', 'attachment') === 0);
         }
 
         return false;
@@ -2388,11 +2388,11 @@ class rcube_imap extends rcube_storage
     protected function structure_charset($structure)
     {
         while (is_array($structure)) {
-            if (isset($structure[2]) && is_array($structure[2]) && $structure[2][0] == 'charset') {
+            if (!empty($structure[2]) && is_array($structure[2]) && $structure[2][0] == 'charset') {
                 return $structure[2][1] ?? null;
             }
 
-            $structure = $structure[0];
+            $structure = $structure[0] ?? null;
         }
 
         return null;
