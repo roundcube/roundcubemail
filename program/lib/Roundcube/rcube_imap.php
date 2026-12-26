@@ -2271,15 +2271,15 @@ class rcube_imap extends rcube_storage
         }
 
         // get real content-type of message/rfc822
-        if ($struct->mimetype == 'message/rfc822') {
+        if ($struct->mimetype == 'message/rfc822' && isset($part[8]) && is_array($part[8])) {
             // single-part
-            if (!is_array($part[8][0] ?? null) && !is_array($part[8][1] ?? null)) {
-                $struct->real_mimetype = strtolower(($part[8][0] ?? '') . '/' . ($part[8][1] ?? ''));
+            if (is_string($part[8][0] ?? null) && is_string($part[8][1] ?? null)) {
+                $struct->real_mimetype = strtolower($part[8][0] . '/' . $part[8][1]);
             }
             // multi-part
             else {
                 for ($p = 0; $p < count($part[8]); $p++) {
-                    if (!is_array($part[8][$p])) {
+                    if (is_string($part[8][$p])) {
                         $struct->real_mimetype = 'multipart/' . strtolower($part[8][$p]);
                         break;
                     }
