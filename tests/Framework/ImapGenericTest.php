@@ -312,4 +312,32 @@ class ImapGenericTest extends TestCase
             $conn->listMailboxes('', '*', ['MESSAGES', 'UNSEEN'])
         );
     }
+
+    /**
+     * Test for id() parsing, also with a field that has no value (#10513)
+     */
+    public function test_id()
+    {
+        $conn = new class extends \rcube_imap_generic {
+            public $response = '';
+
+            #[\Override]
+            public function execute($command, $arguments = [], $options = 0, $filter = null)
+            {
+                return [self::ERROR_OK, $this->response];
+            }
+        };
+
+        $conn->response = '* ID ("name" "Cyrus" "version" NIL)';
+        $this->assertSame(['name' => 'Cyrus', 'version' => null], $conn->id());
+
+        $conn->response = '* ID ("name" "Cyrus" "version")';
+        $this->assertSame(['name' => 'Cyrus'], $conn->id());
+
+        $conn->response = '* ID ("name")';
+        $this->assertSame([], $conn->id());
+
+        $conn->response = '* ID NIL';
+        $this->assertSame([], $conn->id());
+    }
 }

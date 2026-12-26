@@ -1843,7 +1843,8 @@ class rcube_imap_generic
             $result = [];
 
             if (is_array($items)) {
-                for ($i = 0, $len = count($items); $i < $len; $i += 2) {
+                // a name without a value (odd number of items) is ignored
+                for ($i = 0, $len = count($items); $i + 1 < $len; $i += 2) {
                     $result[$items[$i]] = $items[$i + 1];
                 }
             }
