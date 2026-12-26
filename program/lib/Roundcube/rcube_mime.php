@@ -431,7 +431,7 @@ class rcube_mime
             if ($quoted) {
                 if ($str[$i] == '"') {
                     $quoted = false;
-                } elseif ($str[$i] == '\\') {
+                } elseif ($str[$i] == '\\' && $i + 1 < $length) {
                     if ($comment <= 0) {
                         $out .= '\\';
                     }
