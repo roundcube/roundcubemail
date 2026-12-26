@@ -2,6 +2,7 @@
 
 namespace Roundcube\Tests\Actions\Mail;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Roundcube\Tests\ActionTestCase;
 use Roundcube\Tests\OutputHtmlMock;
@@ -387,6 +388,42 @@ class IndexTest extends ActionTestCase
         $expected = '<span class="adr">&lt;test@domain.com&gt;</span>';
 
         $this->assertSame($expected, $result);
+    }
+
+    /**
+     * Test the fraud warning in address_string()
+     */
+    #[DataProvider('provide_address_string_fraud_warning_cases')]
+    public function test_address_string_fraud_warning($name, $expected)
+    {
+        $action = new \rcmail_action_mail_index();
+        setProperty($action, 'PRINT_MODE', false);
+
+        $result = $action->address_string('"' . $name . '" <noreply@domain.com>', null, false, null, 'UTF-8');
+
+        $this->assertSame($expected, str_contains($result, 'suspicious-address-warning'));
+    }
+
+    public static function provide_address_string_fraud_warning_cases(): iterable
+    {
+        return [
+            // a username in parentheses
+            ['John Doe', false],
+            ['John Doe (@john)', false],
+            ['Some Bot (@project_426_bot_110cc5a)', false],
+            ['(@john-doe)', false],
+            // an email address, or something that looks like it
+            ['valid@email.addr', true],
+            ['valid＠email.addr', true],
+            ['valid﹫email.addr', true],
+            ['Bugzilla@Mozilla', true],
+            ['valid @email.addr', true],
+            ['valid(@email)', true],
+            ['valid (@email).addr', true],
+            ['valid (@email.addr)', true],
+            ['valid (＠email)', true],
+            ['valid@email.addr (@john)', true],
+        ];
     }
 
     /**
