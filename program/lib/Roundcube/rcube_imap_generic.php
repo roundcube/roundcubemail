@@ -2928,6 +2928,7 @@ class rcube_imap_generic
         $result = false;
         $found = false;
         $mode = 0;
+        $bytes = 0;
         $part = preg_replace('/[\r\n]+/', ' ', (string) $part); // sanitize input
 
         do {
@@ -3034,6 +3035,7 @@ class rcube_imap_generic
                 // An optimal path for a case when we need the body as-is in a string
                 elseif (!$mode && !$file && !$print) {
                     $result = $this->readBytes($bytes);
+                    $bytes -= strlen($result);
                 } else {
                     $result = '';
                     while ($bytes > 0) {
@@ -3075,6 +3077,12 @@ class rcube_imap_generic
             if ($print) {
                 echo $result;
                 return true;
+            }
+
+            // Fail on a body cut short (e.g. by a dropped connection) and on a failed
+            // command. A partial FETCH is fine: its literal has the size it returns.
+            if ($bytes > 0 || $this->parseResult($line, 'FETCH: ') != self::ERROR_OK) {
+                return false;
             }
 
             return $result;
