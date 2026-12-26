@@ -142,24 +142,24 @@ class rcube_html2text
     protected $search = [
         '/\r/',                                  // Non-legal carriage return
         '/\n*<\/?html>\n*/is',                   // <html>
-        '/\n*<head[^>]*>.*?<\/head>\n*/is',      // <head>
+        '/\n*<head\b[^>]*>.*?<\/head>\n*/is',    // <head>
         '/\n*<script[^>]*>.*?<\/script>\n*/is',  // <script>
         '/\n*<style[^>]*>.*?<\/style>\n*/is',    // <style>
         '/[\n\t]+/',                             // Newlines and tabs
-        '/<p[^>]*>/i',                           // <p>
+        '/<p\b[^>]*>/i',                         // <p>
         '/<\/p>[\s\n\t]*<div[^>]*>/i',           // </p> before <div>
         '/<br[^>]*>[\s\n\t]*<div[^>]*>/i',       // <br> before <div>
         '/<br[^>]*>\s*/i',                       // <br>
-        '/<i[^>]*>(.*?)<\/i>/i',                 // <i>
-        '/<em[^>]*>(.*?)<\/em>/i',               // <em>
+        '/<i\b[^>]*>(.*?)<\/i>/i',               // <i>
+        '/<em\b[^>]*>(.*?)<\/em>/i',             // <em>
         '/(<ul[^>]*>|<\/ul>)/i',                 // <ul> and </ul>
         '/(<ol[^>]*>|<\/ol>)/i',                 // <ol> and </ol>
-        '/<li[^>]*>(.*?)<\/li>/i',               // <li> and </li>
-        '/<li[^>]*>/i',                          // <li>
+        '/<li\b[^>]*>(.*?)<\/li>/i',             // <li> and </li>
+        '/<li\b[^>]*>/i',                        // <li>
         '/<hr[^>]*>/i',                          // <hr>
         '/<div[^>]*>/i',                         // <div>
         '/(<table[^>]*>|<\/table>)/i',           // <table> and </table>
-        '/(<tr[^>]*>|<\/tr>)/i',                 // <tr> and </tr>
+        '/(<tr\b[^>]*>|<\/tr>)/i',               // <tr> and </tr>
         '/<td[^>]*>(.*?)<\/td>/i',               // <td> and </td>
     ];
 

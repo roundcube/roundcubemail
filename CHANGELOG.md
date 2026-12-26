@@ -30,6 +30,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix attachment names from RFC2231 parameter sections that are out of order (#10524)
 - Fix saving a draft when only the identity, Reply-To, Followup-To, priority, return receipt, DSN or keep formatting option was changed
 - Fix Elastic dialogs that hide content at fractional browser zoom (#10082)
+- Fix misplaced italic markers and extra line breaks in HTML to plain text conversion when the message contains images (#10549)
 - Fix a fatal error on parsing LIST-STATUS responses, and warnings on a STATUS item without a value (#10517, #10518)
 - Fix parsing of IMAP responses with an invalid literal length (#10507)
 - Fix a warning on parsing an IMAP ID response with a name that has no value (#10513)
