@@ -240,6 +240,74 @@ class ImapTest extends TestCase
     }
 
     /**
+     * Test that an incomplete BODYSTRUCTURE causes no PHP warnings (#10515, #10516)
+     *
+     * @dataProvider provide_incomplete_bodystructure_cases
+     */
+    #[DataProvider('provide_incomplete_bodystructure_cases')]
+    public function test_incomplete_bodystructure($str, $mimetypes)
+    {
+        $headers = new \rcube_message_header();
+        $headers->uid = 1;
+        $headers->ctype = $mimetypes[0];
+
+        $conn = $this->createStub(\rcube_imap_generic::class);
+        $conn->method('connected')->willReturn(true);
+        $conn->method('fetchHeader')->willReturn($headers);
+        $conn->method('getStructure')->willReturn(\rcube_imap_generic::tokenizeResponse($str, 1));
+
+        $imap = new \rcube_imap();
+        $imap->conn = $conn;
+
+        set_error_handler(static function ($errno, $errstr) {
+            throw new \ErrorException($errstr, 0, $errno);
+        });
+
+        try {
+            $result = $imap->get_message(1, 'INBOX')->structure;
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame($mimetypes, array_column([$result, ...$result->parts], 'mimetype'));
+    }
+
+    /**
+     * Data for test_incomplete_bodystructure(): BODYSTRUCTURE, mimetypes of the part and its subparts
+     */
+    public static function provide_incomplete_bodystructure_cases(): iterable
+    {
+        $text = '("TEXT" "PLAIN" NIL NIL NIL "7BIT" 5 1)';
+
+        return [
+            'type only' => ['("TEXT")', ['text/html']],
+            'type and subtype only' => ['("TEXT" "HTML")', ['text/html']],
+            'empty parameters' => ['("TEXT" "HTML" () NIL NIL "7BIT" 5 1)', ['text/html']],
+            'parameter without a value' => ['("TEXT" "HTML" ("CHARSET") NIL NIL "7BIT" 5 1)', ['text/html']],
+            'disposition parameter without a value' => [
+                '("TEXT" "HTML" NIL NIL NIL "7BIT" 5 1 NIL ("ATTACHMENT" ("FILENAME")))',
+                ['text/html'],
+            ],
+            'multipart with a short part' => ['(("TEXT") "MIXED")', ['multipart/mixed', 'text/plain']],
+            'multipart with an empty part only' => ['(() "MIXED")', ['multipart/mixed', 'text/plain']],
+            'multipart with an empty part' => ["({$text} () \"MIXED\")", ['multipart/mixed', 'text/plain', 'text/plain']],
+            'message without a body structure' => [
+                '(("MESSAGE" "RFC822") ("MESSAGE" "DELIVERY-STATUS" NIL NIL NIL "7BIT" 120) "REPORT")',
+                ['multipart/report', 'message/rfc822', 'message/delivery-status'],
+            ],
+            'message with a short body structure' => [
+                '(("MESSAGE" "RFC822" NIL NIL NIL "7BIT" 5 NIL ("TEXT") 1) "MIXED")',
+                ['multipart/mixed', 'message/rfc822'],
+            ],
+            'empty disposition' => [
+                '(("TEXT" "PLAIN" ("CHARSET" "UTF-8") NIL NIL "7BIT" 5 1 NIL ()) "MIXED")',
+                ['multipart/mixed', 'text/plain'],
+            ],
+            'multipart parameter without a value' => ["({$text} \"MIXED\" (\"BOUNDARY\"))", ['multipart/mixed', 'text/plain']],
+        ];
+    }
+
+    /**
      * Single-part message whose BODYSTRUCTURE lacks the Content-Transfer-Encoding
      * of the message headers (e.g. Courier-IMAP 6 without a MIME-Version header)
      *
