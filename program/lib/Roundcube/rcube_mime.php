@@ -117,7 +117,7 @@ class rcube_mime
                 $string = '';
 
                 if ($name && $address && $name != $address) {
-                    $string = sprintf('%s <%s>', preg_match("/{$special_chars}/", $name) ? '"' . addcslashes($name, '"') . '"' : $name, $address);
+                    $string = sprintf('%s <%s>', preg_match("/{$special_chars}/", $name) ? '"' . addcslashes($name, '\"') . '"' : $name, $address);
                 } elseif ($address) {
                     $string = $address;
                 } elseif ($name) {
