@@ -37,6 +37,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix draft autosave setting showing "never" when the configured value is not one of the predefined intervals (#10468)
 - Managesieve: Fix jump to the top of the filter form when adding or deleting an action, and scroll a new rule or action row into view
 - Fix color of unread status icon on the messages list (#9862)
+- Fix so an expired record of the database cache is not used before it is removed (#10024)
 - Fix bug where select option labels were HTML-escaped twice in Filters UI (#10484)
 - Fix escaping of lines that start with "From " in mbox files created by the zipdownload plugin (#10151)
 - Fix PHP 8.6 warnings and deprecations in sessions and tests (#10362)
@@ -54,6 +55,8 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix the file type filter of the mail import dialog, so .txt files with a message can be selected (#10554)
 - Fix PHP warnings on an incomplete BODYSTRUCTURE in an IMAP response (#10515, #10516)
 - Fix PHP warnings on truncated or empty attributes in TNEF attachments (#10520)
+- Fix recipients with a backslash in the name (#10496)
+- Fix malformed (truncated) IMAP THREAD response being handled as an empty result (#10505)
 
 ## Release 1.7.7
 

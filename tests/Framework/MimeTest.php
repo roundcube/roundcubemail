@@ -171,6 +171,21 @@ class MimeTest extends TestCase
     }
 
     /**
+     * Test that special characters in a name are preserved
+     * Uses rcube_mime::decode_address_list()
+     */
+    public function test_decode_address_list_special_chars()
+    {
+        foreach (['DOMAIN\test', 'Test\\', 'Test\"', 'Test "quoted"', 'Test, Test'] as $name) {
+            $input = format_email_recipient('test@domain.tld', $name);
+            $result = \rcube_mime::decode_address_list("{$input}, test2@domain.tld");
+
+            $this->assertCount(2, $result);
+            $this->assertSame(['name' => $name, 'mailto' => 'test@domain.tld', 'string' => $input], $result[1]);
+        }
+    }
+
+    /**
      * Test sanitization of decoded header values
      * Uses rcube_mime::decode_address_list()
      */
