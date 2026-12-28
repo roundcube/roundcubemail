@@ -368,6 +368,10 @@ class rcube_tnef_decoder
                     }
 
                     break;
+                default:
+                    // Unknown attribute type, skip it
+                    rcube::write_log('tnef', sprintf('unknown MAPI attribute type 0x%04x', $attr_type));
+                    break;
             }
 
             // Store any interesting attributes.

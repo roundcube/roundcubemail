@@ -153,6 +153,37 @@ class TnefDecoderTest extends TestCase
     }
 
     /**
+     * Test decoding an unknown MAPI attribute type (#10511, #10512)
+     */
+    public function test_decompress_unknown_mapi_attribute()
+    {
+        $tnef = new \rcube_tnef_decoder();
+        $result = [];
+        $payload = pack('V', 1) . pack('v', 0x8000) . pack('v', 0x0037);
+
+        $config = \rcmail::get_instance()->config;
+        $old_driver = $config->get('log_driver');
+        $old_error_log = ini_get('error_log');
+        $log_file = tempnam(sys_get_temp_dir(), 'tnef-log-');
+
+        $config->set('log_driver', 'php');
+        ini_set('error_log', $log_file);
+
+        try {
+            invokeMethod($tnef, '_extractMapiAttributes', [$payload, &$result]);
+        } finally {
+            $config->set('log_driver', $old_driver);
+            ini_set('error_log', $old_error_log);
+        }
+
+        $log = file_get_contents($log_file);
+        unlink($log_file);
+
+        $this->assertSame([], $result);
+        $this->assertStringContainsString('unknown MAPI attribute type 0x8000', $log);
+    }
+
+    /**
      * Test decoding TNEF data embedded in an attachment (#10523)
      */
     public function test_decompress_nested()
