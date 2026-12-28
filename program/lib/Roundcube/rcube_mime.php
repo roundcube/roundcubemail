@@ -555,6 +555,7 @@ class rcube_mime
         $last = -1;
         $q_level = 0;
         $marks = [];
+        $previous_is_signature = false;
 
         foreach ($text as $idx => $line) {
             if ($q = strspn($line, '>')) {
@@ -565,11 +566,15 @@ class rcube_mime
                     $line = substr($line, 1);
                 }
 
+                $is_signature = $line === '-- ';
+
                 // The same paragraph (We join current line with the previous one) when:
                 // - the same level of quoting
                 // - previous line was flowed
                 // - previous line contains more than only one single space (and quote char(s))
+                // - neither line is a signature separator
                 if ($q == $q_level
+                    && !$is_signature && !$previous_is_signature
                     && isset($text[$last]) && $text[$last][strlen($text[$last]) - 1] == ' '
                     && !preg_match('/^>+ {0,1}$/', $text[$last])
                 ) {
@@ -585,6 +590,8 @@ class rcube_mime
                 } else {
                     $last = $idx;
                 }
+
+                $previous_is_signature = $is_signature;
             } else {
                 if ($line == '-- ') {
                     $last = $idx;

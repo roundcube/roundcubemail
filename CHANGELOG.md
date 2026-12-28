@@ -56,6 +56,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix PHP warnings on an incomplete BODYSTRUCTURE in an IMAP response (#10515, #10516)
 - Fix recipients with a backslash in the name (#10496)
 - Fix malformed (truncated) IMAP THREAD response being handled as an empty result (#10505)
+- Fix quoted signature separators being joined to adjacent lines in format=flowed messages
 
 ## Release 1.7.7
 
