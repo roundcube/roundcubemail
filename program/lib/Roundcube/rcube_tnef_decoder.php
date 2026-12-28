@@ -428,8 +428,9 @@ class rcube_tnef_decoder
         switch ($attribute) {
             case self::AOEMCODEPAGE:
                 // Find codepage of the message
-                $value = unpack('V', $value);
-                $this->codepage = $value[1];
+                if ($value !== null && strlen($value) >= 4) {
+                    $this->codepage = unpack('V', $value)[1];
+                }
                 break;
             case self::AMCLASS:
                 // $value = trim(str_replace('Microsoft Mail v3.0 ', '', $value));

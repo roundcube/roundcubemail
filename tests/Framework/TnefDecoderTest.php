@@ -4,6 +4,7 @@ namespace Roundcube\Tests\Framework;
 
 use PHPUnit\Framework\TestCase;
 
+use function Roundcube\Tests\getProperty;
 use function Roundcube\Tests\invokeMethod;
 
 /**
@@ -168,6 +169,64 @@ class TnefDecoderTest extends TestCase
 
         $result = $tnef->decompress($this->nested_tnef(1000, 'Nested message'));
         $this->assertArrayNotHasKey('name', $result['message']);
+    }
+
+    /**
+     * Test decoding a TNEF message with a truncated AOEMCODEPAGE attribute (#10510)
+     */
+    public function test_decompress_truncated_codepage()
+    {
+        $body = $this->tnef_message([
+            [\rcube_tnef_decoder::AOEMCODEPAGE, "\x01\x02"],
+            [\rcube_tnef_decoder::ASUBJECT, 'Subject'],
+        ]);
+
+        set_error_handler(static function ($errno, $errstr) {
+            throw new \ErrorException($errstr, 0, $errno);
+        });
+
+        try {
+            $tnef = new \rcube_tnef_decoder();
+            $result = $tnef->decompress($body);
+
+            $this->assertSame('Subject', $result['message']['name']);
+            $this->assertNull(getProperty($tnef, 'codepage'));
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /**
+     * Test decoding a TNEF message with an AOEMCODEPAGE attribute
+     */
+    public function test_decompress_codepage()
+    {
+        $body = $this->tnef_message([
+            [\rcube_tnef_decoder::AOEMCODEPAGE, pack('V', 1252)],
+            [\rcube_tnef_decoder::ASUBJECT, 'Subject'],
+        ]);
+
+        $tnef = new \rcube_tnef_decoder();
+        $result = $tnef->decompress($body);
+
+        $this->assertSame('Subject', $result['message']['name']);
+        $this->assertSame(1252, getProperty($tnef, 'codepage'));
+    }
+
+    /**
+     * Build TNEF message data from level-0 attribute [type, value] pairs
+     */
+    private function tnef_message(array $attributes): string
+    {
+        $data = pack('V', \rcube_tnef_decoder::SIGNATURE) . pack('v', 1)
+            . pack('C', 1) . pack('V', 0) . pack('V', 0) . pack('v', 0);
+
+        foreach ($attributes as [$attribute, $value]) {
+            $data .= pack('C', \rcube_tnef_decoder::LVL_MESSAGE)
+                . pack('V', $attribute) . pack('V', strlen($value)) . $value . pack('v', 0);
+        }
+
+        return $data;
     }
 
     /**
