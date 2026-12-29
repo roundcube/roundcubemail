@@ -58,6 +58,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix recipients with a backslash in the name (#10496)
 - Fix malformed (truncated) IMAP THREAD response being handled as an empty result (#10505)
 - Fix decoding headers with email addresses containing encoded-words and separators (#10568)
+- Fix so moving contacts to another address book does not delete contacts that were not copied there
 
 ## Release 1.7.7
 

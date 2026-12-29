@@ -37,6 +37,7 @@ class rcmail_action_contacts_move extends rcmail_action_contacts_index
 
         $rcmail = rcmail::get_instance();
         $all = 0;
+        $moved = 0;
         $deleted = 0;
         $success = 0;
         $errormsg = 'moveerror';
@@ -69,6 +70,7 @@ class rcmail_action_contacts_move extends rcmail_action_contacts_index
             }
 
             $ids = [];
+            $moved_cids = [];
 
             foreach ($source_cids as $idx => $cid) {
                 $record = $CONTACTS->get_record($cid, true);
@@ -76,6 +78,10 @@ class rcmail_action_contacts_move extends rcmail_action_contacts_index
                 // avoid moving groups
                 if (isset($record['_type']) && $record['_type'] == 'group') {
                     unset($source_cids[$idx]);
+                    continue;
+                }
+
+                if (empty($record)) {
                     continue;
                 }
 
@@ -103,10 +109,12 @@ class rcmail_action_contacts_move extends rcmail_action_contacts_index
                     if (empty($plugin['abort'])) {
                         if ($insert_id = $TARGET->insert($plugin['record'], false)) {
                             $ids[] = $insert_id;
+                            $moved_cids[] = $cid;
                             $success++;
                         }
                     } elseif (!empty($plugin['result'])) {
                         $ids = array_merge($ids, $plugin['result']);
+                        $moved_cids[] = $cid;
                         $success++;
                     }
                 } else {
@@ -116,15 +124,17 @@ class rcmail_action_contacts_move extends rcmail_action_contacts_index
                 }
             }
 
-            // remove source contacts
-            if ($success && !empty($source_cids)) {
-                $all += count($source_cids);
+            $all += count($source_cids);
+            $moved += count($moved_cids);
+
+            // remove source contacts, but only those that have been copied
+            if (!empty($moved_cids)) {
                 $plugin = $rcmail->plugins->exec_hook('contact_delete', [
-                    'id' => $source_cids,
+                    'id' => $moved_cids,
                     'source' => $source,
                 ]);
 
-                $del_status = !$plugin['abort'] ? $CONTACTS->delete($source_cids) : $plugin['result'];
+                $del_status = !$plugin['abort'] ? $CONTACTS->delete($moved_cids) : $plugin['result'];
 
                 if ($del_status) {
                     $deleted += $del_status;
@@ -227,7 +237,15 @@ class rcmail_action_contacts_move extends rcmail_action_contacts_index
         if (!$success) {
             $rcmail->output->show_message($errormsg, 'error');
         } else {
-            $rcmail->output->show_message('movesuccess', 'confirmation', ['nr' => $success]);
+            if ($moved) {
+                $rcmail->output->show_message('movesuccess', 'confirmation', ['nr' => $moved]);
+            } else {
+                $rcmail->output->show_message('contactaddedtogroup', 'confirmation');
+            }
+
+            if ($moved < $all) {
+                $rcmail->output->show_message('moveskipped', 'warning', ['nr' => $all - $moved]);
+            }
         }
 
         // send response
