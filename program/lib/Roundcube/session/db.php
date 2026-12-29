@@ -211,7 +211,6 @@ class rcube_session_db extends rcube_session
     protected function update($key, $newvars, $oldvars)
     {
         $expires_at_str = $this->db->now($this->lifetime);
-        $ts = microtime(true);
 
         // if new and old data are not the same, update data
         // else update expire timestamp only when certain conditions are met
@@ -219,7 +218,7 @@ class rcube_session_db extends rcube_session
             $this->db->query("UPDATE {$this->table_name} "
                 . "SET `expires_at` = {$expires_at_str}, `vars` = ? WHERE `sess_id` = ?",
                 base64_encode($newvars), $key);
-        } elseif ($this->expires_at - $ts < $this->lifetime / 2) {
+        } elseif ($this->needs_refresh()) {
             $this->db->query("UPDATE {$this->table_name} SET `expires_at` = {$expires_at_str}"
                 . ' WHERE `sess_id` = ?', $key);
         }

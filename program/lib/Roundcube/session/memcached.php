@@ -170,9 +170,7 @@ class rcube_session_memcached extends rcube_session
     #[\Override]
     protected function update($key, $newvars, $oldvars)
     {
-        $ts = microtime(true);
-
-        if ($newvars !== $oldvars || $this->expires_at - $ts < $this->lifetime / 2) {
+        if ($newvars !== $oldvars || $this->needs_refresh()) {
             $data = ['expires_at' => time() + $this->lifetime, 'ip' => $this->ip, 'vars' => $newvars];
             $result = $this->memcache->set($key, $data, $this->lifetime + 60);
 

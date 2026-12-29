@@ -2,6 +2,7 @@
 
 namespace Roundcube\Tests\Framework;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -63,6 +64,83 @@ class SessionTest extends TestCase
         $this->assertFalse($session->validateId('unknown'));
 
         $this->assertNotEmpty($session->create_sid());
+    }
+
+    /**
+     * Test when a session with no data changes is written, to extend its lifetime
+     */
+    #[DataProvider('provide_expiration_update_cases')]
+    public function test_expiration_update($lifetime, $age, $expected)
+    {
+        // Database
+        $db = $this->getMockBuilder(\rcube_db::class)->disableOriginalConstructor()
+            ->onlyMethods(['query', 'now'])->getMock();
+        $db->expects($this->exactly($expected ? 1 : 0))->method('query');
+
+        $this->update_session(\rcube_session_db::class, ['db' => $db, 'table_name' => 'session'], $lifetime, $age);
+
+        // Redis, Memcache and Memcached use different clients
+        $stores = [
+            \rcube_session_redis::class => 'redis',
+            \rcube_session_memcache::class => 'memcache',
+            \rcube_session_memcached::class => 'memcache',
+        ];
+
+        if (!defined('MEMCACHE_COMPRESSED')) {
+            define('MEMCACHE_COMPRESSED', 2);
+        }
+
+        foreach ($stores as $class => $property) {
+            $client = new class {
+                public $writes = 0;
+
+                public function setex(...$args)
+                {
+                    $this->writes++;
+                    return true;
+                }
+
+                public function set(...$args)
+                {
+                    $this->writes++;
+                    return true;
+                }
+            };
+
+            $this->update_session($class, [$property => $client], $lifetime, $age);
+
+            $this->assertSame($expected ? 1 : 0, $client->writes, $class);
+        }
+    }
+
+    /**
+     * Provides session lifetime, time since the last write, expected write
+     */
+    public static function provide_expiration_update_cases(): iterable
+    {
+        // The browser sends a keep-alive every 5 minutes
+        yield 'keep-alive on time' => [600, 301, true];
+        yield 'keep-alive a bit early' => [600, 295, true];
+        yield 'recently written' => [600, 100, false];
+        // The browser sends a keep-alive every 15 minutes
+        yield 'long lifetime, keep-alive' => [7 * 86400, 900, true];
+        yield 'long lifetime, recently written' => [7 * 86400, 300, false];
+    }
+
+    /**
+     * Call update() with unchanged data on a session last written $age seconds ago
+     */
+    private function update_session($class, $props, $lifetime, $age)
+    {
+        $reflection = new \ReflectionClass($class);
+        $session = $reflection->newInstanceWithoutConstructor();
+        $props += ['lifetime' => $lifetime, 'expires_at' => time() - $age + $lifetime];
+
+        foreach ($props as $name => $value) {
+            $reflection->getProperty($name)->setValue($session, $value);
+        }
+
+        $reflection->getMethod('update')->invoke($session, 'key', 'data', 'data');
     }
 
     /**
