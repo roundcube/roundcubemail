@@ -24,6 +24,12 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
 
     protected static $CLIENT_MIMETYPES = [];
 
+    /** @var array<int, string|false> Content parts rendered ahead of the body, by their index in the message */
+    protected static $BODY_PARTS = [];
+
+    /** @var ?array<string, bool> Images the body shows inline, by part ID (null until the body is rendered) */
+    protected static $INLINE_IMAGES;
+
     /**
      * Request handler.
      *
@@ -35,6 +41,8 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
         $rcmail = rcmail::get_instance();
 
         self::$PRINT_MODE = $rcmail->action == 'print';
+        self::$BODY_PARTS = [];
+        self::$INLINE_IMAGES = null;
 
         // Read browser capabilities and store them in session
         if ($caps = rcube_utils::get_input_string('_caps', rcube_utils::INPUT_GET)) {
@@ -204,7 +212,10 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
             }
 
             // Skip inline images
-            if (str_starts_with($mimetype, 'image/') && self::$MESSAGE->is_referred_attachment($attach_prop)) {
+            $is_image = str_starts_with($mimetype, 'image/')
+                || ($mimetype == 'application/octet-stream' && self::part_image_type($attach_prop));
+
+            if ($is_image && self::is_inline_image($attach_prop)) {
                 continue;
             }
 
@@ -621,7 +632,7 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
         }
 
         if (!empty(self::$MESSAGE->parts)) {
-            foreach (self::$MESSAGE->parts as $part) {
+            foreach (self::$MESSAGE->parts as $i => $part) {
                 if ($part->type == 'headers') {
                     $out .= html::div('message-partheaders', self::message_headers(count($header_attrib) ? $header_attrib : null, $part->headers));
                 } elseif ($part->type == 'content') {
@@ -644,18 +655,11 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
                         }
 
                         continue;
-                    } elseif (!$part->size) {
-                        continue;
-                    }
-                    // Check if we have enough memory to handle the message in it
-                    // #1487424: we need up to 10x more memory than the body
-                    elseif (!rcube_utils::mem_check($part->size * 10)) {
-                        $out .= self::part_too_big_message(self::$MESSAGE, $part->mime_id);
-                        continue;
                     }
 
-                    // fetch part body
-                    $body = self::$MESSAGE->get_part_body($part->mime_id, true);
+                    // The attachment list may have rendered the part already
+                    $body = self::$BODY_PARTS[$i] ?? self::render_part($part, $part_no);
+                    unset(self::$BODY_PARTS[$i]);
 
                     // message is cached but not exists (#1485443), or other error
                     if ($body === false) {
@@ -668,33 +672,7 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
                         self::message_error();
                     }
 
-                    $plugin = $rcmail->plugins->exec_hook('message_body_prefix',
-                        ['part' => $part, 'prefix' => '', 'message' => self::$MESSAGE]);
-
-                    // Set attributes of the part container
-                    $prefer_html = $rcmail->config->get('prefer_html');
-                    $container_class = ($part->ctype_secondary == 'html' && $prefer_html) ? 'message-htmlpart' : 'message-part';
-                    $container_id = $container_class . (++$part_no);
-                    $container_attrib = ['class' => $container_class, 'id' => $container_id];
-
-                    $body_args = [
-                        'safe' => $safe_mode,
-                        'plain' => !$prefer_html,
-                        'css_prefix' => 'v' . $part_no,
-                        'body_class' => 'rcmBody',
-                        'container_id' => $container_id,
-                        'container_attrib' => $container_attrib,
-                    ];
-
-                    // Parse the part content for display
-                    $body = self::print_body($body, $part, $body_args);
-
-                    // check if the message body is PGP encrypted
-                    if (str_contains($body, '-----BEGIN PGP MESSAGE-----')) {
-                        $rcmail->output->set_env('is_pgp_content', '#' . $container_id);
-                    }
-
-                    $out .= html::div($body_args['container_attrib'], $plugin['prefix'] . $body);
+                    $out .= $body;
                 }
             }
         } else {
@@ -710,6 +688,11 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
             }
         }
 
+        // Find the inline images now, if the attachment list did not need them before the body
+        if (self::$INLINE_IMAGES === null) {
+            self::find_inline_images([$out]);
+        }
+
         // list images after mail body
         if ($rcmail->config->get('inline_images', true) && !empty(self::$MESSAGE->attachments)) {
             $thumbnail_size = $rcmail->config->get('image_thumbnail_size', 240);
@@ -720,7 +703,7 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
                 // Content-Type: image/*...
                 if ($mimetype = self::part_image_type($attach_prop)) {
                     // Skip inline images
-                    if (self::$MESSAGE->is_referred_attachment($attach_prop)) {
+                    if (self::is_inline_image($attach_prop)) {
                         continue;
                     }
 
@@ -781,6 +764,159 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
         $rcmail->output->add_gui_object('messagebody', $attrib['id']);
 
         return html::div($attrib, $out);
+    }
+
+    /**
+     * Renders a content part of the message for display
+     *
+     * @param rcube_message_part $part    Message part
+     * @param int                $part_no Number of the content parts rendered so far
+     *
+     * @return string|false HTML content, False if the part could not be read
+     */
+    protected static function render_part($part, &$part_no)
+    {
+        if (!$part->size) {
+            return '';
+        }
+
+        // Check if we have enough memory to handle the message in it
+        // #1487424: we need up to 10x more memory than the body
+        if (!rcube_utils::mem_check($part->size * 10)) {
+            return self::part_too_big_message(self::$MESSAGE, $part->mime_id);
+        }
+
+        // fetch part body
+        $body = self::$MESSAGE->get_part_body($part->mime_id, true);
+
+        if ($body === false) {
+            return false;
+        }
+
+        $rcmail = rcmail::get_instance();
+        $plugin = $rcmail->plugins->exec_hook('message_body_prefix',
+            ['part' => $part, 'prefix' => '', 'message' => self::$MESSAGE]);
+
+        // Set attributes of the part container
+        $prefer_html = $rcmail->config->get('prefer_html');
+        $container_class = ($part->ctype_secondary == 'html' && $prefer_html) ? 'message-htmlpart' : 'message-part';
+        $container_id = $container_class . (++$part_no);
+        $container_attrib = ['class' => $container_class, 'id' => $container_id];
+
+        $body_args = [
+            'safe' => self::$MESSAGE->is_safe || !empty($_GET['_safe']),
+            'plain' => !$prefer_html,
+            'css_prefix' => 'v' . $part_no,
+            'body_class' => 'rcmBody',
+            'container_id' => $container_id,
+            'container_attrib' => $container_attrib,
+        ];
+
+        // Parse the part content for display
+        $body = self::print_body($body, $part, $body_args);
+
+        // check if the message body is PGP encrypted
+        if (str_contains($body, '-----BEGIN PGP MESSAGE-----')) {
+            $rcmail->output->set_env('is_pgp_content', '#' . $container_id);
+        }
+
+        return html::div($body_args['container_attrib'], $plugin['prefix'] . $body);
+    }
+
+    /**
+     * Checks if the message body shows the given image inline. The attachment
+     * list is built before the body, so the content parts are rendered here
+     * if they are not yet, for the body to use.
+     *
+     * @param rcube_message_part $part Message part
+     *
+     * @return bool True if the image is shown inline
+     */
+    protected static function is_inline_image($part)
+    {
+        // Only a part with a Content-ID or a Content-Location can be referred to
+        if (!isset($part->content_id) && empty($part->content_location)) {
+            return false;
+        }
+
+        if (self::$INLINE_IMAGES === null) {
+            $part_no = 0;
+
+            foreach (self::$MESSAGE->parts as $i => $content) {
+                if ($content->type == 'content' && empty($content->realtype)) {
+                    self::$BODY_PARTS[$i] = self::render_part($content, $part_no);
+                }
+            }
+
+            self::find_inline_images(self::$BODY_PARTS);
+        }
+
+        return !empty(self::$INLINE_IMAGES[$part->mime_id]);
+    }
+
+    /**
+     * Finds the images the rendered message body refers to. An image next to
+     * one of them, with the same Content-ID or Content-Location and the same
+     * content, counts as shown too (some senders attach an image twice).
+     *
+     * @param array $bodies Rendered content parts
+     */
+    protected static function find_inline_images($bodies)
+    {
+        self::$INLINE_IMAGES = [];
+        $shown = $unshown = [];
+
+        foreach (self::$MESSAGE->attachments as $part) {
+            // Skip parts that cannot be referred to, and those that are not images
+            // (an image can also come as application/octet-stream)
+            if ((!isset($part->content_id) && empty($part->content_location))
+                || ($part->ctype_primary !== 'image' && $part->mimetype !== 'application/octet-stream')
+            ) {
+                continue;
+            }
+
+            $url = self::$MESSAGE->get_part_url($part->mime_id, $part->ctype_primary);
+            if (!$url) {
+                continue;
+            }
+
+            // The URL as an HTML attribute value, and as the CSS serializer writes it
+            $html = rcube::Q($url);
+            $css = str_replace('&', '\26 ', $url);
+
+            foreach ($bodies as $body) {
+                if ($body && (str_contains($body, $html) || str_contains($body, $css))) {
+                    self::$INLINE_IMAGES[$part->mime_id] = true;
+                    $shown[] = $part;
+                    continue 2;
+                }
+            }
+
+            $unshown[$part->mime_id] = $part;
+        }
+
+        foreach ($shown as $shown_part) {
+            $shown_body = null;
+
+            foreach ($unshown as $id => $part) {
+                $same_cid = isset($shown_part->content_id) && $part->content_id === $shown_part->content_id;
+                $same_location = !empty($shown_part->content_location) && $part->content_location === $shown_part->content_location;
+
+                if ((!$same_cid && !$same_location)
+                    || preg_replace('/[^.]+$/', '', $part->mime_id) !== preg_replace('/[^.]+$/', '', $shown_part->mime_id)
+                    || !rcube_utils::mem_check($part->size + ($shown_body === null ? $shown_part->size : 0))
+                ) {
+                    continue;
+                }
+
+                $shown_body ??= self::$MESSAGE->get_part_body($shown_part->mime_id);
+
+                if (is_string($shown_body) && self::$MESSAGE->get_part_body($part->mime_id) === $shown_body) {
+                    self::$INLINE_IMAGES[$id] = true;
+                    unset($unshown[$id]);
+                }
+            }
+        }
     }
 
     /**
