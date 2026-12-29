@@ -678,13 +678,14 @@ class rcube_contacts extends rcube_addressbook
         }
 
         if ((empty($existing) || empty($existing->count)) && !empty($a_insert_cols)) {
-            $this->db->query(
+            $insert = $this->db->query(
                 'INSERT INTO ' . $this->db->table_name($this->db_name, true)
                 . ' (`user_id`, `changed`, `del`, ' . implode(', ', $a_insert_cols) . ')'
                 . ' VALUES (' . intval($this->user_id) . ', ' . $this->db->now() . ', 0, ' . implode(', ', $a_insert_values) . ')'
             );
 
-            $insert_id = $this->db->insert_id($this->db_name);
+            // after a failed query insert_id() can return the ID of the previous contact
+            $insert_id = $this->db->affected_rows($insert) ? $this->db->insert_id($this->db_name) : false;
         }
 
         $this->cache = null;

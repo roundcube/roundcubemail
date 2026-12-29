@@ -135,6 +135,7 @@ $messages['msgsizeerror'] = 'Failed to attach a file. Maximum size of a message 
 $messages['msgsizeerrorfwd'] = 'Maximum size of a message ($size) exceeded. $num message(s) have not been attached.';
 $messages['copysuccess'] = 'Successfully copied $nr contacts.';
 $messages['movesuccess'] = 'Successfully moved $nr contacts.';
+$messages['moveskipped'] = '$nr contacts were not moved, because they already exist there or could not be copied.';
 $messages['copyerror'] = 'Could not copy any contacts.';
 $messages['moveerror'] = 'Could not move any contacts.';
 $messages['sourceisreadonly'] = 'This address source is read only.';

@@ -3,6 +3,7 @@
 namespace Roundcube\Tests\Framework;
 
 use PHPUnit\Framework\TestCase;
+use Roundcube\Tests\ActionTestCase;
 
 /**
  * Test class to test rcube_contacts class
@@ -39,5 +40,20 @@ class ContactsTest extends TestCase
 
         $data = ['email' => 'test@test.com'];
         $this->assertTrue($contacts->validate($data));
+    }
+
+    /**
+     * Test insert() method when the database refuses the contact
+     */
+    public function test_insert_error()
+    {
+        ActionTestCase::initDB();
+
+        $db = \rcube::get_instance()->get_dbh();
+        $contacts = new \rcube_contacts($db, 1);
+        $contacts_unknown_user = new \rcube_contacts($db, 9999);
+
+        $this->assertNotEmpty($contacts->insert(['name' => 'test', 'email' => 'test@test.com']));
+        $this->assertFalse($contacts_unknown_user->insert(['name' => 'test', 'email' => 'test@test.com']));
     }
 }
