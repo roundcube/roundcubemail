@@ -55,8 +55,8 @@ class ImportTest extends ActionTestCase
 
         $result = $output->getOutput();
 
-        $this->assertTrue(str_contains($result['exec'], 'Successfully imported 1 messages'));
-        $this->assertTrue(str_contains($result['exec'], 'this.command("list")'));
+        $this->assertStringContainsString('Successfully imported 1 messages', $result['exec']);
+        $this->assertStringContainsString('this.command("list")', $result['exec']);
 
         $args = $storage->methodCalls[1]['args'];
         $this->assertSame('Test', $args[0]);
@@ -86,8 +86,8 @@ class ImportTest extends ActionTestCase
 
         $result = $output->getOutput();
 
-        $this->assertTrue(str_contains($result['exec'], 'Successfully imported 3 messages'));
-        $this->assertTrue(str_contains($result['exec'], 'this.command("list")'));
+        $this->assertStringContainsString('Successfully imported 3 messages', $result['exec']);
+        $this->assertStringContainsString('this.command("list")', $result['exec']);
 
         $args = $storage->methodCalls[1]['args'];
         $this->assertSame('Test', $args[0]);
@@ -100,7 +100,7 @@ class ImportTest extends ActionTestCase
         $args = $storage->methodCalls[2]['args'];
         $this->assertSame('Test', $args[0]);
         $this->assertTrue(str_starts_with($args[1], 'From: test1@rc.net'));
-        $this->assertTrue(str_contains($args[1], "\nFrom me"));
+        $this->assertStringContainsString("\nFrom me", $args[1]);
 
         $args = $storage->methodCalls[3]['args'];
         $this->assertSame('Test', $args[0]);

@@ -29,8 +29,8 @@ class ErrorTest extends ActionTestCase
 
         $this->assertSame('error', $output->template);
         $this->assertTrue(stripos($result, '<!DOCTYPE html>') === 0);
-        $this->assertTrue(str_contains($result, '<h3 class="error-title">SERVER ERROR!</h3>'));
-        $this->assertTrue(str_contains($result, '<div class="error-text">Error No. [500]</div>'));
+        $this->assertStringContainsString('<h3 class="error-title">SERVER ERROR!</h3>', $result);
+        $this->assertStringContainsString('<div class="error-text">Error No. [500]</div>', $result);
 
         // TODO: Test error text for all error types
     }

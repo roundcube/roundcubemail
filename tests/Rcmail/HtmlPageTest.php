@@ -27,6 +27,6 @@ class HtmlPageTest extends ActionTestCase
             . '<p class="rcmail-inline-buttons"><button onclick="location.href = \'http://url\'">Button</button></p></div>';
 
         $this->assertTrue(str_starts_with($output, '<html'));
-        $this->assertTrue(str_contains($output, $expected_body));
+        $this->assertStringContainsString($expected_body, $output);
     }
 }

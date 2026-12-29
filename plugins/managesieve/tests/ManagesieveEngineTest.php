@@ -40,9 +40,9 @@ class ManagesieveEngineTest extends ActionTestCase
 
         $this->assertFalse($output->get_env('rule_disabled'));
         $this->assertTrue(str_starts_with($result, '<form name="filterform"'));
-        $this->assertTrue(str_contains($result, '<input type="hidden" name="_action" value="plugin.managesieve-save">'));
-        $this->assertTrue(str_contains($result, '<div id="rules">'));
-        $this->assertTrue(str_contains($result, '<div id="actions">'));
+        $this->assertStringContainsString('<input type="hidden" name="_action" value="plugin.managesieve-save">', $result);
+        $this->assertStringContainsString('<div id="rules">', $result);
+        $this->assertStringContainsString('<div id="actions">', $result);
 
         // The links of rule and action rows (add, delete, advanced options, fill in my
         // addresses) must not follow their href="#", because that scrolls the form to the top

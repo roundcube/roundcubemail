@@ -48,9 +48,9 @@ class CopyTest extends ActionTestCase
 
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('copy', $result['action']);
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("Message(s) copied successfully.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'this.set_unread_count("Trash",30,false,"");'));
-        $this->assertTrue(str_contains($result['exec'], 'this.set_quota('));
+        $this->assertStringContainsString('this.display_message("Message(s) copied successfully.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('this.set_unread_count("Trash",30,false,"");', $result['exec']);
+        $this->assertStringContainsString('this.set_quota(', $result['exec']);
     }
 
     /**

@@ -43,8 +43,8 @@ class FolderExpungeTest extends ActionTestCase
 
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('expunge', $result['action']);
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("Folder successfully compacted.","confirmation",0);'));
-        $this->assertTrue(!str_contains($result['exec'], 'this.set_quota('));
+        $this->assertStringContainsString('this.display_message("Folder successfully compacted.","confirmation",0);', $result['exec']);
+        $this->assertStringNotContainsString('this.set_quota(', $result['exec']);
     }
 
     /**

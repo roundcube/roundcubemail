@@ -43,7 +43,7 @@ class ResponseSaveTest extends ActionTestCase
 
         $this->assertSame('name1', $response['name']);
         $this->assertSame('text1', $response['data']);
-        $this->assertTrue(empty($response['is_html']));
+        $this->assertEmpty($response['is_html']);
 
         // Test updating an existing response (change format)
         $_POST = [
@@ -62,7 +62,7 @@ class ResponseSaveTest extends ActionTestCase
 
         $this->assertSame('name2', $response['name']);
         $this->assertSame('<p>text2</p>', $response['data']);
-        $this->assertTrue(!empty($response['is_html']));
+        $this->assertNotEmpty($response['is_html']);
 
         // Test adding a response
         $_POST = [
@@ -81,7 +81,7 @@ class ResponseSaveTest extends ActionTestCase
 
         $this->assertSame('aaa', $responses[0]['name']);
         $this->assertSame('<p>text3</p>', $response['data']);
-        $this->assertTrue(!empty($response['is_html']));
+        $this->assertNotEmpty($response['is_html']);
 
         // TODO: Test error handling
     }

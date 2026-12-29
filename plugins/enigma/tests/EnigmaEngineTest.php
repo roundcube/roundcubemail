@@ -18,7 +18,7 @@ class EnigmaEngineTest extends TestCase
 
         $engine->password_handler();
 
-        $this->assertFalse(array_key_exists('enigma_pass', $_SESSION)); // @phpstan-ignore-line
+        $this->assertArrayNotHasKey('enigma_pass', $_SESSION);
         $this->assertSame([], $engine->get_passwords());
 
         $_POST = ['_keyid' => 'abc', '_passwd' => '123<a>456'];

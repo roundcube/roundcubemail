@@ -179,19 +179,19 @@ class TnefDecoderTest extends TestCase
         $text = \rcube_tnef_decoder::rtf2text($body);
 
         $this->assertMatchesRegularExpression('/^[a-zA-Z1-6!&<,> \n\r\.]+$/', $text);
-        $this->assertTrue(str_contains($text, 'Alex Skolnick'));
-        $this->assertTrue(str_contains($text, 'Heading 1'));
-        $this->assertTrue(str_contains($text, 'Heading 2'));
-        $this->assertTrue(str_contains($text, 'Heading 3'));
-        $this->assertTrue(str_contains($text, 'Heading 4'));
-        $this->assertTrue(str_contains($text, 'Heading 5'));
-        $this->assertTrue(str_contains($text, 'Heading 6'));
-        $this->assertTrue(str_contains($text, 'This is the first normal paragraph!'));
-        $this->assertTrue(str_contains($text, 'This is a chunk of normal text.'));
-        $this->assertTrue(str_contains($text, 'This is a chunk of normal text with specials, &, <, and >.'));
-        $this->assertTrue(str_contains($text, 'This is a second paragraph.'));
-        $this->assertTrue(str_contains($text, 'This is text with embedded  bold,  italic, and  underline styles.'));
-        $this->assertTrue(str_contains($text, 'Here is the  anchor style. And here is the  Image style.'));
+        $this->assertStringContainsString('Alex Skolnick', $text);
+        $this->assertStringContainsString('Heading 1', $text);
+        $this->assertStringContainsString('Heading 2', $text);
+        $this->assertStringContainsString('Heading 3', $text);
+        $this->assertStringContainsString('Heading 4', $text);
+        $this->assertStringContainsString('Heading 5', $text);
+        $this->assertStringContainsString('Heading 6', $text);
+        $this->assertStringContainsString('This is the first normal paragraph!', $text);
+        $this->assertStringContainsString('This is a chunk of normal text.', $text);
+        $this->assertStringContainsString('This is a chunk of normal text with specials, &, <, and >.', $text);
+        $this->assertStringContainsString('This is a second paragraph.', $text);
+        $this->assertStringContainsString('This is text with embedded  bold,  italic, and  underline styles.', $text);
+        $this->assertStringContainsString('Here is the  anchor style. And here is the  Image style.', $text);
     }
 
     /**

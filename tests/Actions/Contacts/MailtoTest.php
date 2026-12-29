@@ -36,7 +36,7 @@ class MailtoTest extends ActionTestCase
 
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('mailto', $result['action']);
-        $this->assertTrue(str_contains($result['exec'], 'this.open_compose_step({"_mailto":"'));
+        $this->assertStringContainsString('this.open_compose_step({"_mailto":"', $result['exec']);
 
         preg_match('/_mailto":"([0-9a-z]+)/', $result['exec'], $m);
 

@@ -40,13 +40,13 @@ class DeleteTest extends ActionTestCase
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('delete', $result['action']);
         $this->assertSame(1, $result['env']['pagecount']);
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("Contact(s) deleted successfully.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'this.set_rowcount("Contacts 1 to 6 of 6")'));
+        $this->assertStringContainsString('this.display_message("Contact(s) deleted successfully.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('this.set_rowcount("Contacts 1 to 6 of 6")', $result['exec']);
 
         $query = $db->query('SELECT * FROM `contacts` WHERE `contact_id` = ?', $cid);
         $result = $db->fetch_assoc($query);
 
-        $this->assertTrue(!empty($result['del']));
+        $this->assertNotEmpty($result['del']);
     }
 
     /**

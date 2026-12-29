@@ -69,12 +69,12 @@ class Group_RenameTest extends ActionTestCase
 
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('group-rename', $result['action']);
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("Group renamed successfully.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'this.update_contact_group({"source":"0","id":"' . $gid . '","name":"new-name"'));
+        $this->assertStringContainsString('this.display_message("Group renamed successfully.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('this.update_contact_group({"source":"0","id":"' . $gid . '","name":"new-name"', $result['exec']);
 
         $query = $db->query('SELECT * FROM `contactgroups` WHERE `contactgroup_id` = ? AND `name` = ?', $gid, 'new-name');
         $result = $db->fetch_assoc($query);
 
-        $this->assertTrue(!empty($result));
+        $this->assertNotEmpty($result);
     }
 }
