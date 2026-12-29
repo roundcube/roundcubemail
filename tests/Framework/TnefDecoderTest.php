@@ -171,6 +171,64 @@ class TnefDecoderTest extends TestCase
     }
 
     /**
+     * Test that attributes with no value, or cut off, cause no PHP warnings (#10520)
+     */
+    public function test_decompress_missing_values()
+    {
+        $header = pack('V', \rcube_tnef_decoder::SIGNATURE) . pack('v', 1)
+            . pack('C', 1) . pack('V', 0) . pack('V', 0) . pack('v', 0);
+        $attachment = $header . pack('C', \rcube_tnef_decoder::LVL_ATTACHMENT)
+            . pack('V', \rcube_tnef_decoder::ARENDDATA) . pack('V', 0) . pack('v', 0);
+
+        $data = [
+            // Message codepage: no value, and two bytes of four
+            $header . pack('C', \rcube_tnef_decoder::LVL_MESSAGE) . pack('V', \rcube_tnef_decoder::AOEMCODEPAGE) . pack('V', 0),
+            $header . pack('C', \rcube_tnef_decoder::LVL_MESSAGE) . pack('V', \rcube_tnef_decoder::AOEMCODEPAGE) . pack('V', 4) . "\xE4\x04",
+            // Attachment name: cut off after the size
+            $attachment . pack('C', \rcube_tnef_decoder::LVL_ATTACHMENT) . pack('V', \rcube_tnef_decoder::AFILENAME) . pack('V', 8),
+        ];
+
+        // MAPI attributes: a list of no values, and one value cut off after its size
+        $names = [
+            \rcube_tnef_decoder::MAPI_RTF_COMPRESSED,
+            \rcube_tnef_decoder::MAPI_BODY,
+            \rcube_tnef_decoder::MAPI_BODY_HTML,
+            \rcube_tnef_decoder::MAPI_ATTACH_LONG_FILENAME,
+            \rcube_tnef_decoder::MAPI_ATTACH_MIME_TAG,
+            \rcube_tnef_decoder::MAPI_ATTACH_CONTENT_ID,
+            \rcube_tnef_decoder::MAPI_ATTACH_DATA,
+        ];
+
+        foreach ($names as $name) {
+            foreach ([\rcube_tnef_decoder::MAPI_STRING, \rcube_tnef_decoder::MAPI_UNICODE_STRING] as $type) {
+                foreach ([pack('V', 0), pack('V', 1) . pack('V', 8)] as $value) {
+                    $props = pack('V', 1) . pack('v', $type) . pack('v', $name) . $value;
+                    $data[] = $header . pack('C', \rcube_tnef_decoder::LVL_MESSAGE)
+                        . pack('V', \rcube_tnef_decoder::AMAPIPROPS) . pack('V', strlen($props)) . $props . pack('v', 0);
+                }
+            }
+        }
+
+        // Turn PHP warnings/notices into exceptions so we can assert cleanly.
+        set_error_handler(static function ($errno, $errstr) {
+            throw new \ErrorException($errstr, 0, $errno);
+        });
+
+        try {
+            foreach ($data as $input) {
+                $result = (new \rcube_tnef_decoder())->decompress($input);
+                $this->assertIsArray($result['message']);
+            }
+
+            $result = (new \rcube_tnef_decoder())->decompress($data[2]);
+            $this->assertCount(1, $result['attachments']);
+            $this->assertSame('', $result['attachments'][0]['name']);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /**
      * Test rtf2text()
      */
     public function test_rtf2text()

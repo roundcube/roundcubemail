@@ -257,12 +257,12 @@ class rcube_tnef_decoder
      *
      * @param string &$data The data string
      *
-     * @return ?string Extracted data
+     * @return string Extracted data
      */
     protected function _decodeAttribute(&$data)
     {
         // Data.
-        $value = $this->_getx($data, $this->_geti($data, 32));
+        $value = (string) $this->_getx($data, $this->_geti($data, 32));
 
         // Checksum.
         $this->_geti($data, 16);
@@ -364,10 +364,15 @@ class rcube_tnef_decoder
                     }
 
                     if ($attr_type == self::MAPI_UNICODE_STRING) {
-                        $value = $this->convertString($value);
+                        $value = $this->convertString((string) $value);
                     }
 
                     break;
+            }
+
+            // No value, e.g. in truncated data
+            if ($value === null) {
+                $value = '';
             }
 
             // Store any interesting attributes.
@@ -428,8 +433,10 @@ class rcube_tnef_decoder
         switch ($attribute) {
             case self::AOEMCODEPAGE:
                 // Find codepage of the message
-                $value = unpack('V', $value);
-                $this->codepage = $value[1];
+                if (strlen($value) >= 4) {
+                    $value = unpack('V', $value);
+                    $this->codepage = $value[1];
+                }
                 break;
             case self::AMCLASS:
                 // $value = trim(str_replace('Microsoft Mail v3.0 ', '', $value));
@@ -454,7 +461,7 @@ class rcube_tnef_decoder
     {
         $attribute = $this->_geti($data, 32);
         $size = $this->_geti($data, 32);
-        $value = $this->_getx($data, $size);
+        $value = (string) $this->_getx($data, $size);
 
         $this->_geti($data, 16); // checksum
 
