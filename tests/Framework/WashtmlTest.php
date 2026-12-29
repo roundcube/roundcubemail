@@ -811,7 +811,7 @@ class WashtmlTest extends TestCase
         $washer = new \rcube_washtml();
         $washed = $washer->wash($html);
 
-        $this->assertTrue(str_contains($washed, $exp), 'Position:fixed (#5264)');
+        $this->assertStringContainsString($exp, $washed, 'Position:fixed (#5264)');
     }
 
     /**
@@ -1135,7 +1135,7 @@ class WashtmlTest extends TestCase
         $washer = new \rcube_washtml();
         $washed = $washer->wash($html);
 
-        $this->assertTrue(!str_contains($washed, '<script>'), 'CDATA content');
+        $this->assertStringNotContainsString('<script>', $washed, 'CDATA content');
     }
 
     /**

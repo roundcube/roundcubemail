@@ -37,8 +37,8 @@ class IdentityEditTest extends ActionTestCase
         $this->assertSame('Edit identity', $output->getProperty('pagetitle'));
         $this->assertSame($identity['identity_id'], $output->get_env('iid'));
         $this->assertTrue(stripos($result, '<!DOCTYPE html>') === 0);
-        $this->assertTrue(str_contains($result, "rcmail.gui_object('editform', 'form')"));
-        $this->assertTrue(str_contains($result, 'test@example.com'));
+        $this->assertStringContainsString("rcmail.gui_object('editform', 'form')", $result);
+        $this->assertStringContainsString('test@example.com', $result);
 
         // TODO: Test error handling
     }
@@ -54,7 +54,7 @@ class IdentityEditTest extends ActionTestCase
 
         $result = $action->identity_form([]);
 
-        $this->assertTrue(str_contains($result, '<form id="identityImageUpload"'));
-        $this->assertTrue(str_contains($result, '<legend>Settings</legend>'));
+        $this->assertStringContainsString('<form id="identityImageUpload"', $result);
+        $this->assertStringContainsString('<legend>Settings</legend>', $result);
     }
 }

@@ -43,9 +43,9 @@ class ResponseEditTest extends ActionTestCase
         $this->assertSame('Edit response', $output->getProperty('pagetitle'));
         $this->assertTrue($output->get_env('readonly'));
         $this->assertTrue(stripos($result, '<!DOCTYPE html>') === 0);
-        $this->assertTrue(str_contains($result, "rcmail.gui_object('editform', 'form')"));
-        $this->assertTrue(str_contains($result, 'tinymce.min.js'));
-        $this->assertTrue(str_contains($result, 'Static Response One</textarea>'));
+        $this->assertStringContainsString("rcmail.gui_object('editform', 'form')", $result);
+        $this->assertStringContainsString('tinymce.min.js', $result);
+        $this->assertStringContainsString('Static Response One</textarea>', $result);
 
         // Test writable response
         $_GET = ['_id' => $responses[2]['id']];
@@ -57,7 +57,7 @@ class ResponseEditTest extends ActionTestCase
         $this->assertSame('responseedit', $output->template);
         $this->assertSame('Edit response', $output->getProperty('pagetitle'));
         $this->assertFalse($output->get_env('readonly'));
-        $this->assertTrue(str_contains($result, 'test response 2&lt;/b&gt;&lt;/p&gt;</textarea>'));
+        $this->assertStringContainsString('test response 2&lt;/b&gt;&lt;/p&gt;</textarea>', $result);
     }
 
     /**

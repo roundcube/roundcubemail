@@ -46,7 +46,7 @@ class MailTest extends TestCase
                     $filename = 'Test HTML with local and remote image.eml';
                     $email = $browser->readDownloadedFile($filename);
                     $browser->removeDownloadedFile($filename);
-                    $this->assertTrue(str_contains($email, 'Subject: Test HTML with local and remote image'));
+                    $this->assertStringContainsString('Subject: Test HTML with local and remote image', $email);
                 });
 
             // Test More > Download > Mailbox format (two messages selected)

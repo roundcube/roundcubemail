@@ -415,7 +415,7 @@ class OutputHtmlTest extends TestCase
         $result = $output->charset_selector([]);
 
         $this->assertTrue(str_starts_with($result, '<select name="_charset">'));
-        $this->assertTrue(str_contains($result, '<option value="UTF-8" selected="selected">UTF-8 (Unicode)</option>'));
+        $this->assertStringContainsString('<option value="UTF-8" selected="selected">UTF-8 (Unicode)</option>', $result);
     }
 
     /**

@@ -55,13 +55,13 @@ class SearchTest extends ActionTestCase
         $this->assertSame('search', $result['action']);
         $this->assertSame(1, $result['env']['pagecount']);
         $this->assertMatchesRegularExpression('/^[0-9a-z]{32}$/', $result['env']['search_request']);
-        $this->assertTrue(str_contains($result['exec'], 'this.add_contact_row'));
-        $this->assertTrue(str_contains($result['exec'], 'this.set_rowcount("Contacts 1 to 1 of 1");'));
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("1 contacts found.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'this.unselect_directory();'));
-        $this->assertTrue(str_contains($result['exec'], 'this.enable_command("search-create",true);'));
-        $this->assertTrue(str_contains($result['exec'], 'this.update_group_commands()'));
-        $this->assertTrue(!str_contains($result['exec'], 'this.list_contacts_clear();'));
+        $this->assertStringContainsString('this.add_contact_row', $result['exec']);
+        $this->assertStringContainsString('this.set_rowcount("Contacts 1 to 1 of 1");', $result['exec']);
+        $this->assertStringContainsString('this.display_message("1 contacts found.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('this.unselect_directory();', $result['exec']);
+        $this->assertStringContainsString('this.enable_command("search-create",true);', $result['exec']);
+        $this->assertStringContainsString('this.update_group_commands()', $result['exec']);
+        $this->assertStringNotContainsString('this.list_contacts_clear();', $result['exec']);
     }
 
     /**
@@ -82,9 +82,9 @@ class SearchTest extends ActionTestCase
 
         $result = $output->getOutput();
 
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("2 contacts found.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'target@personal.com'));
-        $this->assertTrue(str_contains($result['exec'], 'target@collected.com'));
+        $this->assertStringContainsString('this.display_message("2 contacts found.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('target@personal.com', $result['exec']);
+        $this->assertStringContainsString('target@collected.com', $result['exec']);
 
         $_GET = ['_q' => 'target', '_scope' => '0'];
 
@@ -92,8 +92,8 @@ class SearchTest extends ActionTestCase
 
         $result = $output->getOutput();
 
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("1 contacts found.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'target@personal.com'));
+        $this->assertStringContainsString('this.display_message("1 contacts found.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('target@personal.com', $result['exec']);
 
         $_GET = ['_q' => 'target', '_scope' => \rcube_addressbook::TYPE_RECIPIENT];
 
@@ -101,8 +101,8 @@ class SearchTest extends ActionTestCase
 
         $result = $output->getOutput();
 
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("1 contacts found.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'target@collected.com'));
+        $this->assertStringContainsString('this.display_message("1 contacts found.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('target@collected.com', $result['exec']);
     }
 
     /**
@@ -127,13 +127,13 @@ class SearchTest extends ActionTestCase
         $this->assertSame('search', $result['action']);
         $this->assertSame(1, $result['env']['pagecount']);
         $this->assertMatchesRegularExpression('/^[0-9a-z]{32}$/', $result['env']['search_request']);
-        $this->assertTrue(str_contains($result['exec'], 'this.add_contact_row'));
-        $this->assertTrue(str_contains($result['exec'], 'this.set_rowcount("Contacts 1 to 1 of 1");'));
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("1 contacts found.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'this.unselect_directory();'));
-        $this->assertTrue(str_contains($result['exec'], 'this.enable_command("search-create",true);'));
-        $this->assertTrue(str_contains($result['exec'], 'this.update_group_commands()'));
-        $this->assertTrue(str_contains($result['exec'], 'this.list_contacts_clear();'));
+        $this->assertStringContainsString('this.add_contact_row', $result['exec']);
+        $this->assertStringContainsString('this.set_rowcount("Contacts 1 to 1 of 1");', $result['exec']);
+        $this->assertStringContainsString('this.display_message("1 contacts found.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('this.unselect_directory();', $result['exec']);
+        $this->assertStringContainsString('this.enable_command("search-create",true);', $result['exec']);
+        $this->assertStringContainsString('this.update_group_commands()', $result['exec']);
+        $this->assertStringContainsString('this.list_contacts_clear();', $result['exec']);
     }
 
     public function test_run_search_scope()
@@ -151,9 +151,9 @@ class SearchTest extends ActionTestCase
 
         $result = $output->getOutput();
 
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("2 contacts found.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'target@personal.com'));
-        $this->assertTrue(str_contains($result['exec'], 'target@collected.com'));
+        $this->assertStringContainsString('this.display_message("2 contacts found.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('target@personal.com', $result['exec']);
+        $this->assertStringContainsString('target@collected.com', $result['exec']);
 
         $_POST = ['_adv' => '1', '_search_email' => 'target', '_scope' => '0'];
 
@@ -161,8 +161,8 @@ class SearchTest extends ActionTestCase
 
         $result = $output->getOutput();
 
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("1 contacts found.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'target@personal.com'));
+        $this->assertStringContainsString('this.display_message("1 contacts found.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('target@personal.com', $result['exec']);
 
         $_POST = ['_adv' => '1', '_search_email' => 'target', '_scope' => (string) \rcube_addressbook::TYPE_RECIPIENT];
 
@@ -170,8 +170,8 @@ class SearchTest extends ActionTestCase
 
         $result = $output->getOutput();
 
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("1 contacts found.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'target@collected.com'));
+        $this->assertStringContainsString('this.display_message("1 contacts found.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('target@collected.com', $result['exec']);
     }
 
     /**
@@ -203,11 +203,11 @@ class SearchTest extends ActionTestCase
         $this->assertSame('search', $result['action']);
         $this->assertSame(1, $result['env']['pagecount']);
         $this->assertMatchesRegularExpression('/^[0-9a-z]{32}$/', $result['env']['search_request']);
-        $this->assertTrue(str_contains($result['exec'], 'this.add_contact_row'));
-        $this->assertTrue(str_contains($result['exec'], 'this.set_rowcount("Contacts 1 to 1 of 1");'));
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("1 contacts found.","confirmation",0);'));
-        $this->assertTrue(!str_contains($result['exec'], 'this.unselect_directory();'));
-        $this->assertTrue(!str_contains($result['exec'], 'this.enable_command("search-create",true);'));
-        $this->assertTrue(str_contains($result['exec'], 'this.update_group_commands()'));
+        $this->assertStringContainsString('this.add_contact_row', $result['exec']);
+        $this->assertStringContainsString('this.set_rowcount("Contacts 1 to 1 of 1");', $result['exec']);
+        $this->assertStringContainsString('this.display_message("1 contacts found.","confirmation",0);', $result['exec']);
+        $this->assertStringNotContainsString('this.unselect_directory();', $result['exec']);
+        $this->assertStringNotContainsString('this.enable_command("search-create",true);', $result['exec']);
+        $this->assertStringContainsString('this.update_group_commands()', $result['exec']);
     }
 }

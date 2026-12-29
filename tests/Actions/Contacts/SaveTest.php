@@ -79,7 +79,7 @@ class SaveTest extends ActionTestCase
         $query = $db->query('SELECT `contact_id` FROM `contacts` WHERE `email` = ?', 'test@user.com');
         $contact = $db->fetch_assoc($query);
 
-        $this->assertTrue(!empty($contact));
+        $this->assertNotEmpty($contact);
     }
 
     /**

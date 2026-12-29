@@ -36,13 +36,13 @@ class IdentityDeleteTest extends ActionTestCase
 
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('delete-identity', $result['action']);
-        $this->assertTrue(str_contains($result['exec'], 'this.display_message("Successfully deleted.","confirmation",0);'));
-        $this->assertTrue(str_contains($result['exec'], 'this.remove_identity("' . $iid . '")'));
+        $this->assertStringContainsString('this.display_message("Successfully deleted.","confirmation",0);', $result['exec']);
+        $this->assertStringContainsString('this.remove_identity("' . $iid . '")', $result['exec']);
 
         $query = $db->query('SELECT * FROM `identities` WHERE `identity_id` = ?', $iid);
         $result = $db->fetch_assoc($query);
 
-        $this->assertTrue(!empty($result['del']));
+        $this->assertNotEmpty($result['del']);
 
         // Test error handling
         $action = new \rcmail_action_settings_identity_delete();

@@ -292,10 +292,10 @@ class SendmailTest extends ActionTestCase
         $sendmail->options['message'] = $message;
 
         $result = $sendmail->headers_output(['part' => 'to']);
-        $this->assertTrue(str_contains($result, '<textarea name="_to" spellcheck="false"></textarea>'));
+        $this->assertStringContainsString('<textarea name="_to" spellcheck="false"></textarea>', $result);
 
         $result = $sendmail->headers_output(['part' => 'from']);
-        $this->assertTrue(str_contains($result, '<input name="_from" class="from_address" type="text">'));
+        $this->assertStringContainsString('<input name="_from" class="from_address" type="text">', $result);
 
         // TODO: Test part=from with identities
         $this->markTestIncomplete();
@@ -325,7 +325,7 @@ class SendmailTest extends ActionTestCase
 
         $result = $sendmail->compose_subject([]);
 
-        $this->assertTrue(str_contains($result, '<input name="_subject" spellcheck="true" value="test" type="text">'));
+        $this->assertStringContainsString('<input name="_subject" spellcheck="true" value="test" type="text">', $result);
     }
 
     /**
@@ -339,7 +339,7 @@ class SendmailTest extends ActionTestCase
 
         $result = $sendmail->mdn_checkbox([]);
 
-        $this->assertTrue(str_contains($result, '<input id="receipt" name="_mdn" value="1" type="checkbox">'));
+        $this->assertStringContainsString('<input id="receipt" name="_mdn" value="1" type="checkbox">', $result);
     }
 
     /**
@@ -353,7 +353,7 @@ class SendmailTest extends ActionTestCase
 
         $result = $sendmail->dsn_checkbox([]);
 
-        $this->assertTrue(str_contains($result, '<input id="dsn" name="_dsn" value="1" type="checkbox">'));
+        $this->assertStringContainsString('<input id="dsn" name="_dsn" value="1" type="checkbox">', $result);
     }
 
     /**
@@ -375,7 +375,7 @@ class SendmailTest extends ActionTestCase
             . '<option value="1">Highest</option>'
             . '</select>';
 
-        $this->assertTrue(str_contains($result, $expected));
+        $this->assertStringContainsString($expected, $result);
     }
 
     /**

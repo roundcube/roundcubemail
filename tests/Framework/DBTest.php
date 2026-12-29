@@ -201,10 +201,10 @@ class DBTest extends TestCase
         $result = \rcube_db::parse_dsn('pgsql:///DATABASE');
 
         $this->assertSame('pgsql', $result['phptype']);
-        $this->assertTrue(!array_key_exists('username', $result));
-        $this->assertTrue(!array_key_exists('password', $result));
-        $this->assertTrue(!array_key_exists('port', $result));
-        $this->assertTrue(!array_key_exists('hostspec', $result));
+        $this->assertArrayNotHasKey('username', $result);
+        $this->assertArrayNotHasKey('password', $result);
+        $this->assertArrayNotHasKey('port', $result);
+        $this->assertArrayNotHasKey('hostspec', $result);
         $this->assertSame('DATABASE', $result['database']);
 
         $result = \rcube_db::parse_dsn('mysql://user:pass@[fd00:3::11]:3306/roundcubemail');
@@ -222,7 +222,7 @@ class DBTest extends TestCase
         $this->assertSame('user', $result['username']);
         $this->assertSame('pass', $result['password']);
         $this->assertSame('::1', $result['hostspec']);
-        $this->assertTrue(!array_key_exists('port', $result));
+        $this->assertArrayNotHasKey('port', $result);
         $this->assertSame('roundcubemail', $result['database']);
 
         $result = \rcube_db::parse_dsn('mysql://192.168.0.1:1234/roundcubemail');
@@ -230,8 +230,8 @@ class DBTest extends TestCase
         $this->assertSame('mysql', $result['phptype']);
         $this->assertSame('192.168.0.1', $result['hostspec']);
         $this->assertSame('1234', $result['port']);
-        $this->assertTrue(!array_key_exists('username', $result));
-        $this->assertTrue(!array_key_exists('password', $result));
+        $this->assertArrayNotHasKey('username', $result);
+        $this->assertArrayNotHasKey('password', $result);
         $this->assertSame('roundcubemail', $result['database']);
     }
 

@@ -77,7 +77,7 @@ class Group_AddmembersTest extends ActionTestCase
         $query = $db->query('SELECT * FROM `contactgroupmembers` WHERE `contactgroup_id` = ? AND `contact_id` = ?', $gid, $cid);
         $result = $db->fetch_assoc($query);
 
-        $this->assertTrue(!empty($result));
+        $this->assertNotEmpty($result);
     }
 
     /**

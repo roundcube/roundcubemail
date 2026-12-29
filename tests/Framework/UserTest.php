@@ -115,7 +115,7 @@ class UserTest extends ActionTestCase
             'email' => 'add@ident.com',
         ]);
 
-        $this->assertTrue(is_numeric($id));
+        $this->assertIsNumeric($id);
 
         $ident = $user->get_identity($id);
 

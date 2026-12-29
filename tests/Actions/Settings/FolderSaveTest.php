@@ -40,9 +40,9 @@ class FolderSaveTest extends ActionTestCase
 
         $this->assertSame('iframe', $output->template);
         $this->assertTrue(stripos($result, '<!DOCTYPE html>') === 0);
-        $this->assertTrue(str_contains($result, 'display_message("Folder created successfully.","confirmation",0);'));
-        $this->assertTrue(str_contains($result, '.add_folder_row("NewTest"'));
-        $this->assertTrue(str_contains($result, '.subscription_select()'));
+        $this->assertStringContainsString('display_message("Folder created successfully.","confirmation",0);', $result);
+        $this->assertStringContainsString('.add_folder_row("NewTest"', $result);
+        $this->assertStringContainsString('.subscription_select()', $result);
     }
 
     /**

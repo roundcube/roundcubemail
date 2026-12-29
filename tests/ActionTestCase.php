@@ -278,7 +278,7 @@ class ActionTestCase extends TestCase
 
         $upload = \rcmail::get_instance()->get_uploaded_file($file['id']);
 
-        $this->assertTrue(is_array($upload));
+        $this->assertIsArray($upload);
 
         return $upload;
     }

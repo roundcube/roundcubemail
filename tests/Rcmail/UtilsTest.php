@@ -39,7 +39,7 @@ class UtilsTest extends ActionTestCase
         $output = ob_get_contents();
         ob_end_clean();
 
-        $this->assertTrue(str_contains($output, '0 records deleted'));
+        $this->assertStringContainsString('0 records deleted', $output);
     }
 
     /**
@@ -71,8 +71,8 @@ class UtilsTest extends ActionTestCase
         $output = ob_get_contents();
         ob_end_clean();
 
-        $this->assertTrue(str_contains($output, 'Updating prefs for user 1'));
-        $this->assertTrue(str_contains($output, 'saved'));
+        $this->assertStringContainsString('Updating prefs for user 1', $output);
+        $this->assertStringContainsString('saved', $output);
 
         $query = $db->query('SELECT preferences FROM `users` WHERE `user_id` = 1');
         $result = $db->fetch_assoc($query);
