@@ -50,6 +50,10 @@ class MimeTest extends TestCase
             // invalid addr-spec (#8164)
             26 => '"Test.org"<test@domain.tld',
             27 => '<test@domain.tld',
+            // encoded-word with separators inside it (comma, colon, semicolon)
+            28 => '=?utf-8?Q?Doe,_John?= <test@domain.tld>',
+            29 => '=?utf-8?Q?Re:_John?= <test@domain.tld>',
+            30 => '=?utf-8?Q?Doe;John?= <test@domain.tld>',
         ];
 
         $results = [
@@ -82,6 +86,9 @@ class MimeTest extends TestCase
             25 => [1, '', 'user@domain.tld'],
             26 => [1, 'Test.org', 'test@domain.tld'],
             27 => [1, '', 'test@domain.tld'],
+            28 => [1, 'Doe, John', 'test@domain.tld'],
+            29 => [1, 'Re: John', 'test@domain.tld'],
+            30 => [1, 'Doe;John', 'test@domain.tld'],
         ];
 
         foreach ($headers as $idx => $header) {
