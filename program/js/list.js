@@ -322,6 +322,9 @@ rcube_list_widget.prototype = {
      * Remove all list rows
      */
     clear: function (sel) {
+        // remember the first row in view for restore_scroll() (#6551)
+        this.scroll_anchor = this.get_scroll_anchor();
+
         if (this.tagname == 'table') {
             var tbody = document.createElement('tbody');
             this.list.insertBefore(tbody, this.tbody);
@@ -333,9 +336,10 @@ rcube_list_widget.prototype = {
 
         this.rows = {};
         this.rowcount = 0;
-        this.last_selected = null;
 
+        // keep the focused row with the selection, or focus() scrolls to the top (#6551)
         if (sel) {
+            this.last_selected = null;
             this.clear_selection();
         }
 
@@ -1613,6 +1617,43 @@ rcube_list_widget.prototype = {
         }
 
         return false;
+    },
+
+
+    /**
+     * Get the first row in view and its offset
+     */
+    get_scroll_anchor: function () {
+        var i, row, anchor = null,
+            top = this.frame && this.tbody.rows ? this.frame.scrollTop : 0;
+
+        // hidden rows (e.g. in collapsed threads) have no position and never match
+        for (i = 0; top && !anchor && i < this.tbody.rows.length; i++) {
+            row = this.tbody.rows[i];
+            if (row.offsetTop + row.offsetHeight > top) {
+                anchor = { uid: row.uid, offset: row.offsetTop - top, top: top };
+            }
+        }
+
+        return anchor;
+    },
+
+
+    /**
+     * Scroll the rebuilt list so that the first row in view before clear()
+     * is where it was, or to the same position if that row is gone
+     */
+    restore_scroll: function () {
+        var row, anchor = this.scroll_anchor;
+
+        this.scroll_anchor = null;
+
+        if (!anchor || !this.frame) {
+            return;
+        }
+
+        row = this.rows[anchor.uid] ? this.rows[anchor.uid].obj : null;
+        this.frame.scrollTop = row && row.offsetHeight ? row.offsetTop - anchor.offset : anchor.top;
     },
 
 

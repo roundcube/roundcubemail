@@ -151,6 +151,8 @@ class rcmail_action_mail_check_recent extends rcmail_action_mail_index
                     self::js_message_list($a_headers, false);
                     // remove messages that don't exists from list selection array
                     $rcmail->output->command('update_selection');
+                    // keep the list scrolled where it was (#6551)
+                    $rcmail->output->command('message_list.restore_scroll');
                 }
 
                 $list_cleared = true;
