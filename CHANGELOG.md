@@ -22,6 +22,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix attachments of a forwarded message shown inline when IMAP server omits BODYSTRUCTURE extension data
 - Managesieve: Fix TypeError on a string list in place of a test name (#10509)
 - Managesieve: Fix extra dot added to a multi-line text starting with a dot on every save of the script (#10543)
+- Managesieve: Fix a script cut in the middle of a command being parsed as a different rule (#10506)
 - Fix local MIME parsing of nested boundaries, a missing last boundary and multipart/report (#10398)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)
@@ -56,6 +57,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix PHP warnings on an incomplete BODYSTRUCTURE in an IMAP response (#10515, #10516)
 - Fix recipients with a backslash in the name (#10496)
 - Fix malformed (truncated) IMAP THREAD response being handled as an empty result (#10505)
+- Fix decoding headers with email addresses containing encoded-words and separators (#10568)
 - Fix quoted signature separators being joined to adjacent lines in format=flowed messages
 
 ## Release 1.7.7

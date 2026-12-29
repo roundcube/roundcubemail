@@ -69,8 +69,8 @@ class ManagesieveScriptTest extends TestCase
         $script = new \rcube_sieve_script($input);
         $result = $script->as_text();
 
-        // TODO: The output still is BS, but it at least does not cause an infinite loop
-        $this->assertSame("require [\"vacation\"];\r\nvacation :subject \"a\" :from \"b\" \"a\";\r\n", $result);
+        // The command is not terminated (the script is cut), so it is refused (#10506)
+        $this->assertSame('', $result);
     }
 
     /**
@@ -80,6 +80,54 @@ class ManagesieveScriptTest extends TestCase
     {
         // These are invalid scripts, the rule is ignored as for any unknown test
         foreach (['if ["a"] { keep; }', 'if not ["a"] { keep; }', 'if [[[[]]]] { keep; }'] as $input) {
+            $script = new \rcube_sieve_script($input);
+            $this->assertSame('', $script->as_text(), $input);
+        }
+
+        // A valid rule before the truncated one is kept
+        $script = new \rcube_sieve_script("require \"fileinto\";\r\nif header :contains \"subject\" \"a\" { fileinto \"A\"; }\r\nif true { fileinto \";\"");
+        $this->assertSame("require [\"fileinto\"];\r\nif header :contains \"subject\" \"a\"\r\n{\r\n\tfileinto \"A\";\r\n}\r\n", $script->as_text());
+    }
+
+    /**
+     * Sieve script parsing - a valid script ending with a comment or spaces is not refused
+     */
+    public function test_parser_valid_script_trailing_comment()
+    {
+        $inputs = [
+            "if true { keep; }\n# end",
+            'if true { keep; } # end;',
+            "if true { keep; }\n/* end */\n",
+            'if true { keep; } /* a ; */ ',
+            "if true { keep; }   \n  ",
+        ];
+
+        foreach ($inputs as $input) {
+            $script = new \rcube_sieve_script($input);
+            $this->assertSame("if true\r\n{\r\n\tkeep;\r\n}\r\n", $script->as_text(), $input);
+        }
+    }
+
+    /**
+     * Sieve script parsing - a script truncated in the middle of a command (#10506)
+     */
+    public function test_parser_truncated_script()
+    {
+        // These are invalid scripts, the rule is refused instead of being parsed as a different one
+        $inputs = [
+            'if size :over 1K { fileinto',
+            'if true { fileinto',
+            'if true { keep; fileinto',
+            'if anyof (true, keep',
+            'if header :comparator',
+            'if header :index',
+            'if true { redirect "a@example.com"',
+            'if true { fileinto ";"',
+            'if true { fileinto "{"',
+            'if true { fileinto ";" # x;',
+        ];
+
+        foreach ($inputs as $input) {
             $script = new \rcube_sieve_script($input);
             $this->assertSame('', $script->as_text(), $input);
         }
