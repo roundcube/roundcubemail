@@ -150,9 +150,7 @@ class rcube_session_redis extends rcube_session
     #[\Override]
     protected function update($key, $newvars, $oldvars)
     {
-        $ts = microtime(true);
-
-        if ($newvars !== $oldvars || $this->expires_at - $ts < $this->lifetime / 2) {
+        if ($newvars !== $oldvars || $this->needs_refresh()) {
             $data = serialize(['expires_at' => time() + $this->lifetime, 'ip' => $this->ip, 'vars' => $newvars]);
             $result = false;
 

@@ -57,6 +57,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix PHP warnings on an incomplete BODYSTRUCTURE in an IMAP response (#10515, #10516)
 - Fix recipients with a backslash in the name (#10496)
 - Fix malformed (truncated) IMAP THREAD response being handled as an empty result (#10505)
+- Fix session expiring despite keep-alive requests when one of them comes a bit early (#10342)
 - Fix decoding headers with email addresses containing encoded-words and separators (#10568)
 
 ## Release 1.7.7

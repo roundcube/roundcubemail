@@ -695,6 +695,22 @@ abstract class rcube_session implements \SessionHandlerInterface
     }
 
     /**
+     * Check if the expiration time of a session with no data changes should be updated
+     *
+     * The browser sends a keep-alive every min(30 minutes, lifetime) / 2. The limit used
+     * here has to be lower, otherwise a keep-alive that comes a bit early is ignored
+     * and the session expires before the next one.
+     *
+     * @return bool True if the session was last written long enough ago
+     */
+    protected function needs_refresh()
+    {
+        $age = microtime(true) - ($this->expires_at - $this->lifetime);
+
+        return $age > min(1800, $this->lifetime) / 3;
+    }
+
+    /**
      * Getter for remote IP saved with this session
      *
      * @return string Client IP address
