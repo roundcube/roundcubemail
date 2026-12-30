@@ -4,6 +4,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 
 ## Unreleased
 
+- Markasjunk: Add optional all-folders learning mode showing both spam and ham buttons
 - Drop support for IMAP host input on logon (#10315)
 - Add password visibility toggle on the login form
 - Show the content of opaque signed S/MIME messages (smime-type=signed-data) instead of the encrypted message notice (#10398)
