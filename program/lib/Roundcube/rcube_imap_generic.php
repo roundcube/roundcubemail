@@ -1302,10 +1302,13 @@ class rcube_imap_generic
                             $data = ['id' => $match[1]];
 
                             for ($i = 0, $size = count($fetch_data); $i < $size; $i += 2) {
-                                $data[strtolower($fetch_data[$i])] = $fetch_data[$i + 1];
+                                $data[strtolower($fetch_data[$i])] = $fetch_data[$i + 1] ?? null;
                             }
 
-                            $this->data['QRESYNC'][$data['uid']] = $data;
+                            // Ignore an incomplete response without UID
+                            if (isset($data['uid'])) {
+                                $this->data['QRESYNC'][$data['uid']] = $data;
+                            }
                             break;
                     }
                 }

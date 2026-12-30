@@ -493,6 +493,45 @@ class ImapGenericTest extends TestCase
     }
 
     /**
+     * Test for select() with an incomplete QRESYNC FETCH tuple
+     */
+    public function test_select_qresync_short_tuple()
+    {
+        $conn = new class extends \rcube_imap_generic {
+            public $response = '';
+
+            #[\Override]
+            public function execute($command, $arguments = [], $options = 0, $filter = null)
+            {
+                return [self::ERROR_OK, $this->response];
+            }
+        };
+
+        $warnings = [];
+        set_error_handler(static function ($no, $msg) use (&$warnings) {
+            $warnings[] = $msg;
+
+            return true;
+        });
+
+        try {
+            $conn->response = "* 1 FETCH (UID 5 FLAGS (\\Seen) MODSEQ (7))\r\n"
+                . "* 2 FETCH (UID 6 MODSEQ)\r\n"
+                . "* 3 FETCH (MODSEQ (8))\r\n"
+                . '* 4 FETCH ()';
+
+            $this->assertTrue($conn->select('INBOX'));
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $warnings);
+        $this->assertSame([5, 6], array_keys($conn->data['QRESYNC']));
+        $this->assertSame(['7'], $conn->data['QRESYNC'][5]['modseq']);
+        $this->assertNull($conn->data['QRESYNC'][6]['modseq']);
+    }
+
+    /**
      * Test for id() parsing, also with a field that has no value (#10513)
      */
     public function test_id()
