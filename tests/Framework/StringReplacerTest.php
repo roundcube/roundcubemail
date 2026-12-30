@@ -113,6 +113,39 @@ class StringReplacerTest extends TestCase
             ['mailto:user@example.com;https://example.com/x', '<a href="mailto:user@example.com">mailto:user@example.com</a>;<a href="https://example.com/x">https://example.com/x</a>'],
             ['mailto:user+www.example.com@example.org', '<a href="mailto:user+www.example.com@example.org">mailto:user+www.example.com@example.org</a>'],
             ['http://example.com/mailto:user@example.com', '<a href="http://example.com/mailto:user@example.com">http://example.com/mailto:user@example.com</a>'],
+            ['mailto:mailto:user@example.com', 'mailto:<a href="mailto:user@example.com">mailto:user@example.com</a>'],
+        ];
+    }
+
+    /**
+     * A long text without spaces must not break (or slow down) the search for links and e-mail addresses (#8560)
+     *
+     * @dataProvider provide_replace_long_text_cases
+     */
+    #[DataProvider('provide_replace_long_text_cases')]
+    public function test_replace_long_text($text)
+    {
+        $replacer = new \rcube_string_replacer();
+        $result = $replacer->resolve($replacer->replace("{$text} www.domain.tld {$text} test@domain.tld"));
+
+        // compare hashes, do not print the text on a failure
+        $expected = "{$text} <a href=\"http://www.domain.tld\">www.domain.tld</a>"
+            . " {$text} <a href=\"mailto:test@domain.tld\">test@domain.tld</a>";
+
+        $this->assertSame(strlen($expected), strlen($result));
+        $this->assertSame(md5($expected), md5($result));
+    }
+
+    /**
+     * Data for test_replace_long_text()
+     */
+    public static function provide_replace_long_text_cases(): iterable
+    {
+        return [
+            'words with dots' => [str_repeat('a.', 100000) . 'a'],
+            'words with dots in a mailto: URI' => ['mailto:' . str_repeat('a.', 100000) . 'a'],
+            'letters' => [str_repeat('ab', 100000)],
+            'base64' => [str_repeat('ab+/', 50000)],
         ];
     }
 

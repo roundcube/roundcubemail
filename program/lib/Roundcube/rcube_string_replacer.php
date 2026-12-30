@@ -54,17 +54,21 @@ class rcube_string_replacer
         $ip_address = '([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})|\[[a-f0-9A-F:]+\]';
 
         // Supported link prefixes
-        $link_prefix = "[\\w]+:\\/\\/|{$this->noword}[Ww][Ww][Ww]\\.|^[Ww][Ww][Ww]\\.";
+        // (*SKIP): the search goes on after the word, not at its next character
+        $link_prefix = "{$this->noword}[Ww][Ww][Ww]\\.|^[Ww][Ww][Ww]\\.|[\\w]++(*SKIP):\\/\\/";
 
         $this->options = $options;
         $this->linkref_index = '/\[([^<>\]#]+)\](:?\s*' . substr($this->pattern, 1, -1) . ')/';
         $this->linkref_pattern = '/\[([^<>\]#]+)\]/';
         $this->link_pattern = "/({$link_prefix})(({$ip_address}|{$utf_domain})(:[0-9]{1,5})?([\\/?#][^\\s<>\"']*[^\\s.:;,<>\"'])*[\\/?#]?)/";
-        $email = '[-\w!\#$%&*+~\/^`|{}=]+(?:\.[-\w!\#$%&*+~\/^`|{}=]+)*' // local-part
-            . '@' . $utf_domain;                                     // domain-part
+        // The local-part never gives back what it matched, the character after it is not a part of it
+        $local_part = '[-\w!\#$%&*+~\/^`|{}=]++(?:\.[-\w!\#$%&*+~\/^`|{}=]++)*+';
+        $email = $local_part . '@' . $utf_domain;
 
         // E-mail address, a query after it (e.g. ?subject=test) is not a part of it
-        $this->mailto_pattern = '/(' . $email . ')/';
+        // (*SKIP): an address does not start inside of a local-part that has no domain-part,
+        // searching there makes the time grow with the square of the length of a text without spaces
+        $this->mailto_pattern = '/(' . $local_part . '(*SKIP)@' . $utf_domain . ')/';
         // mailto: URI with an optional query, the query ends like a link
         // (it is searched after links, so the address or the query may hold their replacement strings)
         $this->mailto_uri_pattern = '/\b(?<mailto>[Mm][Aa][Ii][Ll][Tt][Oo]:)'
