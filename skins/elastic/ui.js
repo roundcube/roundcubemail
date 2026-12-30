@@ -337,6 +337,15 @@ function rcube_elastic_ui() {
             });
         }
 
+        // Display the message preview without waiting for (remote) images (#10087)
+        if (is_framed && rcmail.env.action == 'preview') {
+            $(function () {
+                try {
+                    parent.$(window.frameElement).triggerHandler('loaded');
+                } catch (e) { /* ignore */ }
+            });
+        }
+
         // move "Download all attachments" button into a better location
         $('#attachment-list + a.zipdownload').appendTo('.header-links');
 
@@ -1293,8 +1302,13 @@ function rcube_elastic_ui() {
         };
 
         // when loading content-frame in small-screen mode display it
-        layout.content.find('iframe').on('load', function (e) {
+        layout.content.find('iframe').on('load loaded', function (e) {
             var win, href = '', show = true;
+
+            // Skip 'load' of a page already handled on 'loaded', see setup()
+            if (this.contentDocument && this.contentDocument === env.content_document) {
+                return;
+            }
 
             // Reset the scroll position of the iframe-wrapper
             $(this).parent('.iframe-wrapper').scrollTop(0);
@@ -1309,6 +1323,8 @@ function rcube_elastic_ui() {
             } catch (e) { /* ignore */ }
 
             common_content_handler(e, href, show);
+
+            env.content_document = this.contentDocument;
         });
 
         rcmail
