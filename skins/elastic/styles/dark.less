@@ -289,6 +289,16 @@ html.dark-mode {
         background-color: @color-dark-list-droptarget-background;
     }
 
+    #messagelist-content.droptarget {
+        &.active {
+            outline-color: @color-dark-font;
+        }
+
+        &.hover {
+            background-color: @color-dark-list-selected-background;
+        }
+    }
+
     .messagelist {
         color: @color-dark-font;
 

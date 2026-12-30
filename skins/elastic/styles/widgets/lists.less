@@ -616,6 +616,19 @@ ul.treelist {
 
 /*** Messages list widget ***/
 
+// Drop area for message files, displayed only when files are dragged,
+// uses the look of .file-upload, but with an outline as it does not move the content
+#messagelist-content.droptarget {
+    &.active {
+        outline: .2rem dashed darken(@color-toolbar-button-background-hover, 20%);
+        outline-offset: -.2rem;
+    }
+
+    &.hover {
+        background-color: @color-toolbar-button-background-hover;
+    }
+}
+
 .messagelist > thead,
 .messagelist .branch,
 table.fixedcopy {
