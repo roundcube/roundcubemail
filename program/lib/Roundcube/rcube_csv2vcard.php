@@ -152,10 +152,9 @@ class rcube_csv2vcard
         // Split CSV file into lines
         $lines = rcube_utils::explode_quoted_string('[\r\n]+', $csv);
 
-        // Parse first 2 lines of file to identify fields
-        // 2 lines because for gmail CSV we need to get the value from the "Type" fields to identify which is which
+        // Google CSV labels come from the first non-blank contact row.
         if (empty($this->map)) {
-            $this->parse_header(array_slice($lines, 0, 2));
+            $this->parse_header($lines);
         }
 
         // Parse the fields
@@ -232,9 +231,14 @@ class rcube_csv2vcard
     {
         $elements = $this->parse_line($lines[0]);
 
-        if (count($lines) == 2) {
-            // first line of contents needed to properly identify fields in gmail CSV
-            $contents = $this->parse_line($lines[1]);
+        $contents = [];
+        for ($i = 1, $count = count($lines); $i < $count; $i++) {
+            $row = $this->parse_line($lines[$i]);
+            // Spreadsheet exports may keep delimiters on otherwise empty rows.
+            if (array_diff($row, [''])) {
+                $contents = $row;
+                break;
+            }
         }
 
         // check labels
@@ -251,7 +255,7 @@ class rcube_csv2vcard
                 while ((($found = array_search("{$key} {$num} - Type", $elements)) !== false)
                     || (($found = array_search("{$key} {$num} - Label", $elements)) !== false)
                 ) {
-                    $type = $contents[$found];
+                    $type = $contents[$found] ?? '';
                     $type = preg_replace('/[^a-z]/', '', strtolower($type));
 
                     foreach ($items as $item_key => $vcard_fields) {
@@ -281,7 +285,7 @@ class rcube_csv2vcard
                 continue;
             }
 
-            $value = $data[$idx];
+            $value = $data[$idx] ?? null;
             if ($value !== null && $value !== '') {
                 if (!empty($contact[$name])) {
                     $contact[$name] = (array) $contact[$name];
