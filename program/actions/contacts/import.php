@@ -22,6 +22,12 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
 {
     public const UPLOAD_ERR_CSV_FIELDS = 101;
 
+    private const CSV_CHARSETS = [
+        'SJIS-win' => 'Shift_JIS (Windows-31J)',
+        'EUC-JP' => 'EUC-JP',
+        'Windows-1252' => 'Windows-1252',
+    ];
+
     protected static $stats;
 
     /**
@@ -41,6 +47,8 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
             $target = rcube_utils::get_input_string('_target', rcube_utils::INPUT_GPC);
             $with_groups = (int) rcube_utils::get_input_string('_groups', rcube_utils::INPUT_GPC);
 
+            $csv_charset = rcube_utils::get_input_string('_csv_charset', rcube_utils::INPUT_POST);
+
             // reload params for CSV field mapping screen
             if ($has_map && !empty($_SESSION['contactcsvimport']['params'])) {
                 $params = $_SESSION['contactcsvimport']['params'];
@@ -48,6 +56,7 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
                 $replace = $params['replace'];
                 $target = $params['target'];
                 $with_groups = $params['with_groups'];
+                $csv_charset = $params['csv_charset'] ?? '';
             }
 
             $vcards = [];
@@ -91,6 +100,11 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
                     if (!empty($v_list)) {
                         $vcards = array_merge($vcards, $v_list);
                         continue;
+                    }
+
+                    // Apply the same source encoding to the preview and the original upload on import.
+                    if (isset(self::CSV_CHARSETS[$csv_charset])) {
+                        $file_content = rcube_charset::convert($file_content, $csv_charset);
                     }
 
                     // no vCards found, try CSV
@@ -144,6 +158,7 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
                     'replace' => $replace,
                     'target' => $target,
                     'with_groups' => $with_groups,
+                    'csv_charset' => $csv_charset,
                 ];
 
                 // Stored separately due to nested array limitations in session
@@ -350,6 +365,14 @@ class rcmail_action_contacts_import extends rcmail_action_contacts_index
             $table->add('title', html::label('rcmimportgroups', $rcmail->gettext('importgroups')));
             $table->add(null, $select->show(rcube_utils::get_input_value('_groups', rcube_utils::INPUT_GPC)));
         }
+
+        $charset = new html_select(['name' => '_csv_charset', 'id' => 'rcmimportcharset']);
+        $charset->add($rcmail->gettext('autodetect'), '');
+        foreach (self::CSV_CHARSETS as $encoding => $label) {
+            $charset->add($label, $encoding);
+        }
+        $table->add('title', html::label('rcmimportcharset', 'CSV ' . $rcmail->gettext('charset')));
+        $table->add(null, $charset->show(rcube_utils::get_input_string('_csv_charset', rcube_utils::INPUT_POST)));
 
         // checkbox to replace the entire address book
         $check_replace = new html_checkbox(['name' => '_replace', 'value' => 1, 'id' => 'rcmimportreplace']);
