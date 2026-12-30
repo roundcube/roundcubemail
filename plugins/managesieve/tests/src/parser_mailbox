@@ -1,0 +1,11 @@
+require ["copy","fileinto","mailbox"];
+# rule:[test-create]
+if header :contains "X-Spam-Flag" "YES"
+{
+	fileinto :create "Junk";
+}
+# rule:[test-copy-create]
+if header :contains "Subject" "invoice"
+{
+	fileinto :copy :create "Invoices";
+}
