@@ -58,6 +58,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Fix recipients with a backslash in the name (#10496)
 - Fix malformed (truncated) IMAP THREAD response being handled as an empty result (#10505)
 - Fix decoding headers with email addresses containing encoded-words and separators (#10568)
+- Fix regression where an address without a domain part (e.g. `From: root`) was not displayed (#10290)
 
 ## Release 1.7.7
 
