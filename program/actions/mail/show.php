@@ -727,6 +727,9 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
                     // display thumbnails
                     if ($thumbnail_size) {
                         $supported = in_array($mimetype, self::$CLIENT_MIMETYPES);
+                        // Browsers never load a lazy image that is hidden (see onload below),
+                        // and a printout needs all of them
+                        $lazy = $supported && !self::$PRINT_MODE;
                         $show_link_attr = [
                             'href' => self::$MESSAGE->get_part_url($attach_prop->mime_id, false),
                             'onclick' => sprintf(
@@ -748,6 +751,7 @@ class rcmail_action_mail_show extends rcmail_action_mail_index
                                     'src' => self::$MESSAGE->get_part_url($attach_prop->mime_id, 'image') . '&_thumb=1',
                                     'title' => $attach_prop->filename,
                                     'alt' => $attach_prop->filename,
+                                    'loading' => $lazy ? 'lazy' : null,
                                     'style' => sprintf('max-width:%dpx; max-height:%dpx', $thumbnail_size, $thumbnail_size),
                                     'onload' => $supported ? '' : '$(this).parents(\'p.image-attachment\').show()',
                                 ])

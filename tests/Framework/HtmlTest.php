@@ -71,6 +71,19 @@ class HtmlTest extends TestCase
     }
 
     /**
+     * Test for img()
+     */
+    public function test_img()
+    {
+        $this->assertSame('<img src="test.png" alt="">', \html::img('test.png'));
+        $this->assertSame(
+            '<img src="test.png" loading="lazy" alt="">',
+            \html::img(['src' => 'test.png', 'loading' => 'lazy', 'other' => 'test'])
+        );
+        $this->assertSame('<img src="test.png" alt="">', \html::img(['src' => 'test.png', 'loading' => null]));
+    }
+
+    /**
      * Test for quote()
      *
      * @dataProvider provide_quote_cases
