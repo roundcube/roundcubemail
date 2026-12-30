@@ -166,7 +166,7 @@ class html
             $attr = ['src' => $attr];
         }
 
-        $allowed = ['src', 'alt', 'width', 'height', 'border', 'usemap', 'onclick', 'onerror', 'onload'];
+        $allowed = ['src', 'alt', 'width', 'height', 'border', 'usemap', 'loading', 'onclick', 'onerror', 'onload'];
 
         return self::tag('img', $attr + ['alt' => ''], null, array_merge(self::$common_attrib, $allowed));
     }

@@ -12,6 +12,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Support serving static files with Nginx X-Accel-Redirect (#10440)
 - Support skin css colors in the watermark page (#10457)
 - Decode JPEG thumbnails at a reduced scale with Imagick (#10406)
+- Load attachment image thumbnails in the message view only when they come into sight (#10348)
 - Show Print button on small screens (#10452)
 - Plugin API: Allow the `attachment_get` hook to exclude an attachment from the sent message with the `abort` flag (#9985)
 - Password: Remove xmail driver (#10490)
