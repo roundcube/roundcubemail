@@ -577,6 +577,19 @@ class rcube_sieve_script
             }
         }
 
+// Variable references in test/action arguments (e.g. fileinto "Servers.${1}")
+        // also need the 'variables' extension, not only 'set'/'string' commands.
+        if (!in_array('variables', $exts) && in_array('variables', (array) $this->supported)) {
+            foreach ($this->content as $rule) {
+                if ($this->has_variable_reference($rule['tests'] ?? null)
+                    || $this->has_variable_reference($rule['actions'] ?? null)
+                ) {
+                    $exts[] = 'variables';
+                    break;
+                }
+            }
+        }
+
         // requires
         if (!empty($exts)) {
             $exts = array_unique($exts);
@@ -595,6 +608,26 @@ class rcube_sieve_script
         }
 
         return $output;
+    }
+
+    /**
+     * Checks whether a value contains a Sieve variable reference, e.g. ${1}
+     *
+     * @param mixed $value Value to check (arrays are checked recursively)
+     */
+    private function has_variable_reference($value)
+    {
+        if (is_array($value)) {
+            foreach ($value as $item) {
+                if ($this->has_variable_reference($item)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return is_string($value) && preg_match('/\$\{[\w.]+\}/', $value) === 1;
     }
 
     /**
