@@ -50,6 +50,7 @@ class rcube_vcard
     private $typemap = [
         'IPHONE' => 'mobile',
         'CELL' => 'mobile',
+        'FAX,WORK' => 'workfax',
         'WORK,FAX' => 'workfax',
         'WORK,CELL' => 'other',
         'HOME,FAX' => 'homefax',
@@ -173,7 +174,6 @@ class rcube_vcard
     public function get_assoc()
     {
         $out = ['name' => $this->displayname];
-        $typemap = $this->typemap;
 
         // copy name fields to output array
         foreach (['firstname', 'surname', 'middlename', 'nickname', 'organization'] as $col) {
@@ -202,47 +202,13 @@ class rcube_vcard
                     $subtype = '';
 
                     if (!empty($raw['type']) && is_array($raw['type'])) {
-                        $raw['type'] = array_map('strtolower', $raw['type']);
-
-                        $combined = implode(',', array_diff($raw['type'], ['internet', 'pref']));
-                        $combined = strtoupper($combined);
-                        $k = -1;
-
-                        if (!empty($typemap[$combined])) {
-                            $subtype = $typemap[$combined];
-                        } elseif (!empty($typemap[$raw['type'][++$k]])) {
-                            $subtype = $typemap[$raw['type'][$k]];
-                        } elseif ($tag == 'TEL' && $raw['type'][$k] == 'pref') {
-                            $subtype = 'main';
-                        } elseif ($tag == 'EMAIL' && $raw['type'][$k] == 'pref') {
-                            $subtype = 'other';
-                        } else {
-                            $subtype = $raw['type'][$k];
-                        }
-
-                        while ($k < count($raw['type']) && ($subtype == 'internet' || $subtype == 'pref')) {
-                            $k++;
-                            if (!empty($raw['type'][$k])) {
-                                if (!empty($typemap[$raw['type'][$k]])) {
-                                    $subtype = $typemap[$raw['type'][$k]];
-                                } else {
-                                    $subtype = $raw['type'][$k];
-                                }
-                            }
-                        }
+                        $subtype = $this->get_subtype($tag, $raw['type']);
                     }
 
                     // read vcard 2.1 subtype
                     if (!$subtype) {
-                        foreach ($raw as $k => $v) {
-                            if (!is_numeric($k) && $v === true && ($k = strtolower($k))
-                                && !in_array($k, ['pref', 'internet', 'voice', 'base64'])
-                            ) {
-                                $k_uc = strtoupper($k);
-                                $subtype = !empty($typemap[$k_uc]) ? $typemap[$k_uc] : $k;
-                                break;
-                            }
-                        }
+                        $types = array_filter($raw, static fn ($v, $k) => !is_numeric($k) && $v === true, \ARRAY_FILTER_USE_BOTH);
+                        $subtype = $this->get_subtype($tag, array_diff(array_keys($types), ['pref', 'base64']));
                     }
 
                     // force subtype if none set
@@ -301,6 +267,33 @@ class rcube_vcard
         }
 
         return $out;
+    }
+
+    /**
+     * Convert property types into a subtype of the contact field
+     *
+     * @param string $tag   vCard property name
+     * @param array  $types Property types, e.g. ['CELL', 'VOICE', 'pref']
+     *
+     * @return string Subtype name, empty if there's none
+     */
+    private function get_subtype($tag, $types)
+    {
+        $types = array_map('strtoupper', $types);
+        $is_pref = in_array('PREF', $types);
+
+        // INTERNET and VOICE are the defaults of EMAIL and TEL, they say nothing about the subtype
+        $types = array_values(array_diff($types, ['PREF', 'INTERNET', 'VOICE']));
+
+        if (empty($types)) {
+            if (!$is_pref) {
+                return '';
+            }
+
+            return ['TEL' => 'main', 'EMAIL' => 'other'][$tag] ?? 'pref';
+        }
+
+        return $this->typemap[implode(',', $types)] ?? $this->typemap[$types[0]] ?? strtolower($types[0]);
     }
 
     /**
