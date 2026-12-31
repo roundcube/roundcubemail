@@ -2,6 +2,7 @@
 
 namespace Roundcube\Tests\Framework;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -422,7 +423,7 @@ class VCardTest extends TestCase
         $this->assertSame(['+49 1** 0000007'], $result['phone:second']);
         $this->assertSame(['http://example.com'], $result['website:blog']);
         $this->assertSame(['a@example.com'], $result['email:work']);
-        $this->assertSame(['b@example.com'], $result['email:other']);
+        $this->assertSame(['jane@example.com', 'b@example.com'], $result['email:other']);
         $this->assertSame(['Bob Doe'], $result['spouse:pref']);
     }
 
@@ -449,5 +450,40 @@ class VCardTest extends TestCase
         $this->assertSame($phones, $result['phone:other']);
         $this->assertSame(['jane@example.com'], $result['email:work']);
         $this->assertSame(['name', 'firstname', 'surname', 'phone:other', 'email:work'], array_keys($result));
+    }
+
+    /**
+     * Subtypes of phone numbers and e-mail addresses with more than one TYPE
+     */
+    #[DataProvider('provide_parse_types_cases')]
+    public function test_parse_types($property, $expected)
+    {
+        $vcard = new \rcube_vcard("BEGIN:VCARD\nVERSION:3.0\nN:Doe;Jane;;;\nFN:Jane Doe\n{$property}:test\nEND:VCARD");
+        $result = $vcard->get_assoc();
+
+        $this->assertSame(['name', 'firstname', 'surname', $expected], array_keys($result));
+        $this->assertSame(['test'], $result[$expected]);
+    }
+
+    public static function provide_parse_types_cases(): iterable
+    {
+        return [
+            ['TEL;type=CELL;type=VOICE;type=pref', 'phone:mobile'],
+            ['TEL;type=IPHONE;type=CELL;type=VOICE;type=pref', 'phone:mobile'],
+            ['TEL;TYPE=voice,cell', 'phone:mobile'],
+            ['TEL;TYPE=VOICE,WORK', 'phone:work'],
+            ['TEL;TYPE=WORK,FAX', 'phone:workfax'],
+            ['TEL;TYPE=FAX,WORK', 'phone:workfax'],
+            ['TEL;TYPE=FAX,HOME', 'phone:homefax'],
+            ['TEL;TYPE=VOICE', 'phone:other'],
+            ['TEL;TYPE=pref', 'phone:main'],
+            ['TEL;TYPE=pref,home', 'phone:home'],
+            ['TEL;CELL;VOICE', 'phone:mobile'],
+            ['TEL;WORK;FAX', 'phone:workfax'],
+            ['TEL;PREF', 'phone:other'],
+            ['EMAIL;TYPE=INTERNET', 'email:other'],
+            ['EMAIL;TYPE=INTERNET,pref', 'email:other'],
+            ['EMAIL;TYPE=INTERNET,HOME,pref', 'email:home'],
+        ];
     }
 }
