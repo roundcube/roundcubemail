@@ -59,6 +59,9 @@ class rcube_message
      */
     protected $replacement_references = [];
 
+    /** @var ?array<string> Raw headers of the attached messages, indexed by part ID */
+    private $attached_headers;
+
     public $uid;
     public $folder;
     public $headers;
@@ -684,6 +687,37 @@ class rcube_message
     }
 
     /**
+     * Get raw headers of an attached message (message/rfc822 part). On the first call fetches
+     * the headers of all attached messages in one go, as there might be hundreds of them.
+     *
+     * @param string $mime_id Part ID
+     *
+     * @return string|null Headers, NULL if they have to be read from the part body
+     */
+    private function get_attached_message_headers($mime_id)
+    {
+        if ($this->attached_headers === null) {
+            $this->attached_headers = [];
+            $parts = array_filter($this->mime_parts, static function ($part) {
+                return $part->mimetype == 'message/rfc822'
+                    && !empty($part->real_mimetype)
+                    && $part->body === null
+                    && in_array($part->encoding, ['', '7bit', '8bit', 'binary'])
+                    && !isset($part->headers['subject']) && !isset($part->headers['from']);
+            });
+
+            // For a single small message it is better to fetch it as a whole, see parse_structure()
+            if (count($parts) > 1 || (count($parts) == 1 && reset($parts)->size >= 32768)) {
+                $this->storage->set_folder($this->folder);
+                $this->attached_headers = $this->storage->get_attached_headers($this->uid, array_map('strval', array_keys($parts)));
+            }
+        }
+
+        // An empty result means that the server failed to parse the part
+        return ($this->attached_headers[$mime_id] ?? '') !== '' ? $this->attached_headers[$mime_id] : null;
+    }
+
+    /**
      * Read the message structure returned by the IMAP server
      * and build flat lists of content parts and attachments
      *
@@ -698,12 +732,17 @@ class rcube_message
 
             // parse headers from message/rfc822 part
             if (!isset($structure->headers['subject']) && !isset($structure->headers['from'])) {
-                $part_body = $this->get_part_body($structure->mime_id, false, 32768);
+                $part_body = null;
+                $headers = $this->get_attached_message_headers($structure->mime_id);
 
-                if (str_contains($part_body, "\r\n\r\n")) {
-                    [$headers] = explode("\r\n\r\n", $part_body, 2);
-                } else {
-                    $headers = $part_body;
+                if ($headers === null) {
+                    $part_body = $this->get_part_body($structure->mime_id, false, 32768);
+
+                    if (str_contains($part_body, "\r\n\r\n")) {
+                        [$headers] = explode("\r\n\r\n", $part_body, 2);
+                    } else {
+                        $headers = $part_body;
+                    }
                 }
 
                 $structure->headers = rcube_mime::parse_headers($headers);
@@ -713,7 +752,7 @@ class rcube_message
                 }
 
                 // For small text messages we can optimize, so an additional FETCH is not needed
-                if ($structure->size < 32768) {
+                if ($part_body !== null && $structure->size < 32768) {
                     $decoder = new rcube_mime_decode();
                     $decoded = $decoder->decode($part_body);
 

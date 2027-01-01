@@ -2512,6 +2512,24 @@ class rcube_imap extends rcube_storage
     }
 
     /**
+     * Returns headers of messages attached to the message (message/rfc822 parts)
+     *
+     * @param int      $uid   Message UID
+     * @param string[] $parts Part IDs
+     *
+     * @return array<string> Headers of the attached messages, indexed by part ID
+     */
+    #[\Override]
+    public function get_attached_headers($uid, $parts)
+    {
+        if (!$this->check_connection()) {
+            return [];
+        }
+
+        return $this->conn->fetchMIMEHeaders($this->folder, $uid, $parts, false) ?: [];
+    }
+
+    /**
      * Sends the whole message source to stdout
      *
      * @param int  $uid       Message UID
