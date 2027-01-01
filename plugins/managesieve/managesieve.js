@@ -130,7 +130,7 @@ if (window.rcmail) {
                 rcmail.enable_command('plugin.managesieve-set', true);
                 rcmail.enable_command('plugin.managesieve-setact', setcnt > 0 && $.inArray('enable_disable_set', rcmail.env.managesieve_disabled_actions) == -1);
                 rcmail.enable_command('plugin.managesieve-setget', setcnt > 0 && $.inArray('download_set', rcmail.env.managesieve_disabled_actions) == -1);
-                rcmail.enable_command('plugin.managesieve-setdel', setcnt > 1 && $.inArray('delete_set', rcmail.env.managesieve_disabled_actions) == -1);
+                rcmail.enable_command('plugin.managesieve-setdel', setcnt > 0 && $.inArray('delete_set', rcmail.env.managesieve_disabled_actions) == -1);
                 rcmail.enable_command('plugin.managesieve-seteditraw', setcnt > 0 && rcmail.env.raw_sieve_editor);
 
                 // Fix dragging filters over sets list
@@ -185,7 +185,7 @@ rcube_webmail.prototype.managesieve_select = function (list) {
 
 // Set selection
 rcube_webmail.prototype.managesieve_setselect = function (list) {
-    this.enable_command('plugin.managesieve-setdel', list.rowcount > 1 && $.inArray('delete_set', rcmail.env.managesieve_disabled_actions) == -1);
+    this.enable_command('plugin.managesieve-setdel', list.rowcount > 0 && $.inArray('delete_set', rcmail.env.managesieve_disabled_actions) == -1);
     this.enable_command('plugin.managesieve-setact', list.rowcount > 0 && $.inArray('enable_disable_set', rcmail.env.managesieve_disabled_actions) == -1);
     this.enable_command('plugin.managesieve-setget', list.rowcount > 0 && $.inArray('delete_set', rcmail.env.managesieve_disabled_actions) == -1);
     this.enable_command('plugin.managesieve-seteditraw', list.rowcount > 0 && this.env.raw_sieve_editor);
@@ -395,6 +395,11 @@ rcube_webmail.prototype.managesieve_updatelist = function (action, o) {
 
             this.filtersets_list.remove_row(id, true);
             delete this.env.filtersets[id];
+
+            // the last set was deleted, reload the UI to get the default one
+            if (!this.filtersets_list.rowcount) {
+                this.reload(500);
+            }
 
             break;
         // Create set row
