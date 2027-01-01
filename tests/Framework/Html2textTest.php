@@ -140,6 +140,51 @@ class Html2textTest extends TestCase
     }
 
     /**
+     * Test text wrapping
+     *
+     * @dataProvider provide_wrapping_cases
+     */
+    #[DataProvider('provide_wrapping_cases')]
+    public function test_wrapping($title, $in, $out)
+    {
+        $ht = new \rcube_html2text($in, false, \rcube_html2text::LINKS_NONE, 20);
+        $res = $ht->get_text();
+
+        $this->assertSame($out, $res, $title);
+    }
+
+    public static function provide_wrapping_cases(): iterable
+    {
+        return [
+            [
+                'title' => 'ASCII text',
+                'in' => 'This is a long line of text',
+                'out' => "This is a long line\nof text",
+            ],
+            [
+                'title' => 'Non-ASCII text, the width is in characters',
+                'in' => 'Это длинная строка с текстом',
+                'out' => "Это длинная строка с\nтекстом",
+            ],
+            [
+                'title' => 'Non-ASCII text in a blockquote',
+                'in' => '<blockquote>Это длинная строка текста</blockquote>',
+                'out' => "> Это длинная строка\n> текста\n ",
+            ],
+            [
+                'title' => 'Words longer than the width are not cut',
+                'in' => 'Ссылка: https://test.com/очень/длинная тест',
+                'out' => "Ссылка:\nhttps://test.com/очень/длинная\nтест",
+            ],
+            [
+                'title' => 'Text that is not valid UTF-8',
+                'in' => "This is a long lin\xE9 of text",
+                'out' => "This is a long lin\xE9\nof text",
+            ],
+        ];
+    }
+
+    /**
      * Test blockquote tags handling
      */
     public function test_multiple_blockquotes()

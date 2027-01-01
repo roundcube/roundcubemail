@@ -546,7 +546,11 @@ class rcube_html2text
         // for PHP versions >= 4.0.2. Default width is 75
         // If width is 0 or less, don't wrap the text.
         if ($this->width > 0) {
-            $text = wordwrap($text, $this->width);
+            // Break lines where wordwrap() does, i.e. at the last space that fits in or after a longer word,
+            // but count characters, not bytes. It is still used if the text is not valid UTF-8.
+            $width = min($this->width, 65534); // PCRE limit
+            $regexp = sprintf('/(?<![^ \n])(?=[^\n]{%d})([^\n]{1,%d}|[^ \n]++) /u', $width + 1, $width);
+            $text = preg_replace($regexp, "\\1\n", $text) ?? wordwrap($text, $this->width);
         }
     }
 
