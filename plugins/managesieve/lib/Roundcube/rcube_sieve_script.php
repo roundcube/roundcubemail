@@ -730,8 +730,13 @@ class rcube_sieve_script
         }
 
         while ($position < $length) {
-            $tokens = self::tokenize($content, true, $position);
+            $tokens = self::tokenize($content, true, $position, $terminated);
             $separator = array_pop($tokens);
+
+            // the script ended in the middle of a command (#10506)
+            if ($separator !== null && !$terminated) {
+                return null;
+            }
 
             if (!empty($tokens)) {
                 $token = array_shift($tokens);
@@ -914,8 +919,14 @@ class rcube_sieve_script
         $length = strlen($content);
 
         while ($position < $length) {
-            $tokens = self::tokenize($content, true, $position);
+            $tokens = self::tokenize($content, true, $position, $terminated);
             $separator = array_pop($tokens);
+
+            // the script ended in the middle of a command (#10506)
+            if ($separator !== null && !$terminated) {
+                return null;
+            }
+
             $token = !empty($tokens) ? array_shift($tokens) : $separator;
 
             switch ($token) {
@@ -1252,18 +1263,21 @@ class rcube_sieve_script
     /**
      * Splits script into string tokens
      *
-     * @param string $str       The script
-     * @param mixed  $num       Number of tokens to return, 0 for all
-     *                          or True for all tokens until separator is found.
-     *                          Separator will be returned as last token.
-     * @param int    &$position Parsing start position
+     * @param string $str         The script
+     * @param mixed  $num         Number of tokens to return, 0 for all
+     *                            or True for all tokens until separator is found.
+     *                            Separator will be returned as last token.
+     * @param int    &$position   Parsing start position
+     * @param bool   &$terminated Set to True if parsing stopped on a separator found
+     *                            outside of a quoted string (only for $num=true)
      *
      * @return mixed Tokens array or string if $num=1
      */
-    public static function tokenize($str, $num = 0, &$position = 0)
+    public static function tokenize($str, $num = 0, &$position = 0, &$terminated = false)
     {
         $result = [];
         $length = strlen($str);
+        $terminated = false;
 
         // remove spaces from the beginning of the string
         while ($position < $length && (!$num || $num === true || count($result) < $num)) {
@@ -1313,6 +1327,7 @@ class rcube_sieve_script
                     $position++;
                     if ($num === true) {
                         $result[] = $sep;
+                        $terminated = true;
                         break 2;
                     }
 

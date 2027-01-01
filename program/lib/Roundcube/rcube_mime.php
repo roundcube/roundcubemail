@@ -511,6 +511,12 @@ class rcube_mime
 
                 continue;
             }
+            // encoded word, separators and quotes inside it belong to the text
+            elseif ($str[$i] == '=' && preg_match('/\G=\?[^?\s]+\?[BQ]\?[^?\s]*\?=/i', $str, $m, 0, $i)) {
+                $out .= $m[0];
+                $i += strlen($m[0]) - 1;
+                continue;
+            }
             // separator, add to result array
             elseif (str_contains($separator, $str[$i])) {
                 if ($out) {
