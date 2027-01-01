@@ -12,7 +12,7 @@ class PreauthTest extends TestCase
      */
     public function testLoginWithOldForm()
     {
-        $this->browse(function ($browser) {
+        $this->browse(static function ($browser) {
             // start logged out
             $browser->driver->manage()->deleteAllCookies();
             $browser->visit('/');
