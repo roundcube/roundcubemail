@@ -639,6 +639,33 @@ rcube_webmail.prototype.managesieve_actiondel = function (id) {
     });
 };
 
+// move action row up or down on the list
+rcube_webmail.prototype.managesieve_actionmove = function (id, offset) {
+    var button = $((offset < 0 ? '#actionup' : '#actiondown') + id);
+
+    if (button.hasClass('disabled')) {
+        return;
+    }
+
+    var row = $('#actionrow' + id);
+
+    if (offset < 0) {
+        row.insertBefore(row.prev());
+    } else {
+        row.insertAfter(row.next());
+    }
+
+    this.managesieve_formbuttons(row.parent()[0]);
+
+    // moving the row in DOM drops the focus
+    if (button.hasClass('disabled')) {
+        button = button.siblings('.moveup,.movedown');
+    }
+    button.focus();
+
+    row[0].scrollIntoView({ block: 'nearest' });
+};
+
 // insert rule/action row in specified place on the list
 rcube_webmail.prototype.managesieve_insertrow = function (div, row, after) {
     var node = $('#' + ($(div).attr('id') == 'rules' ? 'rulerow' : 'actionrow') + after)[0];
@@ -657,7 +684,7 @@ rcube_webmail.prototype.managesieve_insertrow = function (div, row, after) {
     $(row)[0].scrollIntoView({ block: 'nearest' });
 };
 
-// update Delete buttons status
+// update Delete and Move buttons status
 rcube_webmail.prototype.managesieve_formbuttons = function (div) {
     var buttons = $('a.delete', div);
 
@@ -665,6 +692,10 @@ rcube_webmail.prototype.managesieve_formbuttons = function (div) {
     if (buttons.length == 1) {
         buttons.addClass('disabled');
     }
+
+    $('a.moveup,a.movedown', div).removeClass('disabled');
+    $('a.moveup', div).first().addClass('disabled');
+    $('a.movedown', div).last().addClass('disabled');
 };
 
 // update vacation addresses field with user identities
@@ -1149,6 +1180,17 @@ function sieve_form_init() {
         if (/([0-9]+)$/.test(this.id)) {
             rule_header_select(RegExp.$1);
         }
+    });
+
+    // enable changing the order of actions with drag and drop
+    $('#actions', form).sortable({
+        axis: 'y',
+        items: '> .actionrow',
+        handle: '.handle',
+        forcePlaceholderSize: true,
+        update: function () {
+            rcmail.managesieve_formbuttons(this);
+        },
     });
 
     // enable date pickers on date fields

@@ -44,15 +44,53 @@ class ManagesieveEngineTest extends ActionTestCase
         $this->assertTrue(str_contains($result, '<div id="rules">'));
         $this->assertTrue(str_contains($result, '<div id="actions">'));
 
-        // The links of rule and action rows (add, delete, advanced options, fill in my
-        // addresses) must not follow their href="#", because that scrolls the form to the top
+        // The links of rule and action rows (add, delete, move, advanced options, fill in
+        // my addresses) must not follow their href="#", because that scrolls the form to the top
         preg_match_all('/<a href="#"[^>]* onclick="([^"]*)"/', $result, $matches);
-        $this->assertCount(6, $matches[1]);
+        $this->assertCount(8, $matches[1]);
         foreach ($matches[1] as $onclick) {
             $this->assertStringEndsWith('; return false', $onclick);
         }
 
         // TODO: Test it for real
+    }
+
+    /**
+     * Test move buttons of action rows
+     */
+    public function test_action_div_move_buttons()
+    {
+        $rcube = \rcube::get_instance();
+        $this->initOutput(\rcmail_action::MODE_HTTP, 'settings', 'managesieve');
+
+        $storage = self::mockStorage();
+        for ($i = 0; $i < 3; $i++) {
+            $storage->registerFunction('list_folders_subscribed', ['INBOX'])
+                ->registerFunction('mod_folder', 'INBOX')
+                ->registerFunction('folder_attributes', []);
+        }
+
+        $plugin = new \managesieve($rcube->plugins);
+        $engine = new \rcube_sieve_engine($plugin);
+
+        setProperty($engine, 'exts', ['fileinto']);
+        setProperty($engine, 'script', [
+            ['actions' => [['type' => 'keep'], ['type' => 'discard'], ['type' => 'stop']]],
+        ]);
+
+        $result = [];
+        foreach ([0, 1, 2] as $id) {
+            preg_match_all('/class="button (move[a-z ]+)"/', $engine->action_div(0, $id), $matches);
+            $result[] = $matches[1];
+        }
+
+        $expected = [
+            ['moveup disabled', 'movedown'],
+            ['moveup', 'movedown'],
+            ['moveup', 'movedown disabled'],
+        ];
+
+        $this->assertSame($expected, $result);
     }
 
     /**

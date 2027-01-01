@@ -2682,10 +2682,17 @@ class rcube_sieve_engine
         $out .= $select->show($mailbox);
         $out .= '</td>';
 
-        // add/del buttons
+        // move/add/del buttons
+        $up_label = rcube::Q($this->plugin->gettext('moveup'));
+        $down_label = rcube::Q($this->plugin->gettext('movedown'));
         $add_label = rcube::Q($this->plugin->gettext('add'));
         $del_label = rcube::Q($this->plugin->gettext('del'));
         $out .= '<td class="rowbuttons">';
+        $out .= '<span class="handle"></span>';
+        $out .= sprintf('<a href="#" id="actionup%s" title="%s" onclick="rcmail.managesieve_actionmove(%s, -1); return false" class="button moveup%s">'
+            . '<span class="inner">%s</span></a>', $id, $up_label, $id, !$id ? ' disabled' : '', $up_label);
+        $out .= sprintf('<a href="#" id="actiondown%s" title="%s" onclick="rcmail.managesieve_actionmove(%s, 1); return false" class="button movedown%s">'
+            . '<span class="inner">%s</span></a>', $id, $down_label, $id, $id >= $rows_num - 1 ? ' disabled' : '', $down_label);
         $out .= sprintf('<a href="#" id="actionadd%s" title="%s" onclick="rcmail.managesieve_actionadd(%s); return false" class="button create add">'
             . '<span class="inner">%s</span></a>', $id, $add_label, $id, $add_label);
         $out .= sprintf('<a href="#" id="actiondel%s" title="%s" onclick="rcmail.managesieve_actiondel(%s); return false" class="button delete del%s">'
