@@ -61,6 +61,24 @@ input.smart-upload {
             display: none;
         }
 
+        .handle {
+            display: inline-block;
+            margin-right: .25rem;
+            line-height: 2.3rem;
+            cursor: move;
+
+            &:before {
+                &:extend(.font-icon-class);
+                content: @fa-var-grip-vertical;
+                margin: 0;
+            }
+
+            .actionrow:only-child &,
+            html.touch & { // jQuery UI Sortable does not support touch
+                display: none;
+            }
+        }
+
         a {
             padding: 0;
             line-height: 2.3rem;
@@ -83,6 +101,14 @@ input.smart-upload {
 
             &.advanced:before {
                 content: @fa-var-cog;
+            }
+
+            &.moveup:before {
+                content: @fa-var-arrow-up;
+            }
+
+            &.movedown:before {
+                content: @fa-var-arrow-down;
             }
 
             &:not(:last-child) {
