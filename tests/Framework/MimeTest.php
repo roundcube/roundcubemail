@@ -322,6 +322,28 @@ class MimeTest extends TestCase
         $this->assertSame($unfolded, \rcube_mime::unfold_flowed($flowed), 'Test correct unfolding of quoted lines [2]');
     }
 
+    public function test_unfold_flowed_after_quoted_signature_separator()
+    {
+        $flowed = "> Hello\r\n> -- \r\n> John Smith\r\n> ACME";
+
+        $this->assertSame($flowed, \rcube_mime::unfold_flowed($flowed));
+    }
+
+    public function test_unfold_flowed_before_quoted_signature_separator()
+    {
+        $flowed = "> Hello \r\n>-- ";
+
+        $this->assertSame($flowed, \rcube_mime::unfold_flowed($flowed));
+    }
+
+    public function test_unfold_flowed_nested_quoted_signature_separator()
+    {
+        $flowed = ">> Hel \r\n>> lo \r\n>> -- \r\n>> John Smith";
+        $unfolded = "*>> Hello \r\n>> -- \r\n>> John Smith";
+
+        $this->assertSame($unfolded, \rcube_mime::unfold_flowed($flowed, '*', true));
+    }
+
     /**
      * Test format=flowed delsp=yes unfolding (RFC3676)
      */
