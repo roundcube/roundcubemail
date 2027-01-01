@@ -518,6 +518,20 @@ abstract class rcube_storage
     abstract public function get_raw_headers($uid, $part = null);
 
     /**
+     * Returns headers of messages attached to the message (message/rfc822 parts)
+     *
+     * @param int      $uid   Message UID
+     * @param string[] $parts Part IDs
+     *
+     * @return array<string> Headers of the attached messages, indexed by part ID.
+     *                       A part is omitted if its headers are not available.
+     */
+    public function get_attached_headers($uid, $parts)
+    {
+        return [];
+    }
+
+    /**
      * Sends the whole message source to stdout
      *
      * @param int  $uid       Message UID

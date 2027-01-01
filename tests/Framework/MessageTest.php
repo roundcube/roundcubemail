@@ -191,6 +191,119 @@ class MessageTest extends TestCase
     }
 
     /**
+     * Test that headers of many attached messages are fetched in one go, without their bodies (#10498)
+     */
+    public function test_attached_messages_headers()
+    {
+        $structure = self::multipart([self::rfc822_part('1', 20000), self::rfc822_part('2', 50000)]);
+        $storage = self::mockMessageStorage($structure)
+            ->registerFunction('set_folder')
+            ->registerFunction('get_attached_headers', [
+                '1' => "From: one@example.test\r\nSubject: One\r\n folded",
+                '2' => "From: two@example.test\r\nSubject: Two",
+            ]);
+
+        // The mock throws an exception on any other call, e.g. get_message_part()
+        $message = new \rcube_message(10, 'INBOX');
+
+        $calls = array_values(array_filter($storage->methodCalls, static fn ($call) => $call['name'] == 'get_attached_headers'));
+        $this->assertSame([['name' => 'get_attached_headers', 'args' => ['10', ['1', '2']]]], $calls);
+        $this->assertSame('One folded', $message->mime_parts['1']->headers['subject']);
+        $this->assertSame('two@example.test', $message->mime_parts['2']->headers['from']);
+        $this->assertNull($message->mime_parts['1.1']->body);
+
+        $headers = array_filter($message->parts, static fn ($part) => $part->type == 'headers');
+        $this->assertSame(['One folded', 'Two'], array_column(array_column($headers, 'headers'), 'subject'));
+    }
+
+    /**
+     * Test that an attached message is fetched as a whole if the server did not return its headers (#10498)
+     */
+    public function test_attached_messages_headers_missing()
+    {
+        $structure = self::multipart([self::rfc822_part('1', 20000), self::rfc822_part('2', 50000)]);
+        self::mockMessageStorage($structure)
+            ->registerFunction('set_folder')
+            ->registerFunction('get_attached_headers', ['1' => 'Subject: One', '2' => ''])
+            ->registerFunction('set_folder')
+            ->registerFunction('get_message_part', "Subject: Two\r\n\r\nBody two");
+
+        $message = new \rcube_message(10, 'INBOX');
+
+        $this->assertSame('One', $message->mime_parts['1']->headers['subject']);
+        $this->assertSame('Two', $message->mime_parts['2']->headers['subject']);
+    }
+
+    /**
+     * Test that a single small attached message is fetched once, together with the bodies of its parts
+     */
+    public function test_attached_message_small()
+    {
+        $message = ActionTestCase::mockMessage(
+            self::multipart([self::rfc822_part('1', 100)]),
+            ["From: one@example.test\r\nSubject: One\r\n\r\nBody one"]
+        );
+
+        $this->assertSame('One', $message->mime_parts['1']->headers['subject']);
+        $this->assertSame('Body one', $message->mime_parts['1.1']->body);
+    }
+
+    /**
+     * Prepare the storage mock for a message with specified structure
+     */
+    private static function mockMessageStorage($structure)
+    {
+        $headers = new \rcube_message_header();
+        $headers->uid = 10;
+        $headers->subject = 'Test';
+        $headers->structure = $structure;
+
+        return ActionTestCase::mockStorage()
+            ->registerFunction('set_folder')
+            ->registerFunction('set_options')
+            ->registerFunction('get_message', $headers);
+    }
+
+    /**
+     * Returns a multipart/mixed structure with the specified parts
+     */
+    private static function multipart($parts)
+    {
+        $structure = new \rcube_message_part();
+        $structure->mimetype = 'multipart/mixed';
+        $structure->ctype_primary = 'multipart';
+        $structure->ctype_secondary = 'mixed';
+        $structure->parts = $parts;
+
+        return $structure;
+    }
+
+    /**
+     * Returns a message/rfc822 part with a plain text message, like rcube_imap builds it from the BODYSTRUCTURE
+     */
+    private static function rfc822_part($mime_id, $size)
+    {
+        $text = new \rcube_message_part();
+        $text->mime_id = $mime_id . '.1';
+        $text->mimetype = 'text/plain';
+        $text->ctype_primary = 'text';
+        $text->ctype_secondary = 'plain';
+        $text->size = $size - 50;
+
+        $part = new \rcube_message_part();
+        $part->mime_id = $mime_id;
+        $part->mimetype = 'message/rfc822';
+        $part->real_mimetype = 'text/plain';
+        $part->ctype_primary = 'message';
+        $part->ctype_secondary = 'rfc822';
+        $part->encoding = '7bit';
+        $part->size = $size;
+        $part->parts = [$text];
+
+        return $part;
+    }
+
+    /**
      * Returns the S/MIME part of a test message, like rcube_imap builds it from the BODYSTRUCTURE,
      * and its decoded body
      */
