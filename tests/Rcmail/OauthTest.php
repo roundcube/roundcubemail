@@ -2,6 +2,7 @@
 
 namespace Roundcube\Tests\Rcmail;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Roundcube\Tests\ActionTestCase;
 use Roundcube\Tests\ExitException;
 use Roundcube\Tests\HttpClientMock;
@@ -444,6 +445,107 @@ class OauthTest extends ActionTestCase
     {
         // FIXME
         $this->markTestIncomplete();
+    }
+
+    /**
+     * Test that 'refresh' and 'keep_alive' requests refresh an expired access token only
+     * if the refresh token would expire before the next request (#10280)
+     *
+     * @dataProvider provide_refresh_cases
+     */
+    #[DataProvider('provide_refresh_cases')]
+    public function test_refresh($token, $refreshed)
+    {
+        $rcmail = \rcmail::get_instance();
+        $rcmail->config->set('session_lifetime', 10);
+        $rcmail->config->set('refresh_interval', 60);
+        $handlers = $rcmail->plugins->handlers;
+
+        foreach (['refresh', 'keep_alive'] as $hook) {
+            HttpClientMock::setResponses([
+                [200, ['Content-Type' => 'application/json'], json_encode([
+                    'token_type' => 'Bearer',
+                    'access_token' => 'NEW-ACCESS-TOKEN',
+                    'expires_in' => 300,
+                    'refresh_token' => 'NEW-REFRESH-TOKEN',
+                    'refresh_expires_in' => 1800,
+                ])],
+            ]);
+
+            $oauth = new \rcmail_oauth(['pkce' => null] + $this->config);
+            $rcmail->plugins->handlers = [];
+            $oauth->init();
+
+            $_SESSION['password'] = $rcmail->encrypt('Bearer OLD-ACCESS-TOKEN');
+            $_SESSION['oauth_token'] = $this->session_token($token);
+
+            $rcmail->plugins->exec_hook($hook, []);
+
+            $password = $refreshed ? 'Bearer NEW-ACCESS-TOKEN' : 'Bearer OLD-ACCESS-TOKEN';
+            $this->assertSame($password, $rcmail->decrypt($_SESSION['password']), $hook);
+
+            // An expired token is always refreshed when it is needed
+            if ($token['expires'] < time()) {
+                $options = $rcmail->plugins->exec_hook('storage_init', ['driver' => 'imap', 'password' => 'Bearer OLD-ACCESS-TOKEN']);
+
+                $this->assertSame($refreshed ? 'Bearer OLD-ACCESS-TOKEN' : 'Bearer NEW-ACCESS-TOKEN', $options['password'], $hook);
+                $this->assertSame('Bearer NEW-ACCESS-TOKEN', $rcmail->decrypt($_SESSION['password']), $hook);
+            }
+        }
+
+        $rcmail->plugins->handlers = $handlers;
+    }
+
+    /**
+     * Data for test_refresh(): token properties, is the token expected to be refreshed
+     */
+    public static function provide_refresh_cases(): iterable
+    {
+        return [
+            'valid access token' => [['expires' => time() + 100, 'refresh_expires' => time() + 200], false],
+            'refresh token still valid for long' => [['expires' => time() - 100, 'refresh_expires' => time() + 1500], false],
+            'refresh token about to expire' => [['expires' => time() - 100, 'refresh_expires' => time() + 500], true],
+            'refresh token with unknown expiration time' => [['expires' => time() - 100], true],
+        ];
+    }
+
+    /**
+     * Test that a revoked token ends the session also if the refresh could be postponed
+     */
+    public function test_refresh_revoked_token()
+    {
+        $oauth = new class($this->config) extends \rcmail_oauth {
+            #[\Override]
+            protected function is_token_revoked($token)
+            {
+                return true;
+            }
+        };
+
+        $rcmail = \rcmail::get_instance();
+        [$session, $user] = [$_SESSION, $rcmail->user];
+        $rcmail->user = new \rcube_user();
+
+        $_SESSION['oauth_token'] = $this->session_token(['expires' => time() - 100, 'refresh_expires' => time() + 1500]);
+        $_SESSION['oauth_token']['identity'] = $this->identity;
+
+        $oauth->refresh([]);
+
+        $this->assertFalse(isset($_SESSION['oauth_token']));
+
+        [$_SESSION, $rcmail->user] = [$session, $user];
+    }
+
+    /**
+     * Returns token properties as stored in session
+     */
+    private function session_token($token)
+    {
+        return $token + [
+            'token_type' => 'Bearer',
+            'created_at' => time() - 500,
+            'refresh_token' => \rcmail::get_instance()->encrypt('OLD-REFRESH-TOKEN'),
+        ];
     }
 
     /**

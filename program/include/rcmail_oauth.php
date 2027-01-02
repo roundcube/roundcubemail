@@ -30,6 +30,7 @@ use GuzzleHttp\MessageFormatter;
  */
 class rcmail_oauth
 {
+    public const TOKEN_REFRESH_POSTPONED = 2;
     public const TOKEN_REFRESHED = 1;
     public const TOKEN_STILL_VALID = 0;
     public const TOKEN_REFRESH_FAILED = -1;
@@ -326,7 +327,7 @@ class rcmail_oauth
         $this->rcmail->plugins->register_hook('unauthenticated', [$this, 'unauthenticated']);
 
         $this->rcmail->plugins->register_hook('refresh', [$this, 'refresh']);
-        $this->rcmail->plugins->register_hook('keep-alive', [$this, 'refresh']);
+        $this->rcmail->plugins->register_hook('keep_alive', [$this, 'refresh']);
     }
 
     /**
@@ -957,11 +958,12 @@ class rcmail_oauth
      *
      * ... and attempt to refresh if possible.
      *
-     * @param array $token OAuth token
+     * @param array $token    OAuth token
+     * @param bool  $postpone Do not refresh an expired access token, if it can be done later
      *
      * @return int
      */
-    protected function check_token_validity($token)
+    protected function check_token_validity($token, $postpone = false)
     {
         if ($this->is_token_revoked($token)) {
             $this->log_debug('abort, token for sub %s has been revoked', $token['identity']['sub']);
@@ -988,6 +990,11 @@ class rcmail_oauth
             return self::TOKEN_REFRESH_EXPIRED;
         }
 
+        if ($postpone && $this->can_postpone_refresh($token)) {
+            $this->log_debug('access token has expired, it will be refreshed when needed');
+            return self::TOKEN_REFRESH_POSTPONED;
+        }
+
         if (!empty($this->last_error)) {
             // TODO: challenge this part, what about transcient errors ?
             $this->log_debug('abort, got an previous error %s', $this->last_error);
@@ -1005,7 +1012,31 @@ class rcmail_oauth
     }
 
     /**
-     * Callback for 'refresh' hook
+     * Check if the refresh token will still be valid on the next 'refresh' or 'keep_alive' request
+     *
+     * @param array $token OAuth token
+     *
+     * @return bool
+     */
+    protected function can_postpone_refresh($token)
+    {
+        // unknown expiration time (refresh_expires_in is not a standard property)
+        if (!isset($token['refresh_expires'])) {
+            return false;
+        }
+
+        // The client sends keep-alive requests at least twice in this time, see start_keepalive() in app.js
+        $keep_alive = min(1800, $this->rcmail->config->get('session_lifetime', 0) * 60);
+        $refresh_interval = (int) $this->rcmail->config->get('refresh_interval');
+
+        return $token['refresh_expires'] > time() + max($keep_alive, $refresh_interval) + 10;
+    }
+
+    /**
+     * Callback for 'refresh' and 'keep_alive' hooks
+     *
+     * The access token is refreshed when it is needed, e.g. to connect to IMAP. Here we only
+     * make sure that the refresh token is used before it expires.
      *
      * @param array $options
      *
@@ -1014,7 +1045,7 @@ class rcmail_oauth
     public function refresh($options)
     {
         if (isset($_SESSION['oauth_token'])) {
-            $this->check_token_validity($_SESSION['oauth_token']);
+            $this->check_token_validity($_SESSION['oauth_token'], true);
         }
 
         return $options;

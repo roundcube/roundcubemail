@@ -16,6 +16,8 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Plugin API: Allow the `attachment_get` hook to exclude an attachment from the sent message with the `abort` flag (#9985)
 - Password: Remove xmail driver (#10490)
 - OAuth: Validate JWT token signature (#10210)
+- OAuth: Do not refresh an expired access token until it is needed (#10280)
+- OAuth: Fix so keep-alive requests use the refresh token before it expires
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)
 - Resolve hostname and check local network in the CSS proxy (#10434)
 - Support separate date ($d) and time ($t) variables in the reply intro label (mailreplyintro)
