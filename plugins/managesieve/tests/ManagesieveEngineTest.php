@@ -56,6 +56,53 @@ class ManagesieveEngineTest extends ActionTestCase
     }
 
     /**
+     * Test unpack_fields()
+     */
+    public function test_unpack_fields()
+    {
+        $rcube = \rcube::get_instance();
+        $plugin = new \managesieve($rcube->plugins);
+        $engine = new \rcube_sieve_engine($plugin);
+
+        $_POST = [
+            '_name' => 'test',
+            '_fields' => json_encode([
+                ['_header[0]', 'subject'],
+                ['_header[12]', 'from'],
+                ['_rule_target[12]', "a\r\nb"],
+                ['_action_flags[0][]', '\Seen'],
+                ['_action_flags[0][]', '\Flagged'],
+                ['_name', 'other'],
+                ['_header[1]', ['array']],
+                ['_header'],
+                'string',
+            ]),
+        ];
+
+        invokeMethod($engine, 'unpack_fields');
+
+        $expected = [
+            '_name' => 'test',
+            '_header' => [0 => 'subject', 12 => 'from'],
+            '_rule_target' => [12 => "a\r\nb"],
+            '_action_flags' => [0 => ['\Seen', '\Flagged']],
+        ];
+
+        $this->assertSame($expected, $_POST);
+
+        // A form sent without the _fields input
+        invokeMethod($engine, 'unpack_fields');
+
+        $this->assertSame($expected, $_POST);
+
+        $_POST = ['_name' => 'test', '_fields' => 'not json'];
+
+        invokeMethod($engine, 'unpack_fields');
+
+        $this->assertSame(['_name' => 'test'], $_POST);
+    }
+
+    /**
      * Test strip_value()
      *
      * @dataProvider provide_strip_value_cases
