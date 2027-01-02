@@ -5746,6 +5746,20 @@ function rcube_webmail() {
         return true;
     };
 
+    // Returns number and total size of uploaded attachments (in compose)
+    this.attachments_summary = function () {
+        var key, result = { count: 0, size: 0 };
+
+        for (key in this.env.attachments) {
+            if (this.env.attachments[key].complete) {
+                result.count++;
+                result.size += parseInt(this.env.attachments[key].size, 10) || 0;
+            }
+        }
+
+        return result;
+    };
+
     this.remove_from_attachment_list = function (name) {
         delete this.env.attachments[name];
         $('#' + name).remove();
@@ -10193,6 +10207,21 @@ function rcube_webmail() {
 
             return label.replace('$percent', percent + '%').replace('$current', current).replace('$total', total);
         }
+    };
+
+    // JS equivalent of rcmail_action::show_bytes()
+    this.show_bytes = function (bytes) {
+        var size, units = { GB: 1073741824, MB: 1048576, KB: 1024 };
+
+        for (var unit in units) {
+            if (bytes >= units[unit]) {
+                size = bytes / units[unit];
+                size = unit == 'KB' ? Math.round(size) : (size >= 10 ? Math.floor(size) : size.toFixed(1));
+                return size + ' ' + this.get_label(unit);
+            }
+        }
+
+        return bytes + ' ' + this.get_label('B');
     };
 
     // starts interval for keep-alive signal

@@ -230,6 +230,7 @@ class rcmail_action_mail_attachment_upload extends rcmail_action_mail_index
                 'html' => $content,
                 'name' => $attachment['name'],
                 'mimetype' => $attachment['mimetype'],
+                'size' => $attachment['size'],
                 'classname' => rcube_utils::file2class($attachment['mimetype'], $attachment['name']),
                 'complete' => true,
             ],

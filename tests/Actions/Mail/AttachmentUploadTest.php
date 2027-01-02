@@ -51,6 +51,7 @@ class AttachmentUploadTest extends ActionTestCase
         $this->assertContains('Content-Type: application/json; charset=UTF-8', $output->headers);
         $this->assertSame('upload', $result['action']);
         $this->assertTrue(str_contains($result['exec'], 'this.add2attachment_list("rcmfile' . $file['id'] . '"'));
+        $this->assertTrue(str_contains($result['exec'], '"size":' . $file['size']));
         $this->assertTrue(str_contains($result['exec'], 'this.auto_save_start(false);'));
 
         $upload = \rcmail::get_instance()->get_uploaded_file($file['id']);
