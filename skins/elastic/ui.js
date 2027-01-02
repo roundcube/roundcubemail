@@ -716,7 +716,12 @@ function rcube_elastic_ui() {
                 if (window.MutationObserver) {
                     var observer, list = $('#attachment-list'),
                         status_callback = function () {
+                            var summary = rcmail.attachments_summary();
+
                             compose_status('attach', list.children().length > 0);
+
+                            $('#attachment-summary').toggleClass('hidden', summary.count < 2)
+                                .children('span').text(summary.count + ' (' + rcmail.show_bytes(summary.size) + ')');
                         };
 
                     observer = new MutationObserver(status_callback);

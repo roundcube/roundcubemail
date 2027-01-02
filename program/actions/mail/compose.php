@@ -1454,6 +1454,7 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
                 $jslist['rcmfile' . $id] = [
                     'name' => $a_prop['name'],
                     'mimetype' => $a_prop['mimetype'],
+                    'size' => $a_prop['size'],
                     'complete' => true,
                 ];
             }
