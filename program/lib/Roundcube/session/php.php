@@ -66,8 +66,6 @@ class rcube_session_php extends rcube_session
     }
 
     /**
-     * Object constructor
-     *
      * @param rcube_config $config Configuration
      */
     public function __construct($config)

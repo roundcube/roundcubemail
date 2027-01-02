@@ -1,8 +1,6 @@
 <?php
 
 /**
- * Emoticons.
- *
  * Plugin to replace emoticons in plain text message body with real emoji.
  * Also it enables emoticons in HTML compose editor. Both features are optional.
  *

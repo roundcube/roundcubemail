@@ -111,8 +111,6 @@ class rcube
     }
 
     /**
-     * Private constructor
-     *
      * @param string $env Environment name to run (e.g. live, dev, test)
      */
     protected function __construct($env = '')

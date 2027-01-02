@@ -31,8 +31,6 @@ class identicon_engine
     public const ICON_SIZE = 150;
 
     /**
-     * Class constructor
-     *
      * @param string $ident   Unique identifier (email address)
      * @param int    $size    Icon size in pixels
      * @param string $bgcolor Icon background color

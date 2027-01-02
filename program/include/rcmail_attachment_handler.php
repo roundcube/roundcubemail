@@ -40,7 +40,6 @@ class rcmail_attachment_handler
     private $body_file;
 
     /**
-     * Class constructor.
      * Reads request parameters and initializes attachment/part props.
      */
     public function __construct()

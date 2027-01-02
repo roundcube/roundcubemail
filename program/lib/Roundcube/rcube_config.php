@@ -56,8 +56,6 @@ class rcube_config
     ];
 
     /**
-     * Object constructor
-     *
      * @param string $env Environment suffix for config files to load
      */
     public function __construct($env = '')

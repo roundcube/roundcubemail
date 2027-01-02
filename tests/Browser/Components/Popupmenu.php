@@ -9,9 +9,6 @@ class Popupmenu extends Component
 {
     public $id;
 
-    /**
-     * Class constructor
-     */
     public function __construct($id)
     {
         $this->id = $id;

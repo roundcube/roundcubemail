@@ -335,8 +335,6 @@ abstract class rcube_storage
     abstract public function get_hierarchy_delimiter();
 
     /**
-     * Get namespace
-     *
      * @param string $name Namespace array index: personal, other, shared, prefix
      *
      * @return string|array|null Namespace data
@@ -612,8 +610,6 @@ abstract class rcube_storage
     abstract public function expunge_message($uids, $folder = null, $clear_cache = true);
 
     /**
-     * Annotate a message.
-     *
      * @param array  $annotation Message annotation key-value array
      * @param mixed  $uids       Message UIDs as array or comma-separated string, or '*'
      * @param string $folder     Folder name
@@ -1052,8 +1048,6 @@ abstract class rcube_storage
     }
 
     /**
-     * Clears the cache.
-     *
      * @param string $key         Cache key name or pattern
      * @param bool   $prefix_mode Enable it to clear all keys starting
      *                            with prefix specified in $key

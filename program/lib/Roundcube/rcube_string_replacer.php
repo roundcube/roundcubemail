@@ -37,8 +37,6 @@ class rcube_string_replacer
     protected $noword = '[^\w@.#-]';
 
     /**
-     * Object constructor
-     *
      * @param array $options Configuration options
      */
     public function __construct($options = [])

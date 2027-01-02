@@ -10,9 +10,6 @@ class Dialog extends Component
 {
     public $num;
 
-    /**
-     * Class constructor
-     */
     public function __construct($num = 1)
     {
         $this->num = $num ?: 1;
@@ -57,9 +54,6 @@ class Dialog extends Component
         ];
     }
 
-    /**
-     * Assert dialog title
-     */
     public function assertDialogTitle($browser, $title)
     {
         $browser->assertSeeIn('@title', $title);
@@ -95,9 +89,6 @@ class Dialog extends Component
         }
     }
 
-    /**
-     * Close dialog
-     */
     public function closeDialog($browser)
     {
         $browser->click('@footer button.cancel, @footer button.close')

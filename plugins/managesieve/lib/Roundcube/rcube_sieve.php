@@ -45,8 +45,6 @@ class rcube_sieve
     public const ERROR_OTHER = 255;    // other/unknown error
 
     /**
-     * Object constructor
-     *
      * @param string $username  Username (for managesieve login)
      * @param string $password  Password (for managesieve login)
      * @param string $host      Managesieve server hostname/address

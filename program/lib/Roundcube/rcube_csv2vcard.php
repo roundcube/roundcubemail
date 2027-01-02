@@ -109,8 +109,6 @@ class rcube_csv2vcard
     protected $map = [];
 
     /**
-     * Class constructor
-     *
      * @param string $lang File language
      */
     public function __construct($lang = 'en_US')

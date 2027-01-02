@@ -52,8 +52,6 @@ class rcube_user
     public const SEARCH_MAIL = 2;
 
     /**
-     * Object constructor
-     *
      * @param int   $id      User id
      * @param array $sql_arr SQL result set
      */

@@ -48,8 +48,6 @@ class rcmail_sendmail
     public const MODE_EDIT = 'edit';
 
     /**
-     * Object constructor
-     *
      * @param array $data    Compose data
      * @param array $options Operation options:
      *                       savedraft (bool) - Enable save-draft mode

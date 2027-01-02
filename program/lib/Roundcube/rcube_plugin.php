@@ -79,8 +79,6 @@ abstract class rcube_plugin
     private $loaded_config = [];
 
     /**
-     * Default constructor.
-     *
      * @param rcube_plugin_api $api Plugin API
      */
     public function __construct($api)

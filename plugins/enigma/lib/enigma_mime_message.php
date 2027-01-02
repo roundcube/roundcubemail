@@ -27,8 +27,6 @@ class enigma_mime_message extends \Mail_mime
     protected $micalg;
 
     /**
-     * Object constructor
-     *
      * @param \Mail_mime $message Original message
      * @param int        $type    Output message type
      */

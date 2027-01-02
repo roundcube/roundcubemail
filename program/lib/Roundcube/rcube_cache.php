@@ -77,8 +77,6 @@ class rcube_cache
     }
 
     /**
-     * Object constructor.
-     *
      * @param int        $userid  User identifier
      * @param string     $prefix  Key name prefix
      * @param int|string $ttl     Expiration time of cache items

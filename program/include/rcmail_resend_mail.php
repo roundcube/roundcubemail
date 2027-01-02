@@ -27,8 +27,6 @@ class rcmail_resend_mail extends \Mail_mime
     protected $orig_body;
 
     /**
-     * Object constructor.
-     *
      * @param array $params Class parameters derived from Mail_mime plus
      *                      'bounce_message' - rcube_message object of the original message
      *                      'bounce_headers' - An array of headers to be added to the original message

@@ -70,8 +70,6 @@ class rcube_charset
     ];
 
     /**
-     * Windows codepages
-     *
      * @var array
      */
     public static $windows_codepages = [

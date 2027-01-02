@@ -88,8 +88,6 @@ class rcube_vcard
     public static $eol = "\r\n";
 
     /**
-     * Constructor
-     *
      * @param string $vcard    vCard content
      * @param string $charset  Charset of string values
      * @param bool   $detect   True if loading a 'foreign' vcard and extra heuristics

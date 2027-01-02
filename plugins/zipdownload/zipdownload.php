@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ZipDownload
- *
  * Plugin to allow the download of all message attachments in one zip file
  * and also download of many messages in one go.
  *

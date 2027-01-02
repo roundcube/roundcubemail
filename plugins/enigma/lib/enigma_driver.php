@@ -20,8 +20,6 @@ abstract class enigma_driver
     public const SUPPORT_ECC = 'ECC';
 
     /**
-     * Class constructor.
-     *
      * @param string $user User name (email address)
      */
     abstract public function __construct($user);

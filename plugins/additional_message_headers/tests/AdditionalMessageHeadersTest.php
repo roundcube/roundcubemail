@@ -6,9 +6,6 @@ use Roundcube\Tests\ActionTestCase;
 
 class AdditionalMessageHeadersTest extends ActionTestCase
 {
-    /**
-     * Test the plugin
-     */
     public function test_plugin()
     {
         $rcube = \rcube::get_instance();

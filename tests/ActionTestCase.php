@@ -193,9 +193,6 @@ class ActionTestCase extends TestCase
         return new \rcube_message(10, 'INBOX');
     }
 
-    /**
-     * Create a temp file
-     */
     protected function createTempFile($content = '')
     {
         $file = \rcube_utils::temp_filename('tests');

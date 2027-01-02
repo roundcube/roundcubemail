@@ -1384,9 +1384,6 @@ abstract class rcmail_action
         return rcube_charset::convert($name, 'UTF7-IMAP');
     }
 
-    /**
-     * Localize folder path
-     */
     public static function localize_folderpath($path)
     {
         $rcmail = rcmail::get_instance();

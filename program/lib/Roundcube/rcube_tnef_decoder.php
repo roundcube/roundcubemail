@@ -127,8 +127,6 @@ class rcube_tnef_decoder
     protected $recursive = true;
 
     /**
-     * Class constructor
-     *
      * @param bool $recursive Recursion - attachments processing (for internal calls)
      */
     public function __construct($recursive = true)

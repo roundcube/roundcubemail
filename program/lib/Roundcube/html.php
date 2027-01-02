@@ -34,8 +34,6 @@ class html
     public static $bool_attrib = ['checked', 'multiple', 'disabled', 'selected', 'autofocus', 'readonly', 'required'];
 
     /**
-     * Constructor
-     *
      * @param array $attrib Hash array with tag attributes
      */
     public function __construct($attrib = [])
@@ -410,8 +408,6 @@ class html_inputfield extends html
     ];
 
     /**
-     * Object constructor
-     *
      * @param array $attrib Associative array with tag attributes
      */
     public function __construct($attrib = [])
@@ -469,8 +465,6 @@ class html_hiddenfield extends html
     protected $fields = [];
 
     /**
-     * Constructor
-     *
      * @param array $attrib Named tag attributes
      */
     public function __construct($attrib = null)
@@ -707,8 +701,6 @@ class html_table extends html
     private $colindex = 0;
 
     /**
-     * Constructor
-     *
      * @param array $attrib Named tag attributes
      */
     public function __construct($attrib = [])

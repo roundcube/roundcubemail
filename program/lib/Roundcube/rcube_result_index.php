@@ -34,9 +34,6 @@ class rcube_result_index
 
     public const SEPARATOR_ELEMENT = ' ';
 
-    /**
-     * Object constructor.
-     */
     public function __construct($mailbox = null, $data = null, $order = null)
     {
         $this->mailbox = $mailbox;

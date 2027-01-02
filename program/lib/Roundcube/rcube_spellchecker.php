@@ -35,8 +35,6 @@ class rcube_spellchecker
     private $have_dict;
 
     /**
-     * Constructor
-     *
      * @param string $lang Language code
      */
     public function __construct($lang = 'en')

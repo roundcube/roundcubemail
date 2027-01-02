@@ -53,9 +53,6 @@ class FolderSaveTest extends ActionTestCase
         $this->markTestIncomplete();
     }
 
-    /**
-     * Test error handling
-     */
     public function test_error_handling()
     {
         $this->markTestIncomplete();

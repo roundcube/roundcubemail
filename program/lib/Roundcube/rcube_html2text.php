@@ -341,8 +341,6 @@ class rcube_html2text
     protected $_links_mode = 1;
 
     /**
-     * Constructor.
-     *
      * If the HTML source string (or file) is supplied, the class
      * will instantiate with that source propagated, all that has
      * to be done it to call get_text().

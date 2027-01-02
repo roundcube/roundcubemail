@@ -29,8 +29,6 @@ class rcmail extends rcube
     use rcube_uploads;
 
     /**
-     * Main tasks.
-     *
      * @var array
      */
     public static $main_tasks = ['mail', 'settings', 'addressbook', 'login', 'logout', 'utils', 'dummy'];
@@ -1166,9 +1164,6 @@ class rcmail extends rcube
         return $prefix . $url;
     }
 
-    /**
-     * Get the the request path
-     */
     protected function get_request_path()
     {
         $path = $this->config->get('request_path');
@@ -1778,8 +1773,6 @@ class rcmail extends rcube
     }
 
     /**
-     * Localize folder path
-     *
      * @deprecated since 1.5-beta, use rcmail_action::localize_folderpath()
      */
     public function localize_folderpath($path)

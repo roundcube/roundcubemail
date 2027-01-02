@@ -30,8 +30,6 @@ class rcube_session_redis extends rcube_session
     private $debug;
 
     /**
-     * Object constructor
-     *
      * @param rcube_config $config Configuration
      */
     public function __construct($config)

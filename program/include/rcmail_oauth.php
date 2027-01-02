@@ -129,8 +129,6 @@ class rcmail_oauth
     }
 
     /**
-     * Object constructor
-     *
      * @param array $options Config options:
      */
     public function __construct($options = [])

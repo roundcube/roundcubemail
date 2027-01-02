@@ -25,8 +25,6 @@ class enigma_ui
     private $keys_bodies = [];
 
     /**
-     * Object constructor
-     *
      * @param enigma $enigma_plugin The plugin instance
      */
     public function __construct($enigma_plugin)

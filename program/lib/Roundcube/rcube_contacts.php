@@ -62,8 +62,6 @@ class rcube_contacts extends rcube_addressbook
     public const SEPARATOR = ',';
 
     /**
-     * Object constructor
-     *
      * @param rcube_db $dbconn Instance of the rcube_db class
      * @param int      $user   User-ID
      */

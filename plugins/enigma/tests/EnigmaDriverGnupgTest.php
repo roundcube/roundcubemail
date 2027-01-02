@@ -6,9 +6,6 @@ use PHPUnit\Framework\TestCase;
 
 class EnigmaDriverGnupgTest extends TestCase
 {
-    /**
-     * Test constructor
-     */
     public function test_constructor()
     {
         $rcube = \rcube::get_instance();

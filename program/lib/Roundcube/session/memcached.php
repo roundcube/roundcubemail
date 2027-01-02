@@ -32,8 +32,6 @@ class rcube_session_memcached extends rcube_session
     private $debug;
 
     /**
-     * Object constructor
-     *
      * @param rcube_config $config Configuration
      */
     public function __construct($config)

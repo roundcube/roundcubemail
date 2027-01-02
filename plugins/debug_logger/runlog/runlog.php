@@ -1,8 +1,6 @@
 <?php
 
 /**
- * runlog
- *
  * @author Ziba Scott <ziba@umich.edu>
  */
 class runlog

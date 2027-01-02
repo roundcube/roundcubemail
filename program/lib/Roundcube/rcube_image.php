@@ -39,8 +39,6 @@ class rcube_image
     private $image_file;
 
     /**
-     * Class constructor
-     *
      * @param string $filename Image file name/path
      */
     public function __construct($filename)
