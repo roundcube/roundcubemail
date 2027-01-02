@@ -14,6 +14,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Decode JPEG thumbnails at a reduced scale with Imagick (#10406)
 - Show Print button on small screens (#10452)
 - Plugin API: Allow the `attachment_get` hook to exclude an attachment from the sent message with the `abort` flag (#9985)
+- Attachment Reminder: Add an option to define keywords (#9817)
 - Password: Remove xmail driver (#10490)
 - OAuth: Validate JWT token signature (#10210)
 - Replace CSS sanitizer code with CSS sanitizer based on wikimedia/css-sanitizer (#9515)

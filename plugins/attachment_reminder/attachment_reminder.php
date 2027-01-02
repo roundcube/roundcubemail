@@ -43,13 +43,20 @@ class attachment_reminder extends rcube_plugin
                 $this->include_script('attachment_reminder.js');
                 $this->add_texts('localization/', ['keywords', 'forgotattachment', 'missingattachment']);
                 $rcmail->output->add_label('addattachment', 'send');
+
+                if ($keywords = $rcmail->config->get('attachment_reminder_keywords')) {
+                    $rcmail->output->set_env('attachment_reminder_keywords', $keywords);
+                }
             }
         }
 
         if ($rcmail->task == 'settings') {
             $dont_override = $rcmail->config->get('dont_override', []);
 
-            if (!in_array('attachment_reminder', $dont_override)) {
+            if (
+                !in_array('attachment_reminder', $dont_override)
+                || !in_array('attachment_reminder_keywords', $dont_override)
+            ) {
                 $this->add_hook('preferences_list', [$this, 'prefs_list']);
                 $this->add_hook('preferences_save', [$this, 'prefs_save']);
             }
@@ -67,14 +74,35 @@ class attachment_reminder extends rcube_plugin
     {
         if ($args['section'] == 'compose') {
             $this->add_texts('localization/');
-            $reminder = rcube::get_instance()->config->get('attachment_reminder');
-            $field_id = 'rcmfd_attachment_reminder';
-            $checkbox = new html_checkbox(['name' => '_attachment_reminder', 'id' => $field_id, 'value' => 1]);
+            $config = rcube::get_instance()->config;
+            $dont_override = $config->get('dont_override', []);
 
-            $args['blocks']['main']['options']['attachment_reminder'] = [
-                'title' => html::label($field_id, rcube::Q($this->gettext('reminderoption'))),
-                'content' => $checkbox->show($reminder ? 1 : 0),
-            ];
+            if (!in_array('attachment_reminder', $dont_override)) {
+                $reminder = $config->get('attachment_reminder');
+                $field_id = 'rcmfd_attachment_reminder';
+                $checkbox = new html_checkbox(['name' => '_attachment_reminder', 'id' => $field_id, 'value' => 1]);
+
+                $args['blocks']['main']['options']['attachment_reminder'] = [
+                    'title' => html::label($field_id, rcube::Q($this->gettext('reminderoption'))),
+                    'content' => $checkbox->show($reminder ? 1 : 0),
+                ];
+            }
+
+            if (!in_array('attachment_reminder_keywords', $dont_override)) {
+                $field_id = 'rcmfd_attachment_reminder_keywords';
+                $input = new html_inputfield([
+                    'name' => '_attachment_reminder_keywords',
+                    'id' => $field_id,
+                    'size' => 60,
+                    // the default keywords, used when the option is empty
+                    'placeholder' => $this->gettext('keywords'),
+                ]);
+
+                $args['blocks']['main']['options']['attachment_reminder_keywords'] = [
+                    'title' => html::label($field_id, rcube::Q($this->gettext('reminderkeywords'))),
+                    'content' => $input->show(implode(', ', (array) $config->get('attachment_reminder_keywords', []))),
+                ];
+            }
         }
 
         return $args;
@@ -93,6 +121,12 @@ class attachment_reminder extends rcube_plugin
             $dont_override = rcube::get_instance()->config->get('dont_override', []);
             if (!in_array('attachment_reminder', $dont_override)) {
                 $args['prefs']['attachment_reminder'] = !empty($_POST['_attachment_reminder']);
+            }
+            if (!in_array('attachment_reminder_keywords', $dont_override)) {
+                // an empty keyword would match any message
+                $keywords = rcube_utils::get_input_string('_attachment_reminder_keywords', rcube_utils::INPUT_POST);
+                $keywords = array_filter(array_map('trim', explode(',', $keywords)), 'strlen');
+                $args['prefs']['attachment_reminder_keywords'] = array_values(array_unique($keywords));
             }
         }
 
