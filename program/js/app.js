@@ -1565,7 +1565,15 @@ function rcube_webmail() {
                 break;
             case 'export':
                 if (this.contact_list.rowcount > 0) {
-                    this.goto_url('export', { _source: this.env.source, _gid: this.env.group, _search: this.env.search_request }, false, true);
+                    var params = { _source: this.env.source, _gid: this.env.group, _search: this.env.search_request },
+                        source = this.env.address_sources[this.env.source];
+
+                    if (source && source.groups && !params._gid && !params._search) {
+                        // the server warns about empty groups and then starts the download
+                        this.http_get('export', params, this.set_busy(true, 'loading'));
+                    } else {
+                        this.goto_url('export', params, false, true);
+                    }
                 }
 
                 break;

@@ -188,6 +188,7 @@ $messages['contactrestored'] = 'Contact(s) restored successfully.';
 $messages['groupdeleted'] = 'Group deleted successfully.';
 $messages['grouprenamed'] = 'Group renamed successfully.';
 $messages['groupcreated'] = 'Group created successfully.';
+$messages['emptygroupsnotexported'] = 'Groups without contacts are not exported: $groups';
 $messages['savedsearchdeleted'] = 'Saved search deleted successfully.';
 $messages['savedsearchdeleteerror'] = 'Could not delete saved search.';
 $messages['savedsearchcreated'] = 'Saved search created successfully.';

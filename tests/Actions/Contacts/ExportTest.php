@@ -5,6 +5,7 @@ namespace Roundcube\Tests\Actions\Contacts;
 use PHPUnit\Framework\Attributes\Depends;
 use Roundcube\Tests\ActionTestCase;
 use Roundcube\Tests\OutputHtmlMock;
+use Roundcube\Tests\OutputJsonMock;
 use Roundcube\Tests\StderrMock;
 
 /**
@@ -47,6 +48,47 @@ class ExportTest extends ActionTestCase
         $this->assertSame(7, substr_count($vcf, 'BEGIN:VCARD'));
         $this->assertSame(7, substr_count($vcf, 'END:VCARD'));
         $this->assertSame(1, substr_count($vcf, 'FN:Jane Stalone'));
+    }
+
+    /**
+     * Test the check for empty groups done before exporting all contacts
+     */
+    public function test_export_empty_groups()
+    {
+        $action = new \rcmail_action_contacts_export();
+        $output = $this->initOutput(\rcmail_action::MODE_AJAX, 'contacts', 'export');
+
+        self::initDB('contacts');
+
+        $db = \rcmail::get_instance()->get_dbh();
+        $db->query("INSERT INTO `contactgroups` (`user_id`, `name`) VALUES (1, 'empty <b>')");
+        $gid = $db->insert_id('contactgroups');
+
+        $_GET = ['_source' => '0'];
+        $_POST = [];
+        $_REQUEST = [];
+        $_SESSION['request_token'] = 'secure';
+        $_SERVER['HTTP_X_ROUNDCUBE_REQUEST'] = 'secure';
+
+        $this->runAndAssert($action, OutputJsonMock::E_EXIT);
+
+        $result = $output->getOutput();
+        $download = 'this.goto_url("export",{"_source":"0"},false,true);';
+
+        $this->assertStringContainsString('"Groups without contacts are not exported: empty &lt;b&gt;, test-group","warning"', $result['exec']);
+        $this->assertStringContainsString($download, $result['exec']);
+
+        // All groups have contacts
+        $cid = $db->fetch_assoc($db->query('SELECT `contact_id` FROM `contacts` WHERE `user_id` = 1 AND `del` = 0'))['contact_id'];
+        $db->query('DELETE FROM `contactgroups` WHERE `contactgroup_id` <> ?', $gid);
+        $db->query('INSERT INTO `contactgroupmembers` (`contactgroup_id`, `contact_id`) VALUES (?, ?)', $gid, $cid);
+
+        $this->runAndAssert($action, OutputJsonMock::E_EXIT);
+
+        $result = $output->getOutput();
+
+        $this->assertStringNotContainsString('display_message', $result['exec']);
+        $this->assertStringContainsString($download, $result['exec']);
     }
 
     /**
