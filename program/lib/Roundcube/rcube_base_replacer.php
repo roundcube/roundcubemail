@@ -26,8 +26,6 @@ class rcube_base_replacer
     private $base_url;
 
     /**
-     * Class constructor
-     *
      * @param string $base Base URL
      */
     public function __construct($base)

@@ -953,8 +953,6 @@ class rcube_utils
     }
 
     /**
-     * Explode quoted string
-     *
      * @param string $delimiter Delimiter expression string for preg_match()
      * @param string $string    Input string
      *

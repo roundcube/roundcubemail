@@ -244,9 +244,6 @@ class UserTest extends ActionTestCase
         $this->{'assertEquals'}(1, $idents[0]['standard']);
     }
 
-    /**
-     * Test saved searches
-     */
     public function test_saved_searches()
     {
         $this->markTestIncomplete();

@@ -57,8 +57,6 @@ class rcube_sieve_script
     ];
 
     /**
-     * Object constructor
-     *
      * @param string $script       Script's text content
      * @param array  $capabilities List of capabilities supported by server
      */

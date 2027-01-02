@@ -58,9 +58,6 @@ class rcube_browser
     /** @var bool Browser is Mozilla Firefox */
     public $mz = false;
 
-    /**
-     * Object constructor
-     */
     public function __construct()
     {
         $HTTP_USER_AGENT = !empty($_SERVER['HTTP_USER_AGENT']) ? strtolower($_SERVER['HTTP_USER_AGENT']) : '';

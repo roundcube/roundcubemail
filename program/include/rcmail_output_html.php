@@ -69,9 +69,6 @@ class rcmail_output_html extends rcmail_output
         'filterframe' => 'contentframe',
     ];
 
-    /**
-     * Constructor
-     */
     public function __construct($task = null, $framed = false)
     {
         parent::__construct();
@@ -251,8 +248,6 @@ class rcmail_output_html extends rcmail_output
     }
 
     /**
-     * Set skin
-     *
      * @param string $skin Skin name
      */
     public function set_skin($skin)

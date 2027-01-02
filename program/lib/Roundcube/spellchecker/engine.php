@@ -33,9 +33,6 @@ abstract class rcube_spellchecker_engine
     protected $options = [];
     protected $separator = '/[\s\r\n\t\(\)\/\[\]{}<>\"]+|[:;?!,\.](?=\W|$)/';
 
-    /**
-     * Default constructor
-     */
     public function __construct($dict, $lang, $options = [])
     {
         $this->dictionary = $dict;

@@ -39,8 +39,6 @@ class rcube_mime_decode
     ];
 
     /**
-     * Constructor.
-     *
      * Sets up the object, initialize the variables, and splits and
      * stores the header and body of the input.
      *

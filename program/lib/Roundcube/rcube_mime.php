@@ -26,9 +26,6 @@ class rcube_mime
 {
     private static $default_charset;
 
-    /**
-     * Object constructor.
-     */
     public function __construct($default_charset = null)
     {
         self::$default_charset = $default_charset;

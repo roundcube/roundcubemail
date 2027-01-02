@@ -68,9 +68,6 @@ class rcube_plugin_api
         return self::$instance;
     }
 
-    /**
-     * Private constructor
-     */
     protected function __construct()
     {
         $this->dir = slashify(RCUBE_PLUGINS_DIR);

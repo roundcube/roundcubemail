@@ -251,9 +251,6 @@ class Browser extends \Laravel\Dusk\Browser
         return file_get_contents($filename);
     }
 
-    /**
-     * Removes downloaded file
-     */
     public function removeDownloadedFile($filename)
     {
         @unlink($this->getDownloadedFilePath($filename));

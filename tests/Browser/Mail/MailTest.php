@@ -56,9 +56,6 @@ class MailTest extends TestCase
         });
     }
 
-    /**
-     * Test message menu
-     */
     public function testMessageMenu()
     {
         $this->browse(static function ($browser) {

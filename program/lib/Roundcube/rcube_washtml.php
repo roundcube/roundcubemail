@@ -209,8 +209,6 @@ class rcube_washtml
     private $is_xml = false;
 
     /**
-     * Class constructor
-     *
      * @param array $p Configuration options:
      *                 allow_remote: is a boolean to allow link to remote resources (images/css)
      *                 blocked_src: string with image-src to be used for blocked remote images

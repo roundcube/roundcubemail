@@ -80,8 +80,6 @@ abstract class rcube_session implements \SessionHandlerInterface
     }
 
     /**
-     * Object constructor
-     *
      * @param rcube_config $config
      */
     public function __construct($config)
@@ -97,9 +95,6 @@ abstract class rcube_session implements \SessionHandlerInterface
         }
     }
 
-    /**
-     * Register session handler
-     */
     public function register_session_handler()
     {
         if (session_id()) {

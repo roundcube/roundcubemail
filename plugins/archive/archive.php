@@ -1,8 +1,6 @@
 <?php
 
 /**
- * Archive
- *
  * Plugin that adds a new button to the mailbox toolbar
  * to move messages to a (user selectable) archive folder.
  *

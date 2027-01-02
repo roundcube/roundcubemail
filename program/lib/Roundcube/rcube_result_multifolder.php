@@ -37,8 +37,6 @@ class rcube_result_multifolder
     protected $sorting;
 
     /**
-     * Object constructor.
-     *
      * @param array $folders List of IMAP folders
      */
     public function __construct($folders = [])

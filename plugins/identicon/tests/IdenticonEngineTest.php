@@ -6,9 +6,6 @@ use PHPUnit\Framework\TestCase;
 
 class IdenticonEngineTest extends TestCase
 {
-    /**
-     * Test icon generation
-     */
     public function test_icon_generation()
     {
         if (!function_exists('imagepng')) {

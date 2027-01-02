@@ -59,8 +59,6 @@ class rcube_text2html
     protected $nowrap = false;
 
     /**
-     * Constructor.
-     *
      * If the plain text source string (or file) is supplied, the class
      * will instantiate with that source propagated, all that has
      * to be done it to call get_html().
@@ -111,9 +109,6 @@ class rcube_text2html
         return $this->html;
     }
 
-    /**
-     * Prints the HTML.
-     */
     public function print_html()
     {
         echo $this->get_html();

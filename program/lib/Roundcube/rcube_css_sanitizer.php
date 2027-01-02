@@ -176,8 +176,6 @@ class rcube_css_sanitizer
     }
 
     /**
-     * Sanitize a style sheet
-     *
      * @param string   $source       CSS source
      * @param string   $container_id Container ID to scope the selectors to (an empty string for none)
      * @param string   $prefix       Prefix to be added to id/class identifiers

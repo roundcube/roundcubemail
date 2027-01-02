@@ -31,9 +31,6 @@ abstract class rcube_output
     protected $config;
     protected $env = [];
 
-    /**
-     * Object constructor
-     */
     public function __construct()
     {
         $this->app = rcube::get_instance();

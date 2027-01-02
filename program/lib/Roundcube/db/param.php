@@ -27,8 +27,6 @@ class rcube_db_param implements \Stringable
     protected $value;
 
     /**
-     * Object constructor
-     *
      * @param rcube_db $db    Database driver
      * @param mixed    $value Parameter value
      * @param string   $type  Parameter type (One of rcube_db::TYPE_* constants)

@@ -10,9 +10,6 @@ class RecipientInput extends Component
 {
     public $selector;
 
-    /**
-     * Class constructor
-     */
     public function __construct($selector)
     {
         $this->selector = trim($selector);

@@ -29,8 +29,6 @@ class rcube_ldap_generic extends \Net_LDAP3
     protected $error;
 
     /**
-     * Class constructor
-     *
      * @param array $config Configuration
      */
     public function __construct($config = null)

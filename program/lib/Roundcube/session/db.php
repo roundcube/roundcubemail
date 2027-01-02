@@ -32,8 +32,6 @@ class rcube_session_db extends rcube_session
     private $table_name;
 
     /**
-     * Object constructor
-     *
      * @param rcube_config $config Configuration
      */
     public function __construct($config)

@@ -39,8 +39,6 @@ class rcube_imap_search
     protected $conn;
 
     /**
-     * Default constructor
-     *
      * @param array              $options IMAP connection options
      * @param rcube_imap_generic $conn    IMAP connection object
      */
@@ -153,8 +151,6 @@ class rcube_imap_search_job // extends Stackable
     private $result;
 
     /**
-     * Class constructor
-     *
      * @param string $folder     IMAP folder to search in
      * @param string $str        Search criteria
      * @param string $charset    Search charset

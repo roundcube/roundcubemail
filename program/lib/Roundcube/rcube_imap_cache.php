@@ -41,8 +41,6 @@ class rcube_imap_cache
     private $db;
 
     /**
-     * User ID
-     *
      * @var int
      */
     private $userid;
@@ -102,8 +100,6 @@ class rcube_imap_cache
     ];
 
     /**
-     * Object constructor.
-     *
      * @param rcube_db   $db           DB handler
      * @param rcube_imap $imap         IMAP handler
      * @param int        $userid       User identifier

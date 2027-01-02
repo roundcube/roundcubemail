@@ -57,9 +57,6 @@ class rcube_imap extends rcube_storage
     protected $msg_uid;
     protected $sort_folder_collator;
 
-    /**
-     * Object constructor.
-     */
     public function __construct()
     {
         $this->conn = new rcube_imap_generic();
@@ -4301,8 +4298,6 @@ class rcube_imap extends rcube_storage
     }
 
     /**
-     * Update cache
-     *
      * @param string $key  Cache key
      * @param mixed  $data Data
      */

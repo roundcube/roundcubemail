@@ -68,8 +68,6 @@ class rcube_ldap extends rcube_addressbook
     private $cache;
 
     /**
-     * Object constructor
-     *
      * @param array  $p           LDAP connection properties
      * @param bool   $debug       Enables debug mode
      * @param string $mail_domain Current user mail domain name

@@ -77,9 +77,6 @@ class rcmail_install
         '1.4.1' => ['jquery_ui_skin_map'],
     ];
 
-    /**
-     * Constructor
-     */
     public function __construct()
     {
         $this->step = isset($_REQUEST['_step']) ? intval($_REQUEST['_step']) : 0;

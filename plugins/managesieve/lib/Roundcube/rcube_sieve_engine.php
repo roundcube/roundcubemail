@@ -67,9 +67,6 @@ class rcube_sieve_engine
     public const PROGNAME = 'Roundcube (Managesieve)';
     public const PORT = 4190;
 
-    /**
-     * Class constructor
-     */
     public function __construct($plugin)
     {
         $this->rc = rcube::get_instance();
@@ -3258,9 +3255,6 @@ class rcube_sieve_engine
         return $headers;
     }
 
-    /**
-     * Match type selector
-     */
     protected function match_type_selector($name, $id, $test, $rule = null, $mode = 'all')
     {
         // matching type select (operator)
@@ -3430,9 +3424,6 @@ class rcube_sieve_engine
         return $saved;
     }
 
-    /**
-     * Create default script
-     */
     protected function create_default_script()
     {
         // if script not exists build default script contents

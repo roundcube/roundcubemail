@@ -1,8 +1,6 @@
 <?php
 
 /**
- * Identicon
- *
  * Plugin to display a unique github-like identification icons
  * for contacts/addresses that do not have a photo image.
  *

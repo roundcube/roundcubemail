@@ -6,9 +6,6 @@ use PHPUnit\Framework\TestCase;
 
 class EnigmaErrorTest extends TestCase
 {
-    /**
-     * Test constructor
-     */
     public function test_constructor()
     {
         $error = new \enigma_error(\enigma_error::EXPIRED, 'message', ['test1' => 'test2']);

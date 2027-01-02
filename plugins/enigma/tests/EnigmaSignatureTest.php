@@ -6,9 +6,6 @@ use PHPUnit\Framework\TestCase;
 
 class EnigmaSignatureTest extends TestCase
 {
-    /**
-     * Test constructor
-     */
     public function test_constructor()
     {
         $error = new \enigma_signature();

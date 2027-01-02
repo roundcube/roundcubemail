@@ -1,8 +1,6 @@
 <?php
 
 /**
- * MarkAsJunk
- *
  * A plugin that adds a new button to the mailbox toolbar
  * to mark the selected messages as Junk and move them to the Junk folder
  * or to move messages in the Junk folder to the inbox - moving only the

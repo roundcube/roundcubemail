@@ -95,8 +95,6 @@ class rcube_db
     }
 
     /**
-     * Object constructor
-     *
      * @param string $db_dsnw DSN for read/write operations
      * @param string $db_dsnr Optional DSN for read only operations
      * @param bool   $pconn   Enables persistent connections
@@ -783,8 +781,6 @@ class rcube_db
     }
 
     /**
-     * Start transaction
-     *
      * @return bool True on success, False on failure
      */
     public function startTransaction()
@@ -821,8 +817,6 @@ class rcube_db
     }
 
     /**
-     * Rollback transaction
-     *
      * @return bool True on success, False on failure
      */
     public function rollbackTransaction()

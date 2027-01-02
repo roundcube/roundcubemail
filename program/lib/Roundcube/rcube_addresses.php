@@ -37,8 +37,6 @@ class rcube_addresses extends rcube_contacts
     public $date_cols = [];
 
     /**
-     * Object constructor
-     *
      * @param rcube_db $dbconn Instance of the rcube_db class
      * @param int      $user   User-ID
      * @param int      $type   Type of the address (1 - recipient, 2 - trusted sender)
