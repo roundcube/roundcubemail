@@ -1410,7 +1410,7 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
                 $id = $a_prop['id'] ?? $id;
 
                 $link_content = sprintf(
-                    '<span class="attachment-name" onmouseover="rcube_webmail.long_subject_title_ex(this)">%s</span>'
+                    '<span class="attachment-name" data-title-tooltip="1">%s</span>'
                         . ' <span class="attachment-size">(%s)</span>',
                     rcube::Q($a_prop['name']),
                     self::show_bytes($a_prop['size'])
@@ -1419,11 +1419,8 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
                 $content_link = html::a([
                         'href' => '#load',
                         'class' => 'filename',
-                        'onclick' => sprintf(
-                            "return %s.command('load-attachment','rcmfile%s', this, event)",
-                            rcmail_output::JS_OBJECT_NAME,
-                            $id
-                        ),
+                        'data-command' => 'load-attachment',
+                        'data-command-prop' => rcmail_output::json_serialize('rcmfile' . $id, false, false),
                         'tabindex' => !empty($attrib['tabindex']) ? $attrib['tabindex'] : '0',
                     ],
                     $link_content
@@ -1432,11 +1429,8 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
                 $delete_link = html::a([
                         'href' => '#delete',
                         'title' => $rcmail->gettext('delete'),
-                        'onclick' => sprintf(
-                            "return %s.command('remove-attachment','rcmfile%s', this, event)",
-                            rcmail_output::JS_OBJECT_NAME,
-                            $id
-                        ),
+                        'data-command' => 'remove-attachment',
+                        'data-command-prop' => rcmail_output::json_serialize('rcmfile' . $id, false, false),
                         'class' => 'delete',
                         'tabindex' => !empty($attrib['tabindex']) ? $attrib['tabindex'] : '0',
                         'aria-label' => $rcmail->gettext('delete') . ' ' . $a_prop['name'],
@@ -1527,7 +1521,7 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
             $attrib['name'] = 'editorSelect';
         }
 
-        $attrib['onchange'] = "return rcmail.command('toggle-editor', {id: '" . $attrib['editorid'] . "', html: this.value == 'html'}, '', event)";
+        $attrib['data-editor-toggle'] = $attrib['editorid'];
 
         $select = new html_select($attrib);
 
@@ -1551,7 +1545,8 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
             html::a([
                     'href' => '#list',
                     'rel' => '%s',
-                    'onclick' => 'return ' . rcmail_output::JS_OBJECT_NAME . ".command('list-addresses','%s',this)",
+                    'data-command' => 'list-addresses',
+                    'data-command-prop' => '%s',
                 ],
                 '%s'
             )
@@ -1561,7 +1556,7 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
 
         foreach ($rcmail->get_address_sources(false, true) as $j => $source) {
             $id = strval(strlen($source['id']) ? $source['id'] : $j);
-            $js_id = rcube::JQ($id);
+            $js_id = htmlspecialchars(rcmail_output::json_serialize($id, false, false), \ENT_QUOTES);
 
             // set class name(s)
             $class_name = 'addressbook';
@@ -1622,11 +1617,8 @@ class rcmail_action_mail_compose extends rcmail_action_mail_index
                     'class' => rtrim('insertresponse ' . $attrib['itemclass']),
                     'unselectable' => 'on',
                     'tabindex' => '0',
-                    'onclick' => sprintf(
-                        "return %s.command('insert-response', '%s', this, event)",
-                        rcmail_output::JS_OBJECT_NAME,
-                        rcube::JQ($response['id'])
-                    ),
+                    'data-command' => 'insert-response',
+                    'data-command-prop' => rcmail_output::json_serialize($response['id'], false, false),
                 ],
                 rcube::Q($response['name'])
             );

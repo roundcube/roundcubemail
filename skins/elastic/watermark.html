@@ -38,36 +38,7 @@ html.dark-mode > body:before {
   opacity: var(--rc-watermark-background-opacity-dark);
 }
 </style>
-<script>
-  try {
-    if (document.cookie.indexOf('colorMode=dark') > -1
-      || (document.cookie.indexOf('colorMode=light') === -1 && window.matchMedia('(prefers-color-scheme: dark)').matches)
-    ) {
-      document.documentElement.className += ' dark-mode';
-    }
-
-    function import_css_vars() {
-      const currentStyles = getComputedStyle(document.documentElement);
-      const parentStyles = getComputedStyle(window.parent.document.documentElement);
-      for (let i = 0; i < currentStyles.length; i++) {
-        const property = currentStyles[i];
-
-        if (property.startsWith('--rc-watermark-')) {
-          const value = parentStyles.getPropertyValue(property);
-          document.documentElement.style.setProperty(property, value);
-        }
-      }
-    }
-
-    if (window.parent.less) {
-      window.parent.less.pageLoadFinished.then(() => {
-        import_css_vars()
-      });
-    } else {
-      import_css_vars();
-    }
-  } catch (e) { }
-</script>
+<script src="watermark.js"></script>
 </head>
 <body></body>
 </html>

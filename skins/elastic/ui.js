@@ -153,6 +153,64 @@ function rcube_elastic_ui() {
             show_content(true); return false;
         });
 
+        // execute UI actions registered with data attributes (CSP-safe event handlers)
+        $(document).on('click', '[data-ui-action]', function (e) {
+            var action = $(this).attr('data-ui-action'),
+                arg = $(this).attr('data-ui-action-arg');
+
+            switch (action) {
+                case 'headers-show':
+                    headers_show(true);
+                    break;
+                case 'headers-dialog':
+                    headers_dialog();
+                    break;
+                case 'about':
+                    about_dialog(this);
+                    break;
+                case 'import':
+                    import_dialog();
+                    break;
+                case 'props':
+                    props_dialog();
+                    break;
+                case 'toggle-list-selection':
+                    toggle_list_selection(this, arg);
+                    break;
+                case 'drag-menu-action':
+                    rcmail.drag_menu_action(arg);
+                    break;
+                case 'show-sidebar':
+                    show_sidebar();
+                    break;
+                case 'recipient-selector':
+                    recipient_selector(arg);
+                    break;
+                case 'header-reset':
+                    header_reset(arg);
+                    break;
+                case 'upload-input':
+                    if (!$(this).is('.disabled')) {
+                        rcmail.upload_input(arg);
+                    }
+                    break;
+                case 'folder-filter':
+                    rcmail.folder_filter($('#' + arg).val());
+                    break;
+                case 'switch-nav-list':
+                    switch_nav_list(this);
+                    break;
+                case 'image-tools':
+                    var open = $('#image-tools').toggleClass('open').is('.open');
+                    $(this).attr('title', $(this).data('label-' + (open ? 'hide' : 'show')));
+                    break;
+                default:
+                    return true;
+            }
+
+            e.preventDefault();
+        });
+
         // Initialize search forms
         $('.searchbar').each(function () {
             searchbar_init(this);
@@ -730,7 +788,8 @@ function rcube_elastic_ui() {
             if (!rcmail.env.extwin && (rcmail.env.action == 'compose' || rcmail.env.action == 'show')) {
                 $('a.mail', layout.menu).attr({
                     'aria-disabled': false,
-                    onclick: "return rcmail.command('list','',this,event);",
+                    'data-command': 'list',
+                    'data-command-prop': '""',
                 });
             }
 
@@ -2346,7 +2405,7 @@ function rcube_elastic_ui() {
                     popup = popup_orig.clone(true, true);
                     popup.attr('id', popup_id + '-clone')
                         .appendTo(document.body)
-                        .find('li > a').attr('onclick', '').off('click').on('click', function (e) {
+                        .find('li > a').removeAttr('onclick').off('click').on('click', function (e) {
                             if (!$(this).is('.disabled')) {
                                 $(item).popover('hide');
                                 win.$('#' + $(this).attr('id')).click();
@@ -3069,7 +3128,7 @@ function rcube_elastic_ui() {
 
         $.each(['open', 'download', 'rename'], function () {
             var action = this;
-            $('#attachmenu' + action, obj).off('click').attr('onclick', '').click(function (e) {
+            $('#attachmenu' + action, obj).off('click').removeAttr('data-command data-command-prop').click(function (e) {
                 return rcmail.command(action + '-attachment', id, this, e.originalEvent);
             });
         });
@@ -3110,7 +3169,7 @@ function rcube_elastic_ui() {
     /**
      * Mailto menu
      */
-    function mailtomenu(obj, button, event, onclick) {
+    function mailtomenu(obj, button, event) {
         var mailto = $(button).attr('href').replace(/^mailto:/, '');
 
         if (mailto.indexOf('@') < 0) {
@@ -3138,15 +3197,7 @@ function rcube_elastic_ui() {
         }
 
         $('.compose', obj).addClass('active').on('click', function (e) {
-            // Execute the original onclick handler to support mailto URL arguments (#6751)
-            if (onclick) {
-                button.onclick = onclick;
-                // use the second argument to tell our handler to not display the menu again
-                $(button).trigger('click', [true]);
-                button.onclick = null;
-            } else {
-                rcmail.command('compose', mailto, this, e.originalEvent);
-            }
+            rcmail.command('compose', mailto, this, e.originalEvent);
 
             return false; // for Chrome
         });
@@ -3158,11 +3209,9 @@ function rcube_elastic_ui() {
      * Appends popup menu to mailto links
      */
     function mailtomenu_append(item) {
-        // Remember the original onclick handler and display the menu instead
-        var onclick = item.onclick;
-        item.onclick = null;
-        $(item).on('click', function (e, menu) {
-            return menu || mailtomenu($('#mailto-menu'), item, e, onclick);
+        // Display the mailto menu instead of the default compose action
+        $(item).removeAttr('data-command data-command-prop').on('click', function (e, menu) {
+            return menu || mailtomenu($('#mailto-menu'), item, e);
         });
     }
 

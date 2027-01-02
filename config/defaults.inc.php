@@ -702,6 +702,19 @@ $config['ip_check'] = false;
 // Set to false in order to disable sending the header.
 $config['x_frame_options'] = 'sameorigin';
 
+// Send a Content-Security-Policy header for scripts that is based on a
+// per-request nonce. This allows Roundcube to run without 'unsafe-inline'
+// and 'unsafe-eval' in script-src.
+// Note: style-src still requires 'unsafe-inline' because of inline styles
+// in HTML mail content. Set to false to disable sending the CSP header.
+$config['csp_nonce'] = true;
+
+// URL to send Content-Security-Policy violation reports to.
+// When set, the CSP header includes report-uri/report-to directives and a
+// Reporting-Endpoints header. Must be an absolute http(s) URL.
+// Set to null to disable CSP reporting.
+$config['csp_report_uri'] = null;
+
 // This key is used for encrypting purposes, like storing of imap password
 // in the session. For historical reasons it's called DES_key, but it's used
 // with any configured cipher_method (see below).
