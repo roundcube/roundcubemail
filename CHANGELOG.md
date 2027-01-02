@@ -23,6 +23,7 @@ This file includes only changes we consider noteworthy for users, admins and plu
 - Managesieve: Fix TypeError on a string list in place of a test name (#10509)
 - Managesieve: Fix extra dot added to a multi-line text starting with a dot on every save of the script (#10543)
 - Managesieve: Fix a script cut in the middle of a command being parsed as a different rule (#10506)
+- Managesieve: Fix saving filters with many rules, which could exceed PHP's max_input_vars limit (#9402)
 - Fix local MIME parsing of nested boundaries, a missing last boundary and multipart/report (#10398)
 - Fix PostgreSQL schema to confine IMAP UID values to the standard (#10258)
 - Fix Imagick thumbnail orientation, colors and transparency (#10350)

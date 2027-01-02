@@ -534,6 +534,42 @@ class rcube_sieve_engine
         $this->send();
     }
 
+    /**
+     * Put rules and actions sent in the _fields input (JSON) back into $_POST
+     */
+    protected function unpack_fields()
+    {
+        $fields = json_decode($_POST['_fields'] ?? '', true);
+        unset($_POST['_fields']);
+
+        foreach (is_array($fields) ? $fields : [] as $field) {
+            [$name, $value] = (array) $field + ['', ''];
+
+            if (!is_string($name) || !is_string($value)
+                || !preg_match('/^(_\w+)\[(\w*)\](?:\[(\w*)\])?$/', $name, $matches)
+            ) {
+                continue;
+            }
+
+            $item = &$_POST[$matches[1]];
+
+            foreach (array_slice($matches, 2) as $key) {
+                if (!is_array($item)) {
+                    $item = [];
+                }
+
+                if ($key === '') {
+                    $item = &$item[];
+                } else {
+                    $item = &$item[$key];
+                }
+            }
+
+            $item = $value;
+            unset($item);
+        }
+    }
+
     public function save()
     {
         // Init plugin and handle managesieve connection
@@ -623,6 +659,8 @@ class rcube_sieve_engine
         }
         // filter add/edit action
         elseif (isset($_POST['_name'])) {
+            $this->unpack_fields();
+
             $name = trim(rcube_utils::get_input_string('_name', rcube_utils::INPUT_POST, true));
             $fid = trim(rcube_utils::get_input_string('_fid', rcube_utils::INPUT_POST));
             $join = trim(rcube_utils::get_input_string('_join', rcube_utils::INPUT_POST));

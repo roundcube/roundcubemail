@@ -554,10 +554,32 @@ rcube_webmail.prototype.managesieve_save = function () {
             return;
         }
 
-        this.gui_objects.sieveform.submit();
+        if (this.gui_objects.sieveform.name == 'filterform') {
+            this.managesieve_form_submit(this.gui_objects.sieveform);
+        } else {
+            this.gui_objects.sieveform.submit();
+        }
     } else if (this.gui_objects.sievesetrawform) {
         this.gui_objects.sievesetrawform.submit();
     }
+};
+
+// Submit the filter form with all rules and actions in a single field,
+// so the number of them is not limited by max_input_vars (#9402)
+rcube_webmail.prototype.managesieve_form_submit = function (sieveform) {
+    var fields = [], form = $('<form>').attr({ method: 'post', action: $(sieveform).attr('action') });
+
+    $.each($(sieveform).serializeArray(), function () {
+        if (this.name.indexOf('[') > 0) {
+            fields.push([this.name, this.value]);
+        } else {
+            $('<input type="hidden">').attr('name', this.name).val(this.value).appendTo(form);
+        }
+    });
+
+    $('<input type="hidden" name="_fields">').val(JSON.stringify(fields)).appendTo(form);
+
+    form.hide().appendTo(document.body).submit();
 };
 
 rcube_webmail.prototype.managesieve_action_priority = function (val) {
