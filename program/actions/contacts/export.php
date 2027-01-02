@@ -33,6 +33,18 @@ class rcmail_action_contacts_export extends rcmail_action_contacts_index
 
         $rcmail->request_security_check(rcube_utils::INPUT_GET);
 
+        // Check for groups that will be missing in the file, before the download
+        if ($rcmail->output->ajax_call) {
+            $source = rcube_utils::get_input_string('_source', rcube_utils::INPUT_GET);
+
+            if ($groups = self::empty_groups($rcmail->get_address_book($source))) {
+                $rcmail->output->show_message('emptygroupsnotexported', 'warning', ['groups' => implode(', ', $groups)]);
+            }
+
+            $rcmail->output->command('goto_url', 'export', ['_source' => $source], false, true);
+            $rcmail->output->send();
+        }
+
         $sort_col = $rcmail->config->get('addressbook_sort_col', 'name');
 
         // Use search result
@@ -134,6 +146,29 @@ class rcmail_action_contacts_export extends rcmail_action_contacts_index
         }
 
         $rcmail->output->sendExit();
+    }
+
+    /**
+     * Get names of groups without contacts. In vCard 3.0 a group exists only
+     * as a property of its members, so these can't be exported.
+     */
+    protected static function empty_groups($source)
+    {
+        $result = [];
+
+        if ($source && $source->groups && $source->export_groups) {
+            foreach ($source->list_groups() as $group) {
+                $source->set_group($group['ID']);
+
+                if (!$source->count()->count) {
+                    $result[] = $group['name'];
+                }
+            }
+
+            $source->set_group(null);
+        }
+
+        return $result;
     }
 
     /**
